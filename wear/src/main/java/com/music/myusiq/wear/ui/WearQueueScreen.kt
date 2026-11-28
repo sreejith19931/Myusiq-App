@@ -29,6 +29,8 @@ fun WearQueueScreen(
     }
 
     val queueItems by controller.queueItems.collectAsState()
+    val currentIndex by controller.currentIndex.collectAsState()
+    val accentColor by controller.accentColor.collectAsState()
     val columnState = rememberTransformingLazyColumnState()
 
     ScreenScaffold(scrollState = columnState) { contentPadding ->
@@ -70,18 +72,28 @@ fun WearQueueScreen(
                     val mediaItem = queueItems[index]
                     val title = mediaItem.mediaMetadata.title?.toString() ?: "Track $index"
                     val artist = mediaItem.mediaMetadata.artist?.toString() ?: "Unknown"
+                    val isActive = index == currentIndex
+                    val activeColors = if (accentColor != null) {
+                        androidx.wear.compose.material3.ButtonDefaults.filledTonalButtonColors(
+                            containerColor = accentColor!!.copy(alpha = 0.45f),
+                            contentColor = androidx.compose.ui.graphics.Color.White
+                        )
+                    } else {
+                        androidx.wear.compose.material3.ButtonDefaults.filledTonalButtonColors()
+                    }
 
                     Button(
                         onClick = {
                             controller.skipToQueueItem(index)
                             onBackToNowPlaying()
                         },
+                        colors = if (isActive) activeColors else androidx.wear.compose.material3.ButtonDefaults.buttonColors(),
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(vertical = 2.dp)
                     ) {
                         Text(
-                            text = "$title - $artist",
+                            text = if (isActive) "▶ $title - $artist" else "$title - $artist",
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             style = MaterialTheme.typography.bodySmall

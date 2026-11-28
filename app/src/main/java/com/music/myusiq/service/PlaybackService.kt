@@ -738,12 +738,13 @@ class PlaybackService : MediaLibraryService() {
                             "AUDIO_PRESETS" -> {
                                 val activePreset = EqualizerManager.getActivePresetForProfile(applicationContext)
                                 val presets = listOf("Flat", "Bass Boost", "Vocal", "Rock", "Pop", "Jazz", "Classical", "Club")
+                                // Playable (not browsable): tapping routes through onAddMediaItems
+                                // which applies the preset; browsable items would open an empty folder.
                                 presets.map { preset ->
                                     val isActive = preset.equals(activePreset, ignoreCase = true)
-                                    createBrowsableMediaItem(
+                                    createPlayableMediaItem(
                                         id = "EQ_${preset}",
                                         title = preset,
-                                        type = MediaMetadata.MEDIA_TYPE_FOLDER_MIXED,
                                         subtitle = if (isActive) "✓ Active EQ Profile" else "Tap to apply EQ profile"
                                     )
                                 }
@@ -895,7 +896,7 @@ class PlaybackService : MediaLibraryService() {
                                         val presetName = mediaId.substring("EQ_".length)
                                         val activePreset = EqualizerManager.getActivePresetForProfile(applicationContext)
                                         val isActive = presetName.equals(activePreset, ignoreCase = true)
-                                        createBrowsableMediaItem(mediaId, presetName, MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, subtitle = if (isActive) "✓ Active EQ Profile" else "Tap to apply EQ profile")
+                                        createPlayableMediaItem(mediaId, presetName, subtitle = if (isActive) "✓ Active EQ Profile" else "Tap to apply EQ profile")
                                     }
                                     mediaId.startsWith("ARTIST_", ignoreCase = true) -> {
                                         val artistName = mediaId.substring("ARTIST_".length)

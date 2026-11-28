@@ -1,7 +1,9 @@
 package com.music.myusiq.wear.controller
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.os.SystemClock
 import android.util.Log
 import androidx.compose.ui.graphics.Color
 import androidx.media3.common.MediaItem
@@ -17,6 +19,8 @@ import com.google.android.gms.wearable.Wearable
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,6 +46,25 @@ class WearMediaController(private val context: Context) {
     private val _accentColor = MutableStateFlow<Color?>(null)
     val accentColor: StateFlow<Color?> = _accentColor.asStateFlow()
 
+    private val _artwork = MutableStateFlow<Bitmap?>(null)
+    val artwork: StateFlow<Bitmap?> = _artwork.asStateFlow()
+
+    private val _currentIndex = MutableStateFlow(-1)
+    val currentIndex: StateFlow<Int> = _currentIndex.asStateFlow()
+
+    private val _durationMs = MutableStateFlow(0L)
+    val durationMs: StateFlow<Long> = _durationMs.asStateFlow()
+
+    private val _positionMs = MutableStateFlow(0L)
+    val positionMs: StateFlow<Long> = _positionMs.asStateFlow()
+
+    // Interpolation anchor: the watch reads playback position from each state
+    // event, then advances it locally from its own clock so the progress bar
+    // moves without a per-second data sync from the phone.
+    private var positionBaseMs = 0L
+    private var positionAnchorElapsed = 0L
+    private var positionTicker: Job? = null
+
     private val dataClientListener = DataClient.OnDataChangedListener { dataEvents ->
         for (event in dataEvents) {
             if (event.type == DataEvent.TYPE_CHANGED && event.dataItem.uri.path == "/myusiq/state") {
@@ -59,6 +82,11 @@ class WearMediaController(private val context: Context) {
         _isPlaying.value = playing
         _currentTitle.value = title
         _currentArtist.value = artist
+        _currentIndex.value = dataMap.getInt("currentIndex", -1)
+        _durationMs.value = dataMap.getLong("duration", 0L)
+        positionBaseMs = dataMap.getLong("position", 0L)
+        positionAnchorElapsed = SystemClock.elapsedRealtime()
+        restartPositionTicker(playing)
 
         val queueTitles = dataMap.getStringArrayList("queueTitles") ?: emptyList()
         val queueArtists = dataMap.getStringArrayList("queueArtists") ?: emptyList()
@@ -89,12 +117,31 @@ class WearMediaController(private val context: Context) {
                     fd.inputStream.use { stream ->
                         val bitmap = BitmapFactory.decodeStream(stream)
                         if (bitmap != null) {
+                            _artwork.value = bitmap
                             generatePalette(bitmap)
                         }
                     }
                 } catch (e: Exception) {
                     Log.e("WearMediaController", "Failed to decode artwork asset", e)
                 }
+            }
+        } else {
+            _artwork.value = null
+        }
+    }
+
+    private fun restartPositionTicker(playing: Boolean) {
+        positionTicker?.cancel()
+        if (!playing) {
+            _positionMs.value = positionBaseMs
+            return
+        }
+        positionTicker = scope.launch {
+            while (true) {
+                val duration = _durationMs.value
+                val elapsed = positionBaseMs + (SystemClock.elapsedRealtime() - positionAnchorElapsed)
+                _positionMs.value = if (duration > 0) elapsed.coerceAtMost(duration) else elapsed
+                delay(1000)
             }
         }
     }
@@ -214,6 +261,7 @@ class WearMediaController(private val context: Context) {
     }
 
     fun disconnect() {
+        positionTicker?.cancel()
         try {
             Wearable.getDataClient(context).removeListener(dataClientListener)
         } catch (e: Exception) {

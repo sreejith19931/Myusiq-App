@@ -3,6 +3,7 @@ package com.music.myusiq.service
 import android.content.Context
 import android.media.AudioManager
 import android.util.Log
+import androidx.media3.common.C
 import androidx.media3.common.Player
 import com.google.android.gms.wearable.Asset
 import com.google.android.gms.wearable.PutDataMapRequest
@@ -71,6 +72,10 @@ class WearSyncDelegate(
                 val artist = metadata?.artist?.toString() ?: "Myusiq"
 
                 val queueCount = withContext(Dispatchers.Main) { player.mediaItemCount }
+                val currentIndex = withContext(Dispatchers.Main) { player.currentMediaItemIndex }
+                val positionMs = withContext(Dispatchers.Main) { player.currentPosition }
+                val rawDuration = withContext(Dispatchers.Main) { player.duration }
+                val durationMs = if (rawDuration == C.TIME_UNSET) 0L else rawDuration.coerceAtLeast(0L)
                 val queueTitles = mutableListOf<String>()
                 val queueArtists = mutableListOf<String>()
                 withContext(Dispatchers.Main) {
@@ -122,6 +127,11 @@ class WearSyncDelegate(
                     dataMap.putLong("timestamp", System.currentTimeMillis())
                     dataMap.putStringArrayList("queueTitles", ArrayList(queueTitles))
                     dataMap.putStringArrayList("queueArtists", ArrayList(queueArtists))
+                    // Watch-side progress + active queue highlight (interpolated locally,
+                    // anchored to the watch's own clock at event receipt).
+                    dataMap.putInt("currentIndex", currentIndex)
+                    dataMap.putLong("position", positionMs)
+                    dataMap.putLong("duration", durationMs)
                     if (artBytes != null && artBytes.isNotEmpty()) {
                         dataMap.putAsset("artwork", Asset.createFromBytes(artBytes))
                     }
