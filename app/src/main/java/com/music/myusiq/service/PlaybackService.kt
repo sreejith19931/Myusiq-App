@@ -854,7 +854,8 @@ class PlaybackService : MediaLibraryService() {
                                     parentId.startsWith("FOLDER_", ignoreCase = true) -> {
                                         val folderPath = parentId.substring("FOLDER_".length)
                                         allSongs.filter { song ->
-                                            val songParent = File(song.path).parentFile?.absolutePath
+                                            // Null-parent songs are grouped as "Unknown" above; match them.
+                                            val songParent = File(song.path).parentFile?.absolutePath ?: "Unknown"
                                             songParent.equals(folderPath, ignoreCase = true) || song.path.startsWith(folderPath, ignoreCase = true)
                                         }.map { it.toMediaItem(parentId = parentId) }
                                     }
@@ -923,7 +924,7 @@ class PlaybackService : MediaLibraryService() {
                                         val folderPath = mediaId.substring("FOLDER_".length)
                                         val folderName = File(folderPath).name.ifBlank { "Folder" }
                                         val folderSongs = allSongs.filter { song ->
-                                            val songParent = File(song.path).parentFile?.absolutePath
+                                            val songParent = File(song.path).parentFile?.absolutePath ?: "Unknown"
                                             songParent.equals(folderPath, ignoreCase = true) || song.path.startsWith(folderPath, ignoreCase = true)
                                         }
                                         createBrowsableMediaItem(mediaId, folderName, MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, subtitle = "${folderSongs.size} tracks • $folderPath")
@@ -991,10 +992,11 @@ class PlaybackService : MediaLibraryService() {
                                 !searchQuery.isNullOrBlank() || !reqArtist.isNullOrBlank() || !reqAlbum.isNullOrBlank() || !reqTitle.isNullOrBlank() || !mediaFocus.isNullOrBlank() -> {
                                     val query = searchQuery ?: id
                                     val voiceResults = performSmartVoiceSearch(query, reqArtist, reqAlbum, reqTitle, mediaFocus, allSongs)
+                                    // No fuzzy fallback: if the query matches nothing, return an
+                                    // empty result so the assistant says "track not found" instead
+                                    // of blasting a random shuffle queue.
                                     if (voiceResults.isNotEmpty()) {
                                         resolvedItems.addAll(voiceResults.map { it.toMediaItem() })
-                                    } else {
-                                        resolvedItems.addAll(allSongs.shuffled().map { it.toMediaItem() })
                                     }
                                 }
                                 id.equals("SHUFFLE_ALL", ignoreCase = true) -> {
@@ -1051,7 +1053,7 @@ class PlaybackService : MediaLibraryService() {
                                     val pId = if (id.startsWith("FOLDER_", ignoreCase = true)) id else parentId!!
                                     val folderPath = pId.substring("FOLDER_".length)
                                     val folderSongs = allSongs.filter { song ->
-                                        val songParent = File(song.path).parentFile?.absolutePath
+                                        val songParent = File(song.path).parentFile?.absolutePath ?: "Unknown"
                                         songParent.equals(folderPath, ignoreCase = true) || song.path.startsWith(folderPath, ignoreCase = true)
                                     }
                                     resolvedItems.addAll(folderSongs.map { it.toMediaItem(parentId = pId) })

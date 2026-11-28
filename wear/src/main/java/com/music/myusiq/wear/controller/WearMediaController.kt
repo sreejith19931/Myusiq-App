@@ -79,6 +79,11 @@ class WearMediaController(private val context: Context) {
         val title = dataMap.getString("title", "No Track Playing")
         val artist = dataMap.getString("artist", "Myusiq")
 
+        // State events also fire for play/pause toggles of the SAME track;
+        // decoding the artwork asset again costs battery, so only refresh the
+        // bitmap when the track actually changed (or we have none yet).
+        val trackChanged = title != _currentTitle.value || artist != _currentArtist.value
+
         _isPlaying.value = playing
         _currentTitle.value = title
         _currentArtist.value = artist
@@ -109,7 +114,7 @@ class WearMediaController(private val context: Context) {
         _queueItems.value = items
 
         val asset = dataMap.getAsset("artwork")
-        if (asset != null) {
+        if (asset != null && (trackChanged || _artwork.value == null)) {
             scope.launch {
                 try {
                     val fdTask = Wearable.getDataClient(context).getFdForAsset(asset)
