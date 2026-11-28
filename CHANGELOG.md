@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added & Fixed
+- **Mood Chips Finally Show Their Icons**: The Energize / Relax / Party / Focus / Romance / Drive chips now display icons (bolt, zen flower, party note, focus target, heart, car). A Material 3 quirk (`chipIconVisible=false` in the Suggestion chip style) had silently hidden every icon; each mood also got a semantically matched icon.
+- **Touch Ripples on Playlist Cards**: Playlist cards (list and grid) now show a Material ripple when tapped, matching album cards.
+- **Queue Empty State & Album Art Cleanup**: The empty-queue screen uses the app's own queue icon instead of a system drawable; album grid placeholders drop the system gallery icon for the app album icon; playlist and album artwork are marked decorative for screen readers (the options button announces "More options").
 - **Volume Slider Grows From the Button**: The volume panel on the player screen now sprouts from the volume icon itself as a wide slider pill (scale-in animation, icon stays visible and tap targets on the transport row are never covered); it shrinks back into the icon when dismissed or after 5 seconds.
 - **Custom Smart Playlists with a Rules Editor**: The + menu in Playlists now offers “New Smart Playlist” — build a rule set (genre contains, artist contains, minimum play count, added within N days, max tracks, sort by random/most played/recently added) and it appears with its own entry in Made For You; the rules are stored in the database (Room v18 `custom_smart_playlists`) and evaluated against the live library every time you open it. Long-press a custom smart playlist to delete its rules without touching your library.
 - **Playlist Cover Collages**: Playlists with four or more tracks show a 2×2 collage of their first four album covers instead of a single cover.

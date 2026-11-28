@@ -50,6 +50,8 @@
                         android:layout_height="wrap_content"
                         android:text="Energize"
                         android:textAppearance="?attr/textAppearanceLabelLarge"
+                        app:chipIconVisible="true"
+                        app:chipIconTint="?attr/colorPrimary"
                         app:chipIcon="@drawable/ic_bolt" />
 
                     <com.google.android.material.chip.Chip
@@ -59,6 +61,8 @@
                         android:layout_height="wrap_content"
                         android:text="Relax"
                         android:textAppearance="?attr/textAppearanceLabelLarge"
+                        app:chipIconVisible="true"
+                        app:chipIconTint="?attr/colorPrimary"
                         app:chipIcon="@drawable/ic_relax" />
 
                     <com.google.android.material.chip.Chip
@@ -68,6 +72,8 @@
                         android:layout_height="wrap_content"
                         android:text="Party"
                         android:textAppearance="?attr/textAppearanceLabelLarge"
+                        app:chipIconVisible="true"
+                        app:chipIconTint="?attr/colorPrimary"
                         app:chipIcon="@drawable/ic_party" />
 
                     <com.google.android.material.chip.Chip
@@ -77,6 +83,8 @@
                         android:layout_height="wrap_content"
                         android:text="Focus"
                         android:textAppearance="?attr/textAppearanceLabelLarge"
+                        app:chipIconVisible="true"
+                        app:chipIconTint="?attr/colorPrimary"
                         app:chipIcon="@drawable/ic_focus" />
 
                     <com.google.android.material.chip.Chip
@@ -86,6 +94,8 @@
                         android:layout_height="wrap_content"
                         android:text="@string/mood_romance"
                         android:textAppearance="?attr/textAppearanceLabelLarge"
+                        app:chipIconVisible="true"
+                        app:chipIconTint="?attr/colorPrimary"
                         app:chipIcon="@drawable/ic_heart_filled" />
 
                     <com.google.android.material.chip.Chip
@@ -95,6 +105,8 @@
                         android:layout_height="wrap_content"
                         android:text="@string/mood_drive"
                         android:textAppearance="?attr/textAppearanceLabelLarge"
+                        app:chipIconVisible="true"
+                        app:chipIconTint="?attr/colorPrimary"
                         app:chipIcon="@drawable/ic_car" />
 
                 </com.google.android.material.chip.ChipGroup>
