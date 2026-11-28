@@ -17,7 +17,8 @@ data class Playlist(
 )
 data class PlaylistTrackCrossRef(
     val playlistId: Long,
-    val trackId: String // Matches your track/media ID type
+    val trackId: String, // Matches your track/media ID type
+    val position: Int = 0 // manual sort order within the playlist
 )
 
 data class PlaylistWithTracks(

@@ -44,6 +44,7 @@
 
     <!-- Mood -->
         <string name="cast_to_device">डिवाइस पर कास्ट करें</string>
+        <string name="settings_search_hint">सेटिंग्स खोजें</string>
     <string name="mood_auto_dj">मूड ऑटो-DJ</string>
     <string name="mood_auto_dj_desc">कतार चलती रहे: जब मूड प्लेलिस्ट खत्म होने लगे, मैचिंग ट्रैक स्वतः जुड़ते हैं</string>
     <string name="mood_preparing">प्लेलिस्ट तैयार हो रही है… मूड इंजन आपके ट्रैक व्यवस्थित कर रहा है</string>

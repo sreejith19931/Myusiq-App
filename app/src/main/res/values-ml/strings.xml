@@ -44,6 +44,7 @@
 
     <!-- Mood -->
         <string name="cast_to_device">ഉപകരണത്തിലേക്ക് കാസ്റ്റ് ചെയ്യുക</string>
+        <string name="settings_search_hint">സെറ്റിംഗ്സ് തിരയുക</string>
     <string name="mood_auto_dj">മൂഡ് ഓട്ടോ-DJ</string>
     <string name="mood_auto_dj_desc">ക്യൂ തുടരട്ടെ: മൂഡ് പ്ലേലിസ്റ്റ് അവസാനിക്കുമ്പോൾ, ചേരുന്ന ട്രാക്കുകൾ സ്വയമേവ ചേർക്കുന്നു</string>
     <string name="mood_preparing">പ്ലേലിസ്റ്റ് തയ്യാറാക്കുന്നു… മൂഡ് എഞ്ചിൻ നിങ്ങളുടെ ട്രാക്കുകൾ ക്രമീകരിക്കുന്നു</string>

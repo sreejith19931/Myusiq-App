@@ -78,6 +78,20 @@ object DatabaseProvider {
         }
     }
 
+    val MIGRATION_16_17 = object : Migration(16, 17) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // Manual playlist ordering: position column on the junction table,
+            // backfilled from rowid order (insertion order per playlist)
+            db.execSQL("ALTER TABLE playlist_track_cross_ref ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
+            db.execSQL(
+                "UPDATE playlist_track_cross_ref SET position = (" +
+                "SELECT COUNT(*) FROM playlist_track_cross_ref AS r2 " +
+                "WHERE r2.playlistId = playlist_track_cross_ref.playlistId " +
+                "AND r2.rowid <= playlist_track_cross_ref.rowid) - 1"
+            )
+        }
+    }
+
     val MIGRATION_15_16 = object : Migration(15, 16) {
         override fun migrate(db: SupportSQLiteDatabase) {
             // Playback-driven mood learning: per-track listening feedback
@@ -88,15 +102,16 @@ object DatabaseProvider {
 
     private val ALL_MIGRATIONS: Array<Migration> by lazy {
         val olderMigrations = (1..12).map { startVersion ->
-            object : Migration(startVersion, 16) {
+            object : Migration(startVersion, 17) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     ensureSchemaIntegrity(db)
                     MIGRATION_14_15.migrate(db)
                     MIGRATION_15_16.migrate(db)
+                    MIGRATION_16_17.migrate(db)
                 }
             }
         }
-        (olderMigrations + MIGRATION_13_14 + MIGRATION_14_15 + MIGRATION_15_16).toTypedArray()
+        (olderMigrations + MIGRATION_13_14 + MIGRATION_14_15 + MIGRATION_15_16 + MIGRATION_16_17).toTypedArray()
     }
 
     fun getDatabase(context: Context): AppDatabase {

@@ -18,7 +18,7 @@ import com.music.myusiq.data.dao.*
         MoodProfile::class,
         PlaylistProfile::class,
     ],
-    version = 16,
+    version = 17,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {

@@ -488,6 +488,18 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     suspend fun fetchLyricsOnline(title: String, artist: String): LyricsResponse? = lyricsUseCase.fetchLyricsOnline(title, artist)
 
     fun getPlaylistWithTracks(id: Long) = musicRepository.getPlaylistWithTracks(id)
+    fun getOrderedPlaylistTracks(id: Long) = musicRepository.getOrderedPlaylistTracks(id)
+
+    /** Persists a drag-reorder of a playlist's manual track order. */
+    fun reorderPlaylistTracks(playlistId: Long, trackIds: List<String>) {
+        viewModelScope.launch(Dispatchers.IO) {
+            try {
+                musicRepository.reorderPlaylistTracks(playlistId, trackIds)
+            } catch (t: Throwable) {
+                Log.w("PlaybackViewModel", "Playlist reorder failed", t)
+            }
+        }
+    }
     fun getRecentlyAddedTracks() = originalTrackList.asSequence().sortedByDescending { it.dateAdded }.take(50).toList()
     suspend fun getMostPopularTracks(): List<Song> {
         val counts = musicRepository.getAllPlayCounts().associateBy { it.songId }
@@ -603,7 +615,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                         if (existing == null) {
                             musicRepository.upsertTrack(TrackEntity(trackId, song.title, song.artist))
                         }
-                        musicRepository.addTrackToPlaylist(PlaylistTrackCrossRef(playlistId, trackId))
+                        val nextPosition = musicRepository.getNextPlaylistPosition(playlistId)
+            musicRepository.addTrackToPlaylist(PlaylistTrackCrossRef(playlistId, trackId, nextPosition))
                     }
                 }
                 matchedCount = matched.size
@@ -624,7 +637,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 }
             }
 
-            musicRepository.addTrackToPlaylist(PlaylistTrackCrossRef(playlistId, trackId))
+            val nextPosition = musicRepository.getNextPlaylistPosition(playlistId)
+            musicRepository.addTrackToPlaylist(PlaylistTrackCrossRef(playlistId, trackId, nextPosition))
             
             val playlists = musicRepository.getAllPlaylists().first()
             if (playlists.find { it.id == playlistId }?.name == "Favorites") {

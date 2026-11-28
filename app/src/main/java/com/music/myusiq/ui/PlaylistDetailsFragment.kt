@@ -113,6 +113,7 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
         )
         rvTracks.layoutManager = LinearLayoutManager(requireContext())
         rvTracks.adapter = trackAdapter
+        setupDragReorder(rvTracks)
 
         setupObservers(ivHeaderArt, view.findViewById(R.id.tvHeaderSubtitle))
     }
@@ -184,6 +185,47 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
             .show()
     }
 
+    /** Manual drag-reorder for real playlists (not smart/mood mixes). */
+    private fun setupDragReorder(rv: RecyclerView) {
+        if (playlistId == -1L) return // smart playlists and mood mixes are engine-ordered
+        val callback = object : androidx.recyclerview.widget.ItemTouchHelper.SimpleCallback(
+            androidx.recyclerview.widget.ItemTouchHelper.UP or androidx.recyclerview.widget.ItemTouchHelper.DOWN, 0
+        ) {
+            private var orderDirty = false
+
+            override fun isLongPressDragEnabled() = true
+
+            override fun onMove(
+                rv: RecyclerView,
+                vh: RecyclerView.ViewHolder,
+                target: RecyclerView.ViewHolder
+            ): Boolean {
+                val from = vh.bindingAdapterPosition
+                val to = target.bindingAdapterPosition
+                if (from == RecyclerView.NO_POSITION || to == RecyclerView.NO_POSITION) return false
+                val items = trackAdapter.currentList.toMutableList()
+                if (from !in items.indices || to !in items.indices) return false
+                items.add(to, items.removeAt(from))
+                orderDirty = true
+                trackAdapter.submitList(items)
+                return true
+            }
+
+            override fun onSwiped(viewHolder: RecyclerView.ViewHolder, direction: Int) {
+                // No swipe actions on persistent playlists
+            }
+
+            override fun clearView(recyclerView: RecyclerView, viewHolder: RecyclerView.ViewHolder) {
+                super.clearView(recyclerView, viewHolder)
+                if (!orderDirty) return
+                orderDirty = false
+                val ids = trackAdapter.currentList.map { it.song.id.toString() }
+                viewModel.reorderPlaylistTracks(playlistId, ids)
+            }
+        }
+        androidx.recyclerview.widget.ItemTouchHelper(callback).attachToRecyclerView(rv)
+    }
+
     private fun setupObservers(ivHeaderArt: ImageView, tvSubtitle: TextView) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -216,13 +258,11 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                         tvSubtitle.text = getString(R.string.tracks_count_format, currentPlaylistSongs.size)
                         loadHeaderArt(currentPlaylistSongs.firstOrNull(), ivHeaderArt)
                     } else {
-                        viewModel.getPlaylistWithTracks(playlistId).collectLatest { p ->
-                            if (p != null) {
-                                currentPlaylistSongs = p.tracks.mapNotNull { t -> viewModel.originalTrackList.find { it.id.toString() == t.id } }
-                                updateAdapterItems()
-                                tvSubtitle.text = getString(R.string.tracks_count_format, currentPlaylistSongs.size)
-                                loadHeaderArt(currentPlaylistSongs.firstOrNull(), ivHeaderArt)
-                            }
+                        viewModel.getOrderedPlaylistTracks(playlistId).collectLatest { tracks ->
+                            currentPlaylistSongs = tracks.mapNotNull { t -> viewModel.originalTrackList.find { it.id.toString() == t.id } }
+                            updateAdapterItems()
+                            tvSubtitle.text = getString(R.string.tracks_count_format, currentPlaylistSongs.size)
+                            loadHeaderArt(currentPlaylistSongs.firstOrNull(), ivHeaderArt)
                         }
                     }
                 }

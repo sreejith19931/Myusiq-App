@@ -32,6 +32,13 @@ class DrivingModeFragment : Fragment(R.layout.fragment_driving_mode) {
         val btnPlayPause = view.findViewById<FloatingActionButton>(R.id.btnDrivingPlayPause)
         val btnNext = view.findViewById<MaterialButton>(R.id.btnDrivingNext)
         val btnExit = view.findViewById<MaterialButton>(R.id.btnExitDriving)
+        val tvElapsed = view.findViewById<TextView>(R.id.tvDrivingTimeElapsed)
+        val tvTotal = view.findViewById<TextView>(R.id.tvDrivingTimeTotal)
+        val progress = view.findViewById<android.widget.ProgressBar>(R.id.progressDriving)
+
+        // Huge tap zones over the artwork: left = previous, right = next
+        view.findViewById<View>(R.id.viewTapPrev).setOnClickListener { viewModel.playPreviousSong() }
+        view.findViewById<View>(R.id.viewTapNext).setOnClickListener { viewModel.playNextSong() }
 
         btnPlayPause.setOnClickListener { viewModel.togglePlayPause() }
         btnPrev.setOnClickListener { viewModel.playPreviousSong() }
@@ -65,7 +72,22 @@ class DrivingModeFragment : Fragment(R.layout.fragment_driving_mode) {
                         btnPlayPause.setImageResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
                     }
                 }
+
+                launch {
+                    // Glanceable position readout for drivers
+                    viewModel.currentPositionThrottled.collectLatest { pos ->
+                        val dur = viewModel.currentPlayingSong.value?.duration ?: 0
+                        tvElapsed.text = formatTime(pos)
+                        tvTotal.text = formatTime(dur)
+                        progress.progress = if (dur > 0) (pos * 1000 / dur) else 0
+                    }
+                }
             }
         }
+    }
+
+    private fun formatTime(ms: Int): String {
+        val s = ms / 1000
+        return "%d:%02d".format(s / 60, s % 60)
     }
 }

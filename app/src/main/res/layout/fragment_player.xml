@@ -934,15 +934,15 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="24dp"
-        android:layout_marginBottom="12dp"
         android:visibility="gone"
         app:cardElevation="12dp"
         app:cardBackgroundColor="?attr/colorSurfaceContainerHigh"
         app:cardCornerRadius="20dp"
         app:strokeWidth="0dp"
-        app:layout_constraintBottom_toTopOf="@id/layoutUtilityControls"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@id/layoutUtilityControls"
+        app:layout_constraintBottom_toBottomOf="@id/layoutUtilityControls"
+        app:layout_constraintStart_toStartOf="@id/layoutUtilityControls"
+        app:layout_constraintEnd_toEndOf="@id/layoutUtilityControls"
         tools:visibility="visible">
 
         <LinearLayout

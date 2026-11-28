@@ -26,6 +26,24 @@ interface PlaylistDao {
     suspend fun deletePlaylist(playlistId: Long)
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addTrackToPlaylist(crossRef: PlaylistTrackCrossRef)
+
+    /** Playlist tracks in their manual order (drag-reorder aware). */
+    @Query("SELECT t.* FROM library_tracks t INNER JOIN playlist_track_cross_ref r ON t.id = r.trackId WHERE r.playlistId = :playlistId ORDER BY r.position")
+    fun getOrderedPlaylistTracks(playlistId: Long): Flow<List<TrackEntity>>
+
+    @Query("SELECT COALESCE(MAX(position), -1) + 1 FROM playlist_track_cross_ref WHERE playlistId = :playlistId")
+    suspend fun getNextPlaylistPosition(playlistId: Long): Int
+
+    @Query("UPDATE playlist_track_cross_ref SET position = :position WHERE playlistId = :playlistId AND trackId = :trackId")
+    suspend fun setPlaylistTrackPosition(playlistId: Long, trackId: String, position: Int)
+
+    /** Persists a full manual ordering (indices become positions). */
+    @Transaction
+    suspend fun reorderPlaylistTracks(playlistId: Long, trackIds: List<String>) {
+        trackIds.forEachIndexed { index, trackId ->
+            setPlaylistTrackPosition(playlistId, trackId, index)
+        }
+    }
     @Query("DELETE FROM playlist_track_cross_ref WHERE playlistId = :playlistId AND trackId = :trackId")
     suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: String)
     @Query("DELETE FROM playlist_track_cross_ref WHERE trackId = :trackId")

@@ -293,6 +293,7 @@
     <string name="stats_top_track">Most Played Track: %1$s</string>
     <string name="stats_keep_listening">Keep listening to see more detailed trends!</string>
         <string name="cast_to_device">Cast to a device</string>
+        <string name="settings_search_hint">Search settings</string>
     <string name="mood_auto_dj">Mood Auto-DJ</string>
     <string name="mood_auto_dj_desc">Keep the queue flowing: when a mood playlist runs out, more matching tracks are added automatically</string>
     <string name="mood_preparing">Preparing playlist… The Mood Engine is organizing your tracks</string>

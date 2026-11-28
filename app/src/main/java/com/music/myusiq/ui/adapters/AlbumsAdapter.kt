@@ -7,6 +7,8 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.TextView
+import androidx.recyclerview.widget.DiffUtil
+import androidx.recyclerview.widget.ListAdapter
 import androidx.recyclerview.widget.RecyclerView
 import android.content.ContentUris
 import android.content.res.ColorStateList
@@ -25,12 +27,22 @@ import com.music.myusiq.ui.AlbumUIModel
 import androidx.core.net.toUri
 
 class AlbumsAdapter(
-    private var albumNames: List<AlbumUIModel>,
+    albumNames: List<AlbumUIModel>,
     private val onAlbumClick: (String, View) -> Unit,
-) : RecyclerView.Adapter<AlbumsAdapter.BaseAlbumViewHolder>() {
+) : ListAdapter<AlbumUIModel, AlbumsAdapter.BaseAlbumViewHolder>(AlbumsDiffCallback()) {
 
     init {
         stateRestorationPolicy = StateRestorationPolicy.PREVENT_WHEN_EMPTY
+        submitList(albumNames)
+    }
+
+    /** Diff-based updates: only changed albums rebind (no art flicker, scroll preserved). */
+    class AlbumsDiffCallback : DiffUtil.ItemCallback<AlbumUIModel>() {
+        override fun areItemsTheSame(oldItem: AlbumUIModel, newItem: AlbumUIModel): Boolean =
+            oldItem.name == newItem.name && oldItem.artist == newItem.artist
+
+        override fun areContentsTheSame(oldItem: AlbumUIModel, newItem: AlbumUIModel): Boolean =
+            oldItem == newItem
     }
 
     companion object {
@@ -63,7 +75,7 @@ class AlbumsAdapter(
 
     @SuppressLint("SetTextI18n")
     override fun onBindViewHolder(holder: BaseAlbumViewHolder, position: Int) {
-        val album = albumNames[position]
+        val album = getItem(position)
 
         holder.tvAlbumName.text = album.name
         holder.ivAlbumArt.transitionName = "album_art_${album.name}"
@@ -168,17 +180,13 @@ class AlbumsAdapter(
         holder.tvBadgeCount?.setTextColor(contentColor)
     }
 
-    override fun getItemCount(): Int = albumNames.size
-
     override fun onViewRecycled(holder: BaseAlbumViewHolder) {
         super.onViewRecycled(holder)
         clearHolderArt(holder)
     }
 
-    @SuppressLint("NotifyDataSetChanged")
     fun updateAlbums(newAlbums: List<AlbumUIModel>) {
-        this.albumNames = newAlbums
-        notifyDataSetChanged()
+        submitList(newAlbums)
     }
 
     private fun clearHolderArt(holder: BaseAlbumViewHolder) {

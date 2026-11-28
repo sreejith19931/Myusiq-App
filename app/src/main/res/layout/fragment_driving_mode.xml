@@ -54,6 +54,35 @@
         app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Large"
         tools:src="@drawable/ic_music_note_2" />
 
+    <View
+        android:id="@+id/viewTapPrev"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clickable="true"
+        android:focusable="true"
+        app:layout_constraintTop_toTopOf="@id/ivDrivingArt"
+        app:layout_constraintBottom_toBottomOf="@id/ivDrivingArt"
+        app:layout_constraintStart_toStartOf="@id/ivDrivingArt"
+        app:layout_constraintEnd_toStartOf="@+id/guidelineDrivingTap" />
+
+    <View
+        android:id="@+id/viewTapNext"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:clickable="true"
+        android:focusable="true"
+        app:layout_constraintTop_toTopOf="@id/ivDrivingArt"
+        app:layout_constraintBottom_toBottomOf="@id/ivDrivingArt"
+        app:layout_constraintStart_toEndOf="@+id/guidelineDrivingTap"
+        app:layout_constraintEnd_toEndOf="@id/ivDrivingArt" />
+
+    <androidx.constraintlayout.widget.Guideline
+        android:id="@+id/guidelineDrivingTap"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        app:layout_constraintGuide_percent="0.5" />
+
     <TextView
         android:id="@+id/tvDrivingTitle"
         android:layout_width="0dp"
@@ -76,14 +105,57 @@
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="32dp"
-        android:layout_marginBottom="48dp"
+        android:layout_marginBottom="16dp"
         android:gravity="center"
         android:textColor="#B3FFFFFF"
         android:textSize="20sp"
-        app:layout_constraintBottom_toTopOf="@+id/btnDrivingPlayPause"
+        app:layout_constraintBottom_toTopOf="@+id/layoutDrivingTime"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         tools:text="Artist Name" />
+
+    <LinearLayout
+        android:id="@+id/layoutDrivingTime"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="40dp"
+        android:layout_marginBottom="24dp"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        app:layout_constraintBottom_toTopOf="@+id/btnDrivingPlayPause"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent">
+
+        <TextView
+            android:id="@+id/tvDrivingTimeElapsed"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#B3FFFFFF"
+            android:fontFeatureSettings="tnum"
+            android:textSize="15sp"
+            tools:text="0:00" />
+
+        <ProgressBar
+            android:id="@+id/progressDriving"
+            style="@android:style/Widget.Material.ProgressBar.Horizontal"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="12dp"
+            android:max="1000"
+            android:progress="0"
+            android:progressTint="@android:color/white"
+            android:progressBackgroundTint="#40FFFFFF" />
+
+        <TextView
+            android:id="@+id/tvDrivingTimeTotal"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="#80FFFFFF"
+            android:fontFeatureSettings="tnum"
+            android:textSize="15sp"
+            tools:text="3:24" />
+    </LinearLayout>
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnDrivingPrev"
