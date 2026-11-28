@@ -146,28 +146,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
             ?: return emptyList()
         val library = originalTrackList
         val plays = runCatching { musicRepository.getAllPlayCounts().associateBy({ it.songId }, { it.playCount }) }.getOrDefault(emptyMap())
-        val nowMs = System.currentTimeMillis()
-        val dayMs = 24L * 60 * 60 * 1000
-
-        var result = library.asSequence().filter { song ->
-            val genreOk = rules.genrePattern.isBlank() ||
-                song.genre.contains(rules.genrePattern, ignoreCase = true)
-            val artistOk = rules.artistPattern.isBlank() ||
-                song.artist.contains(rules.artistPattern, ignoreCase = true)
-            val playsOk = rules.minPlayCount <= 0 ||
-                (plays[song.id.toString()] ?: 0) >= rules.minPlayCount
-            val addedOk = rules.addedWithinDays <= 0 ||
-                (song.dateAdded > 0 && nowMs - song.dateAdded <= rules.addedWithinDays * dayMs)
-            genreOk && artistOk && playsOk && addedOk
-        }.toList()
-
-        result = when (rules.sortMode) {
-            "plays" -> result.sortedByDescending { plays[it.id.toString()] ?: 0 }
-            "recent" -> result.sortedByDescending { it.dateAdded }
-            else -> result.shuffled()
-        }
-        if (rules.limitCount > 0) result = result.take(rules.limitCount)
-        return result
+        return com.music.myusiq.domain.usecase.SmartPlaylistEvaluator.evaluate(rules, library, plays)
     }
     private val metadataSanitizerUseCase = MetadataSanitizerUseCase()
     private val audioFingerprintUseCase = AudioFingerprintingUseCase()

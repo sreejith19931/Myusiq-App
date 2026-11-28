@@ -80,9 +80,11 @@ import androidx.media3.exoplayer.audio.DefaultAudioSink
 import com.music.myusiq.MainApplication
 import com.music.myusiq.ui.MainActivity
 import com.music.myusiq.R
+import com.music.myusiq.DatabaseProvider
 import com.music.myusiq.data.MusicRepository
 import com.music.myusiq.data.platform.AndroidMusicScanner
 import com.music.myusiq.domain.models.*
+import com.music.myusiq.domain.usecase.SmartPlaylistEvaluator
 import com.music.myusiq.data.dao.SongHistoryDao
 import com.music.myusiq.utils.*
 import kotlinx.coroutines.Job
@@ -805,12 +807,20 @@ class PlaybackService : MediaLibraryService() {
                             }
                             "PLAYLISTS" -> {
                                 val playlists = musicRepository.getPlaylistsWithTracks().firstOrNull() ?: emptyList()
+                                val smartPlaylists = loadCustomSmartPlaylists()
                                 playlists.map { playlist ->
                                     createBrowsableMediaItem(
                                         id = "PLAYLIST_${playlist.playlist.id}",
                                         title = playlist.playlist.name,
                                         type = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS,
                                         subtitle = "${playlist.tracks.size} tracks"
+                                    )
+                                } + smartPlaylists.map { smart ->
+                                    createBrowsableMediaItem(
+                                        id = "SMART_${smart.id}",
+                                        title = smart.name,
+                                        type = MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS,
+                                        subtitle = "Smart playlist"
                                     )
                                 }
                             }
@@ -850,6 +860,10 @@ class PlaybackService : MediaLibraryService() {
                                         playlistWithTracks?.tracks?.mapNotNull { track ->
                                             allSongs.find { it.id.toString() == track.id }?.toMediaItem(parentId = parentId)
                                         } ?: emptyList()
+                                    }
+                                    parentId.startsWith("SMART_", ignoreCase = true) -> {
+                                        val id = parentId.substring("SMART_".length).toLongOrNull() ?: -1L
+                                        evaluateCustomSmart(id, allSongs).map { it.toMediaItem(parentId = parentId) }
                                     }
                                     parentId.startsWith("FOLDER_", ignoreCase = true) -> {
                                         val folderPath = parentId.substring("FOLDER_".length)
@@ -920,6 +934,13 @@ class PlaybackService : MediaLibraryService() {
                                         val playlistWithTracks = musicRepository.getPlaylistWithTracks(id).firstOrNull()
                                         if (playlistWithTracks != null) createBrowsableMediaItem(mediaId, playlistWithTracks.playlist.name, MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, subtitle = "${playlistWithTracks.tracks.size} tracks") else null
                                     }
+                                    mediaId.startsWith("SMART_", ignoreCase = true) -> {
+                                        val id = mediaId.substring("SMART_".length).toLongOrNull() ?: -1L
+                                        loadCustomSmartPlaylists().find { it.id == id }?.let { smart ->
+                                            val count = evaluateCustomSmart(id, allSongs).size
+                                            createBrowsableMediaItem(mediaId, smart.name, MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, subtitle = "Smart playlist • $count tracks")
+                                        }
+                                    }
                                     mediaId.startsWith("FOLDER_", ignoreCase = true) -> {
                                         val folderPath = mediaId.substring("FOLDER_".length)
                                         val folderName = File(folderPath).name.ifBlank { "Folder" }
@@ -965,6 +986,7 @@ class PlaybackService : MediaLibraryService() {
                                 !id.startsWith("ALBUM_", ignoreCase = true) && 
                                 !id.startsWith("ARTIST_", ignoreCase = true) && 
                                 !id.startsWith("PLAYLIST_", ignoreCase = true) && 
+                                !id.startsWith("SMART_", ignoreCase = true) && 
                                 !id.startsWith("FOLDER_", ignoreCase = true) && 
                                 !id.startsWith("EQ_", ignoreCase = true) && 
                                 !id.equals("SHUFFLE_ALL", ignoreCase = true) && 
@@ -1048,6 +1070,11 @@ class PlaybackService : MediaLibraryService() {
                                             resolvedItems.add(it.toMediaItem(parentId = pId))
                                         }
                                     }
+                                }
+                                id.startsWith("SMART_", ignoreCase = true) || parentId?.startsWith("SMART_", ignoreCase = true) == true -> {
+                                    val pId = if (id.startsWith("SMART_", ignoreCase = true)) id else parentId!!
+                                    val smartId = pId.substring("SMART_".length).toLongOrNull() ?: -1L
+                                    resolvedItems.addAll(evaluateCustomSmart(smartId, allSongs).map { it.toMediaItem(parentId = pId) })
                                 }
                                 id.startsWith("FOLDER_", ignoreCase = true) || parentId?.startsWith("FOLDER_", ignoreCase = true) == true -> {
                                     val pId = if (id.startsWith("FOLDER_", ignoreCase = true)) id else parentId!!
@@ -1629,6 +1656,22 @@ class PlaybackService : MediaLibraryService() {
     override fun onUpdateNotification(session: MediaSession, startForeground: Boolean) {
         Log.d("PlaybackService", "onUpdateNotification startForeground: $startForeground")
         super.onUpdateNotification(session, startForeground)
+    }
+
+    private suspend fun loadCustomSmartPlaylists(): List<com.music.myusiq.domain.models.CustomSmartPlaylist> {
+        return runCatching {
+            DatabaseProvider.getDatabase(applicationContext).customSmartPlaylistDao().getAll()
+        }.getOrDefault(emptyList())
+    }
+
+    private suspend fun evaluateCustomSmart(id: Long, allSongs: List<Song>): List<Song> {
+        val rules = runCatching {
+            DatabaseProvider.getDatabase(applicationContext).customSmartPlaylistDao().getById(id)
+        }.getOrNull() ?: return emptyList()
+        val plays = runCatching {
+            musicRepository.getAllPlayCounts().associateBy({ it.songId }, { it.playCount })
+        }.getOrDefault(emptyMap())
+        return SmartPlaylistEvaluator.evaluate(rules, allSongs, plays)
     }
 
     private fun createBrowsableMediaItem(
