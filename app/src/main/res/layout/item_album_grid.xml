@@ -27,7 +27,8 @@
             android:adjustViewBounds="true"
             android:scaleType="centerCrop"
             app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Medium"
-            app:srcCompat="@android:drawable/ic_menu_gallery" />
+            android:importantForAccessibility="no"
+            app:srcCompat="@drawable/ic_album" />
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/tvGridAlbumName"

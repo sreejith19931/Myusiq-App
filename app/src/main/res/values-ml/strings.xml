@@ -54,6 +54,7 @@
     <string name="first_run_restore_message">Myusiq ബാക്കപ്പ് മുൻപ് എടുത്തിട്ടുണ്ടെങ്കിൽ (പ്ലേലിസ്റ്റുകൾ, പ്രിയപ്പെട്ടവ, ക്രമീകരണങ്ങൾ), ഇപ്പോൾ തിരികെ കൊണ്ടുവരാം. പിന്നീട് ക്രമീകരണങ്ങൾ → ബാക്കപ്പ് &amp; അറ്റകുറ്റപ്പണി വഴിയും ചെയ്യാം.</string>
     <string name="create_smart_playlist">പുതിയ സ്മാർട്ട് പ്ലേലിസ്റ്റ്</string>
     <string name="delete_smart_playlist_message">ഈ സ്മാർട്ട് പ്ലേലിസ്റ്റ് മാറ്റട്ടെ? നിയമങ്ങൾ നീക്കും; ലൈബ്രറിയിൽ മാറ്റമില്ല.</string>
+    <string name="cd_more_options">കూടుതల് ഓപ്ഷനുകള്</string>
     <string name="playlist_name_required">പേര് നൽകുക</string>
     <string name="smart_name_hint">പ്ലേലിസ്റ്റിന്റെ പേര്</string>
     <string name="smart_genre_hint">വിഭാഗത്തിൽ ഉൾപ്പെടുന്നു (ഓപ്ഷണൽ)</string>

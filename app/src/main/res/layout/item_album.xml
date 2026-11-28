@@ -21,7 +21,7 @@
             android:adjustViewBounds="true"
             android:scaleType="centerCrop"
             android:src="@drawable/ic_music_note_2"
-            android:contentDescription="Album Art Cover" />
+            android:importantForAccessibility="no" />
 
     </com.google.android.material.card.MaterialCardView>
 

@@ -411,6 +411,7 @@
     <string name="first_run_restore_message">If you exported a Myusiq backup before (playlists, favorites and settings), you can bring it back now. You can also do this later in Settings → Backup &amp; Maintenance.</string>
     <string name="create_smart_playlist">New Smart Playlist</string>
     <string name="delete_smart_playlist_message">Delete this smart playlist? The rules will be removed; your library is not touched.</string>
+    <string name="cd_more_options">More options</string>
     <string name="playlist_name_required">Please enter a name</string>
     <string name="smart_name_hint">Playlist name</string>
     <string name="smart_genre_hint">Genre contains (optional)</string>

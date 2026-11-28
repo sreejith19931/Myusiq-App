@@ -15,6 +15,7 @@
         android:layout_width="56dp"
         android:layout_height="56dp"
         android:scaleType="centerCrop"
+        android:importantForAccessibility="no"
         android:src="@drawable/ic_music_note_2"
         app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Small"
         app:layout_constraintBottom_toBottomOf="parent"

@@ -50,7 +50,7 @@
                         android:layout_height="wrap_content"
                         android:text="Energize"
                         android:textAppearance="?attr/textAppearanceLabelLarge"
-                        app:chipIcon="@drawable/ic_play" />
+                        app:chipIcon="@drawable/ic_bolt" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipRelax"
@@ -59,7 +59,7 @@
                         android:layout_height="wrap_content"
                         android:text="Relax"
                         android:textAppearance="?attr/textAppearanceLabelLarge"
-                        app:chipIcon="@drawable/ic_music_note_2" />
+                        app:chipIcon="@drawable/ic_relax" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipParty"
@@ -68,7 +68,7 @@
                         android:layout_height="wrap_content"
                         android:text="Party"
                         android:textAppearance="?attr/textAppearanceLabelLarge"
-                        app:chipIcon="@drawable/ic_shuffle" />
+                        app:chipIcon="@drawable/ic_party" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipFocus"
@@ -77,7 +77,7 @@
                         android:layout_height="wrap_content"
                         android:text="Focus"
                         android:textAppearance="?attr/textAppearanceLabelLarge"
-                        app:chipIcon="@drawable/ic_speed" />
+                        app:chipIcon="@drawable/ic_focus" />
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipRomance"

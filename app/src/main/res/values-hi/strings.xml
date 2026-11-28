@@ -54,6 +54,7 @@
     <string name="first_run_restore_message">अगर आपने पहले Myusiq का बैकअप लिया था (प्लेलिस्ट, पसंदीदा और सेटिंग्स), तो अब वापस ला सकते हैं। बाद में भी सेटिंग्स → बैकअप और मेंटेनेंस से कर सकते हैं।</string>
     <string name="create_smart_playlist">नई स्मार्ट प्लेलिस्ट</string>
     <string name="delete_smart_playlist_message">इस स्मार्ट प्लेलिस्ट को हटाएं? नियम हट जाएंगे; आपकी लाइब्रेरी पर कोई असर नहीं।</string>
+    <string name="cd_more_options">पिक्स और ऐप्शन</string>
     <string name="playlist_name_required">कृपया नाम दर्ज करें</string>
     <string name="smart_name_hint">प्लेलिस्ट का नाम</string>
     <string name="smart_genre_hint">जॉनर में शामिल (वैकल्पिक)</string>
