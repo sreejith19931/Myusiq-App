@@ -30,6 +30,9 @@ import com.google.android.material.chip.Chip
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.bumptech.glide.Glide
+import com.bumptech.glide.load.engine.DiskCacheStrategy
+import com.music.myusiq.domain.models.Song
+import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
@@ -61,6 +64,41 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
     }
 
     data class SmartPlaylist(val name: String, val iconResId: Int, val customId: Long = -1)
+
+    /** Layered artwork load mirroring TrackAdapter: cache file first, then
+     *  MediaStore thumb, then the audio file itself. */
+    private fun bindTrackArtInto(context: android.content.Context, song: Song?, imageView: ImageView) {
+        val songId = song?.id ?: -1L
+        if (songId <= 0) {
+            imageView.setImageResource(R.drawable.ic_playlist)
+            return
+        }
+        val cachedArtFile = com.music.myusiq.utils.ArtworkUtils.getQuickArtworkFile(
+            context, songId, song?.path ?: "", song?.album ?: ""
+        )
+        if (cachedArtFile != null) {
+            Glide.with(context)
+                .asBitmap()
+                .load(cachedArtFile)
+                .placeholder(R.drawable.ic_playlist)
+                .error(R.drawable.ic_playlist)
+                .diskCacheStrategy(DiskCacheStrategy.ALL)
+                .override(120, 120)
+                .into(imageView)
+            return
+        }
+        val trackUri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, songId)
+        val fileError = Glide.with(context)
+            .asBitmap()
+            .load(File(song?.path ?: ""))
+            .error(R.drawable.ic_playlist)
+        Glide.with(context)
+            .asBitmap()
+            .load(trackUri)
+            .placeholder(R.drawable.ic_playlist)
+            .error(fileError)
+            .into(imageView)
+    }
 
     private fun showSmartPlaylistBuilderDialog() {
         val dialogView = layoutInflater.inflate(R.layout.dialog_smart_playlist_rules, null)
@@ -616,39 +654,32 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                     holder.btnOptions.visibility = View.VISIBLE
                     holder.ivArt.transitionName = "playlist_art_transition_${item.playlist.id}"
 
-                    // 2x2 album-art collage when there are at least four tracks
-                    if (item.tracks.size >= 4) {
+                    // 2x2 album-art collage when there are at least four tracks.
+                    // Art is resolved through the full library Songs (Janitor-healed
+                    // tracks keep artwork in cache files, not in the audio tags)
+                    val songsById = viewModel.originalTrackList.associateBy { it.id.toString() }
+                    if (item.tracks.size >= 4 && holder.layoutCollage != null) {
                         holder.layoutCollage.visibility = View.VISIBLE
-                        holder.ivArt.visibility = View.GONE
-                        val artUris = item.tracks.take(4).map {
-                            ContentUris.withAppendedId(
-                                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                                it.id.toLong()
-                            )
-                        }
+                        // INVISIBLE (not GONE): keeps the 52dp slot so the name
+                        // row's start_toEndOf constraint still resolves
+                        holder.ivArt.visibility = View.INVISIBLE
                         holder.collageCells.forEachIndexed { idx, cell ->
-                            Glide.with(holder.itemView.context)
-                                .asBitmap()
-                                .load(artUris[idx])
-                                .placeholder(R.drawable.ic_playlist)
-                                .error(R.drawable.ic_playlist)
-                                .into(cell)
+                            bindTrackArtInto(
+                                holder.itemView.context,
+                                songsById[item.tracks[idx].id],
+                                cell
+                            )
                         }
                     } else {
-                        holder.layoutCollage.visibility = View.GONE
+                        holder.layoutCollage?.visibility = View.GONE
                         holder.ivArt.visibility = View.VISIBLE
+                        holder.ivArt.alpha = 1f
                         if (item.tracks.isNotEmpty()) {
-                            val firstSong = item.tracks[0]
-                            val trackArtUri = ContentUris.withAppendedId(
-                                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                                firstSong.id.toLong()
+                            bindTrackArtInto(
+                                holder.itemView.context,
+                                songsById[item.tracks[0].id],
+                                holder.ivArt
                             )
-                            Glide.with(holder.itemView.context)
-                                .asBitmap()
-                                .load(trackArtUri)
-                                .placeholder(R.drawable.ic_playlist)
-                                .error(R.drawable.ic_playlist)
-                                .into(holder.ivArt)
                         } else {
                             holder.ivArt.setImageResource(R.drawable.ic_playlist)
                         }
@@ -663,13 +694,15 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
         override fun getItemCount() = items.size
 
         inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
+            // Collage views only exist in item_playlist.xml; the smart-playlist
+            // grid item inflates this same ViewHolder without them
             val ivArt: ImageView = view.findViewById(R.id.ivPlaylistArt)
-            val layoutCollage: View = view.findViewById(R.id.layoutPlaylistCollage)
-            val collageCells: List<ImageView> = listOf(
-                view.findViewById(R.id.ivCollage1),
-                view.findViewById(R.id.ivCollage2),
-                view.findViewById(R.id.ivCollage3),
-                view.findViewById(R.id.ivCollage4)
+            val layoutCollage: View? = view.findViewById(R.id.layoutPlaylistCollage)
+            val collageCells: List<ImageView> = listOfNotNull(
+                view.findViewById<ImageView?>(R.id.ivCollage1),
+                view.findViewById<ImageView?>(R.id.ivCollage2),
+                view.findViewById<ImageView?>(R.id.ivCollage3),
+                view.findViewById<ImageView?>(R.id.ivCollage4)
             )
             val tvName: TextView = view.findViewById(R.id.tvPlaylistName)
             val tvCount: TextView = view.findViewById(R.id.tvPlaylistTrackCount)
