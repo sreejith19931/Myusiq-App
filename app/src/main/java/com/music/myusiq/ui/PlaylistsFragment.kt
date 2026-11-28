@@ -629,7 +629,10 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                     holder.tvCount.visibility = View.GONE
                     if (item.customId >= 0) {
                         holder.btnOptions.visibility = View.VISIBLE
-                        holder.btnOptions.setOnClickListener {
+                        holder.btnOptions.setOnClickListener(null)
+                        // Grid cards have no visible options button (0dp stub in
+                        // item_playlist_grid.xml) - long-press deletes the rules
+                        holder.itemView.setOnLongClickListener {
                             MaterialAlertDialogBuilder(holder.itemView.context)
                                 .setTitle(item.name)
                                 .setMessage(R.string.delete_smart_playlist_message)
@@ -638,10 +641,12 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                                     viewModel.deleteCustomSmartPlaylist(item.customId)
                                 }
                                 .show()
+                            true
                         }
                     } else {
                         holder.btnOptions.visibility = View.GONE
                         holder.btnOptions.setOnClickListener(null)
+                        holder.itemView.setOnLongClickListener(null)
                     }
                     holder.ivArt.setImageResource(item.iconResId)
                     holder.ivArt.imageTintList = ColorStateList.valueOf(ThemeUtils.getThemeColor(holder.itemView.context, android.R.attr.colorPrimary))

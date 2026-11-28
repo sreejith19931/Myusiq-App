@@ -632,7 +632,6 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
 
     private fun updateSongUI(song: Song?) {
         if (song == null) {
-            tvPlayerTitle.text = getString(R.string.app_name)
             tvFullTrackTitle.text = getString(R.string.no_track_playing)
             tvFullArtistName.text = getString(R.string.unknown_artist)
             tvTotalDuration.text = "0:00"
@@ -643,7 +642,6 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
             return
         }
         
-        tvPlayerTitle.text = song.title
         tvFullTrackTitle.text = song.title
         tvFullArtistName.text = song.artist
         tvFullTrackTitle.isSelected = true
