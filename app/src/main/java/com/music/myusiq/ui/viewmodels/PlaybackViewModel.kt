@@ -95,6 +95,14 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     private val lyricsUseCase = LyricsUseCase(musicRepository, application, viewModelScope)
     private val smartPlaylistUseCase = SmartPlaylistUseCase(musicRepository)
 
+    // Mood Auto-DJ: endless mood queues, extracted to MoodAutoDjManager
+    private val moodAutoDj = MoodAutoDjManager(
+        scope = viewModelScope,
+        getMoodMix = { mood -> getMoodMix(mood) },
+        penalizedIds = { moodEngine.penalizedTrackIds() },
+        isEnabled = { com.music.myusiq.utils.MyusiqPrefs.isAutoDjEnabled(getApplication()) },
+    )
+
     // Mood Engine: classifies tracks (audio + tags + online genre) and learns
     // from the user's playlists to organize mood mixes and suggestions.
     private val moodEngine by lazy {
@@ -483,11 +491,11 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         set(value) { _albumSortDirection.value = value }
 
     init {
-        val p = application.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-        val savedTrackOrder = p.getString("track_sort_order", TrackSortOrder.ALPHABETICAL.name)
+        val p = com.music.myusiq.utils.MyusiqPrefs.get(application)
+        val savedTrackOrder = p.getString(com.music.myusiq.utils.MyusiqPrefs.KEY_TRACK_SORT_ORDER, TrackSortOrder.ALPHABETICAL.name)
         val trackOrder = runCatching { TrackSortOrder.valueOf(savedTrackOrder!!) }.getOrDefault(TrackSortOrder.ALPHABETICAL)
 
-        val savedTrackDir = p.getString("track_sort_direction", SortDirection.ASCENDING.name)
+        val savedTrackDir = p.getString(com.music.myusiq.utils.MyusiqPrefs.KEY_TRACK_SORT_DIRECTION, SortDirection.ASCENDING.name)
         val trackDir = runCatching { SortDirection.valueOf(savedTrackDir!!) }.getOrDefault(SortDirection.ASCENDING)
 
         val savedAlbumOrder = p.getString("album_sort_order", AlbumSortOrder.ALPHABETICAL.name)
@@ -1020,7 +1028,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     if (now - lastThrottledUpdate >= 500) {
                         _currentPositionThrottled.value = pos
                         lastThrottledUpdate = now
-                        maybeExtendAutoDjQueue()
+                        moodAutoDj.maybeExtend(mediaController)
                     }
 
                     if (dur > 0) _playbackProgressPct.value = ((pos * 100f) / dur.toFloat()).toInt().coerceIn(0, 100)
@@ -1077,11 +1085,11 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                                 feedbackLastDurationMs = mediaController?.duration?.toFloat() ?: 0f
                                 syncServiceStateWithLiveData()
                                 refreshAudioSessionId()
-                                trackAutoDjPlayed(mediaItem?.mediaId)
+                                moodAutoDj.trackPlayed(mediaItem?.mediaId)
                                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
                                     reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK ||
                                     reason == Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED) {
-                                    maybeExtendAutoDjQueue()
+                                    moodAutoDj.maybeExtend(mediaController)
                                 }
                             }
                             override fun onPlaybackStateChanged(playbackState: Int) { syncServiceStateWithLiveData() }
@@ -1114,11 +1122,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                         // playSong clears the Auto-DJ mood (it assumes a new
                         // non-mood request); the mood was armed AFTER the
                         // original call, so preserve it across this deferred run.
-                        val armedMood = autoDjMood
+                        val armedMood = moodAutoDj.activeMood
                         playSong(pending.first, pending.second, playImmediately = true)
                         if (armedMood != null) {
-                            autoDjMood = armedMood
-                            maybeExtendAutoDjQueue()
+                            moodAutoDj.arm(armedMood)
                         }
                     } else {
                         restoreLastPlayedTrack()
@@ -1271,7 +1278,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
         // A brand-new playback request replaces the queue source; mood Auto-DJ
         // is re-armed right after by the fragment if this IS a mood playlist.
-        autoDjMood = null
+        moodAutoDj.disarm()
         
         if (playImmediately) {
             restoreJob?.cancel()
@@ -1745,8 +1752,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         _isLibraryLoading.value = true
         try {
             com.music.myusiq.utils.MetadataBackupUtils.restoreOverridesIfEmpty(getApplication(), musicRepository)
-            val p = getApplication<Application>().getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-            val s = musicRepository.getSongs(p.getBoolean("filter_short_audio", true))
+            val s = musicRepository.getSongs(com.music.myusiq.utils.MyusiqPrefs.isFilterShortAudioEnabled(getApplication()))
             originalTrackList = s
             withContext(Dispatchers.Main) { 
                 _songsLibrary.value = s
@@ -1863,10 +1869,9 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     fun sortTracks(c: TrackSortOrder, d: SortDirection) {
         _trackSortOrder.value = c
         _trackSortDirection.value = d
-        val p = getApplication<Application>().getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-        p.edit()
-            .putString("track_sort_order", c.name)
-            .putString("track_sort_direction", d.name)
+        com.music.myusiq.utils.MyusiqPrefs.get(getApplication()).edit()
+            .putString(com.music.myusiq.utils.MyusiqPrefs.KEY_TRACK_SORT_ORDER, c.name)
+            .putString(com.music.myusiq.utils.MyusiqPrefs.KEY_TRACK_SORT_DIRECTION, d.name)
             .apply()
 
         sortJob?.cancel()
@@ -1894,10 +1899,9 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     fun sortAlbums(c: AlbumSortOrder, d: SortDirection) {
         _albumSortOrder.value = c
         _albumSortDirection.value = d
-        val p = getApplication<Application>().getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-        p.edit()
-            .putString("album_sort_order", c.name)
-            .putString("album_sort_direction", d.name)
+        com.music.myusiq.utils.MyusiqPrefs.get(getApplication()).edit()
+            .putString(com.music.myusiq.utils.MyusiqPrefs.KEY_ALBUM_SORT_ORDER, c.name)
+            .putString(com.music.myusiq.utils.MyusiqPrefs.KEY_ALBUM_SORT_DIRECTION, d.name)
             .apply()
     }
 
@@ -1956,108 +1960,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
      * ranking; falls back to the original keyword heuristics when the
      * library has not been analyzed yet.
      */
-    // ---- Mood Auto-DJ ---------------------------------------------------
-    // When the user plays a mood playlist, Auto-DJ keeps the queue flowing:
-    // as the player approaches the end of the queue, more tracks from the
-    // same mood mix are appended, skipping queued/recently-appended and
-    // penalized (repeatedly skipped) tracks. Feedback learning keeps
-    // steering which tracks surface over time.
-    @Volatile private var autoDjMood: String? = null
-    private val autoDjRecentIds = LinkedHashSet<String>()
-    private val autoDjPlayedIds = LinkedHashSet<String>()
-    private var autoDjExtendJob: kotlinx.coroutines.Job? = null
-
-    /** Called on track transitions so Auto-DJ knows what just played and
-     *  avoids re-appending it right away (wrap-around reshuffles instead). */
-    private fun trackAutoDjPlayed(mediaId: String?) {
-        if (mediaId.isNullOrBlank()) return
-        synchronized(autoDjPlayedIds) {
-            autoDjPlayedIds.add(mediaId)
-            while (autoDjPlayedIds.size > 10) {
-                val first = autoDjPlayedIds.firstOrNull() ?: break
-                autoDjPlayedIds.remove(first)
-            }
-        }
-    }
-
     /** Arms Auto-DJ for a mood playlist (call AFTER the playback request). */
-    fun setAutoDjMood(mood: String?) {
-        autoDjMood = mood
-        if (mood != null) maybeExtendAutoDjQueue()
-    }
+    fun setAutoDjMood(mood: String?) = moodAutoDj.arm(mood)
 
-    fun isActiveAutoDj(): Boolean = autoDjMood != null
-
-    private fun autoDjEnabled(): Boolean =
-        getApplication<Application>().getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
-            .getBoolean("auto_dj_enabled", true)
-
-    private fun maybeExtendAutoDjQueue() {
-        val controller = mediaController ?: return
-        val mood = autoDjMood ?: return
-        if (!autoDjEnabled()) return
-        // Repeat One loops a single track; no extension needed
-        if (controller.repeatMode == Player.REPEAT_MODE_ONE) return
-        val remaining = controller.mediaItemCount - (controller.currentMediaItemIndex + 1)
-        if (remaining > 2) return
-        if (autoDjExtendJob?.isActive == true) return
-
-        autoDjExtendJob = viewModelScope.launch(Dispatchers.Main) {
-            try {
-                // MediaController must only be touched on the application's
-                // main thread; DB/mix work runs off it below.
-                val queuedIds = (0 until controller.mediaItemCount)
-                    .map { controller.getMediaItemAt(it).mediaId }
-                    .toSet()
-                val penalized = withContext(Dispatchers.IO) { moodEngine.penalizedTrackIds() }
-                val mix = withContext(Dispatchers.IO) { getMoodMix(mood) } ?: return@launch
-
-                // Items right after the current one are already lined up;
-                // duplicating them immediately would play them twice.
-                val tailIds = ((controller.currentMediaItemIndex + 1) until controller.mediaItemCount)
-                    .take(3)
-                    .map { controller.getMediaItemAt(it).mediaId }
-                    .toSet()
-                val playedRecent = synchronized(autoDjPlayedIds) { autoDjPlayedIds.toSet() }
-                val recentAppends = synchronized(autoDjRecentIds) { autoDjRecentIds.toSet() }
-
-                fun candidates(preferNeverQueued: Boolean, excludeAppends: Boolean): List<Song> {
-                    val excluded = buildSet {
-                        addAll(penalized)
-                        addAll(tailIds)
-                        addAll(playedRecent)
-                        if (excludeAppends) addAll(recentAppends)
-                    }
-                    return mix.filter { song ->
-                        val id = song.id.toString()
-                        id !in excluded && (!preferNeverQueued || id !in queuedIds)
-                    }
-                }
-
-                // Prefer tracks not already in the queue; when the mix is
-                // already fully queued (e.g. queue restored from a previous
-                // session), wrap around: reshuffle everything except what
-                // just played and what is about to play.
-                val batch = candidates(true, true)
-                    .ifEmpty { candidates(false, true) }
-                    .ifEmpty { candidates(false, false) }
-                    .shuffled().take(10)
-                if (batch.isEmpty()) return@launch
-
-                controller.addMediaItems(batch.map { it.toMediaItem() })
-                synchronized(autoDjRecentIds) {
-                    batch.forEach { autoDjRecentIds.add(it.id.toString()) }
-                    while (autoDjRecentIds.size > 60) {
-                        val first = autoDjRecentIds.firstOrNull() ?: break
-                        autoDjRecentIds.remove(first)
-                    }
-                }
-                Log.d("PlaybackViewModel", "Auto-DJ appended ${batch.size} tracks for mood $mood")
-            } catch (t: Throwable) {
-                Log.w("PlaybackViewModel", "Auto-DJ extension failed", t)
-            }
-        }
-    }
+    fun isActiveAutoDj(): Boolean = moodAutoDj.activeMood != null
 
     suspend fun getMoodMix(mood: String): List<Song> {
         val engineMix = try {

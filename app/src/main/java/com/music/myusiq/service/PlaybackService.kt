@@ -33,7 +33,6 @@ import android.provider.MediaStore
 import android.util.Log
 import java.util.concurrent.Executor
 import androidx.annotation.OptIn
-import androidx.media3.cast.CastPlayer
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastState
 import com.google.android.gms.cast.framework.CastStateListener
@@ -87,9 +86,6 @@ import com.music.myusiq.domain.models.*
 import com.music.myusiq.data.dao.SongHistoryDao
 import com.music.myusiq.utils.*
 import kotlinx.coroutines.Job
-import com.google.android.gms.wearable.Asset
-import com.google.android.gms.wearable.PutDataMapRequest
-import com.google.android.gms.wearable.Wearable
 
 @OptIn(UnstableApi::class)
 class PlaybackService : MediaLibraryService() {
@@ -130,9 +126,45 @@ class PlaybackService : MediaLibraryService() {
     // Cast support: while a Cast session is connected the media session is
     // backed by CastPlayer and playback happens on the remote device; the
     // local dual-player crossfade machinery is untouched and dormant.
-    private var castContext: CastContext? = null
-    private var castPlayer: CastPlayer? = null
-    private var isCasting = false
+    private val castDelegate by lazy {
+        CastDelegate(
+            applicationContext,
+            serviceScope,
+            engineProvider = { exoPlayer },
+            sessionPlayerSetter = { player -> mediaSession?.player = player },
+        )
+    }
+
+    private val wearSync by lazy {
+        WearSyncDelegate(applicationContext, serviceScope, object : WearSyncDelegate.Bridge {
+            override fun player(): Player = exoPlayer
+            override fun playOrPause() {
+                if (exoPlayer.isPlaying || exoPlayer.playWhenReady) {
+                    exoPlayer.pause()
+                } else if (requestAudioFocus()) {
+                    exoPlayer.play()
+                }
+            }
+            override fun next() {
+                if (requestAudioFocus()) {
+                    exoPlayer.seekToNext()
+                    if (!exoPlayer.isPlaying) exoPlayer.play()
+                }
+            }
+            override fun prev() {
+                if (requestAudioFocus()) {
+                    exoPlayer.seekToPrevious()
+                    if (!exoPlayer.isPlaying) exoPlayer.play()
+                }
+            }
+            override fun playIndex(index: Int) {
+                if (index >= 0 && index < exoPlayer.mediaItemCount && requestAudioFocus()) {
+                    exoPlayer.seekToDefaultPosition(index)
+                    exoPlayer.play()
+                }
+            }
+        })
+    }
     
     var isUpdatingMetadataInPlace = false
     private var lastBluetoothConnectionTime: Long = 0L
@@ -293,8 +325,7 @@ class PlaybackService : MediaLibraryService() {
     private var playbackMonitorJob: Job? = null
     private fun startPlaybackMonitoring() {
         playbackMonitorJob?.cancel()
-        val p = getSharedPreferences("app_prefs", MODE_PRIVATE)
-        val crossfadeEnabled = p.getBoolean("crossfade_enabled", false)
+        val crossfadeEnabled = MyusiqPrefs.isCrossfadeEnabled(this)
         
         if (!crossfadeEnabled && !stopAfterCurrentTrack) {
             volumeAnimatorA?.cancel()
@@ -305,15 +336,7 @@ class PlaybackService : MediaLibraryService() {
             return
         }
         
-        val crossfadeDurationMs = try {
-            p.getFloat("crossfade_duration", 2.0f).toLong() * 1000L
-        } catch (_: Exception) {
-            try {
-                p.getInt("crossfade_duration", 2).toLong() * 1000L
-            } catch (_: Exception) {
-                2000L
-            }
-        }
+        val crossfadeDurationMs = MyusiqPrefs.crossfadeDurationSeconds(this).toLong() * 1000L
         
         playbackMonitorJob = serviceScope.launch {
             while (true) {
@@ -436,7 +459,6 @@ class PlaybackService : MediaLibraryService() {
 
     private val audioDeviceCallback = object : AudioDeviceCallback() {
         override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
-            val p = getSharedPreferences("app_prefs", MODE_PRIVATE)
             EqualizerManager.handleAudioDeviceRouting(applicationContext, audioManager)
             
             val hasBluetooth = addedDevices?.any { d ->
@@ -448,7 +470,7 @@ class PlaybackService : MediaLibraryService() {
 
             if (hasBluetooth) {
                 lastBluetoothConnectionTime = System.currentTimeMillis()
-                if (p.getBoolean("bluetooth_resume_on_connect", false)) {
+                if (MyusiqPrefs.resumeOnBluetoothConnect(applicationContext)) {
                     serviceScope.launch(Dispatchers.Main) {
                         if (requestAudioFocus()) {
                             if (exoPlayer.mediaItemCount == 0) {
@@ -471,7 +493,6 @@ class PlaybackService : MediaLibraryService() {
 
         override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
             EqualizerManager.handleAudioDeviceRouting(applicationContext, audioManager)
-            val p = getSharedPreferences("app_prefs", MODE_PRIVATE)
             val hasBluetoothRemoved = removedDevices?.any { d ->
                 d.isSink && (d.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
                              d.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
@@ -480,7 +501,7 @@ class PlaybackService : MediaLibraryService() {
             } == true
 
             if (hasBluetoothRemoved) {
-                if (p.getBoolean("bluetooth_stop_on_unplug", true)) {
+                if (MyusiqPrefs.stopOnBluetoothUnplug(applicationContext)) {
                     exoPlayer.pause()
                 } else if (!exoPlayer.isPlaying && exoPlayer.mediaItemCount > 0) {
                     serviceScope.launch(Dispatchers.Main) {
@@ -493,13 +514,12 @@ class PlaybackService : MediaLibraryService() {
 
     private val bluetoothReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
-            val p = getSharedPreferences("app_prefs", MODE_PRIVATE)
             EqualizerManager.handleAudioDeviceRouting(applicationContext, audioManager)
             
             when (intent.action) {
                 BluetoothDevice.ACTION_ACL_CONNECTED -> {
                     lastBluetoothConnectionTime = System.currentTimeMillis()
-                    if (p.getBoolean("bluetooth_resume_on_connect", false)) {
+                    if (MyusiqPrefs.resumeOnBluetoothConnect(applicationContext)) {
                         serviceScope.launch(Dispatchers.Main) {
                             if (requestAudioFocus()) {
                                 if (exoPlayer.mediaItemCount == 0) {
@@ -519,7 +539,7 @@ class PlaybackService : MediaLibraryService() {
                     }
                 }
                 BluetoothDevice.ACTION_ACL_DISCONNECTED -> {
-                    if (p.getBoolean("bluetooth_stop_on_unplug", true)) {
+                    if (MyusiqPrefs.stopOnBluetoothUnplug(applicationContext)) {
                         exoPlayer.pause()
                     } else if (!exoPlayer.isPlaying && exoPlayer.mediaItemCount > 0) {
                         serviceScope.launch(Dispatchers.Main) {
@@ -528,7 +548,7 @@ class PlaybackService : MediaLibraryService() {
                     }
                 }
                 AudioManager.ACTION_AUDIO_BECOMING_NOISY -> {
-                    if (p.getBoolean("bluetooth_stop_on_unplug", true)) {
+                    if (MyusiqPrefs.stopOnBluetoothUnplug(applicationContext)) {
                         exoPlayer.pause()
                     } else if (!exoPlayer.isPlaying && exoPlayer.mediaItemCount > 0) {
                         serviceScope.launch(Dispatchers.Main) {
@@ -539,7 +559,7 @@ class PlaybackService : MediaLibraryService() {
                 Intent.ACTION_HEADSET_PLUG -> {
                     val state = intent.getIntExtra("state", -1)
                     if (state == 0) { // Unplugged
-                        if (p.getBoolean("bluetooth_stop_on_unplug", true)) {
+                        if (MyusiqPrefs.stopOnBluetoothUnplug(applicationContext)) {
                             exoPlayer.pause()
                         } else if (!exoPlayer.isPlaying && exoPlayer.mediaItemCount > 0) {
                             serviceScope.launch(Dispatchers.Main) {
@@ -1215,8 +1235,7 @@ class PlaybackService : MediaLibraryService() {
 
                 if (playerCommand == Player.COMMAND_PLAY_PAUSE) {
                     val isRecentBtConnection = now - lastBluetoothConnectionTime < 2000 // 2 seconds window
-                    val p = getSharedPreferences("app_prefs", MODE_PRIVATE)
-                    val autoResumeEnabled = p.getBoolean("bluetooth_resume_on_connect", false)
+                    val autoResumeEnabled = MyusiqPrefs.resumeOnBluetoothConnect(this@PlaybackService)
 
                     // If it's a recent Bluetooth connection and auto-resume is OFF, block play commands from external controllers
                     // but ONLY if the player is currently paused (otherwise it might be a pause command).
@@ -1421,67 +1440,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun setupCast() {
-        try {
-            val context = CastContext.getSharedInstance(this, Executor { it.run() }).result
-            castContext = context
-            castPlayer = CastPlayer.Builder(this).build()
-            castContext?.addCastStateListener(CastStateListener { state ->
-                if (state == CastState.CONNECTED) {
-                    isCasting = true
-                    serviceScope.launch(Dispatchers.Main) { transferPlaybackToCast() }
-                } else if (state == CastState.NOT_CONNECTED && isCasting) {
-                    isCasting = false
-                    serviceScope.launch(Dispatchers.Main) { restorePlaybackFromCast() }
-                }
-            })
-        } catch (e: Exception) {
-            Log.w("PlaybackService", "Cast unavailable (no Play services?): ${e.message}")
-            castContext = null
-            castPlayer = null
-        }
-    }
-
-    /** Copies the current queue onto the Cast device and backs the session with it. */
-    private suspend fun transferPlaybackToCast() = withContext(Dispatchers.Main) {
-        val remote = castPlayer ?: return@withContext
-        val engine = exoPlayer
-        try {
-            val items = (0 until engine.mediaItemCount).map { engine.getMediaItemAt(it) }
-            if (items.isEmpty()) return@withContext
-            val index = engine.currentMediaItemIndex
-            val position = engine.currentPosition.coerceAtLeast(0L)
-            val wasPlaying = engine.isPlaying
-            engine.pause()
-            remote.setMediaItems(items, index, position)
-            remote.repeatMode = engine.repeatMode
-            remote.shuffleModeEnabled = engine.shuffleModeEnabled
-            remote.prepare()
-            remote.playWhenReady = wasPlaying
-            if (wasPlaying) remote.play()
-            mediaSession?.player = remote
-        } catch (t: Throwable) {
-            Log.w("PlaybackService", "Cast transfer failed", t)
-        }
-    }
-
-    /** Pulls the (possibly changed) queue back from the Cast device. */
-    private suspend fun restorePlaybackFromCast() = withContext(Dispatchers.Main) {
-        val remote = castPlayer ?: return@withContext
-        val engine = exoPlayer
-        try {
-            val items = (0 until remote.mediaItemCount).map { remote.getMediaItemAt(it) }
-            if (items.isNotEmpty()) {
-                val index = remote.currentMediaItemIndex
-                val position = remote.currentPosition.coerceAtLeast(0L)
-                val wasPlaying = remote.playWhenReady
-                engine.setMediaItems(items, index, position)
-                engine.playWhenReady = wasPlaying
-                engine.prepare()
-            }
-            mediaSession?.player = engine
-        } catch (t: Throwable) {
-            Log.w("PlaybackService", "Cast restore failed", t)
-        }
+        castDelegate.setup()
     }
 
     /**
@@ -1490,7 +1449,7 @@ class PlaybackService : MediaLibraryService() {
      */
     private fun updateLocalEngine(next: ExoPlayer) {
         activePlayerReference = WeakReference(next)
-        if (!isCasting) {
+        if (!castDelegate.isCasting) {
             mediaSession?.player = next
         }
     }
@@ -1508,10 +1467,9 @@ class PlaybackService : MediaLibraryService() {
                     stopAfterCurrentTrack = false; player.pause()
                 }
                 
-                val p = getSharedPreferences("app_prefs", MODE_PRIVATE)
-                val fadeInEnabled = p.getBoolean("audio_fade_in", false)
-                val crossfadeEnabled = p.getBoolean("crossfade_enabled", false)
-                val isReplayGainEnabled = p.getBoolean("replaygain_enabled", false)
+                val fadeInEnabled = MyusiqPrefs.isFadeInEnabled(applicationContext)
+                val crossfadeEnabled = MyusiqPrefs.isCrossfadeEnabled(applicationContext)
+                val isReplayGainEnabled = MyusiqPrefs.isReplayGainEnabled(applicationContext)
                 
                 val currentPath = mediaItem?.mediaMetadata?.extras?.getString("path") ?: ""
                 val currentSongId = mediaItem?.mediaMetadata?.extras?.getLong("id") ?: 0L
@@ -1541,7 +1499,7 @@ class PlaybackService : MediaLibraryService() {
 
                 if (crossfadeAnimator?.isRunning != true) {
                     if (fadeInEnabled || (crossfadeEnabled && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)) {
-                        val fadeDuration = if (crossfadeEnabled) p.getFloat("crossfade_duration", 2.0f).toLong() * 1000L else 1000L
+                        val fadeDuration = if (crossfadeEnabled) (MyusiqPrefs.crossfadeDurationSeconds(applicationContext) * 1000L).toLong() else 1000L
                         fadeIn(player, fadeDuration)
                     } else {
                         if (player === playerA) volumeAnimatorA?.cancel() else volumeAnimatorB?.cancel()
@@ -1891,9 +1849,7 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun refreshAudioSettings() {
-        val p = getSharedPreferences("app_prefs", MODE_PRIVATE)
-        val reverbPreset = p.getInt("audio_reverb_preset", 0)
-        applyReverbPreset(reverbPreset)
+        applyReverbPreset(MyusiqPrefs.reverbPreset(this))
     }
 
     private fun applyReverbPreset(preset: Int) {
@@ -2117,162 +2073,17 @@ class PlaybackService : MediaLibraryService() {
     }
 
     fun handleWearCommand(path: String, payload: ByteArray? = null) {
-        serviceScope.launch(Dispatchers.Main) {
-            when (path) {
-                "/myusiq/play_pause", "/play_pause" -> {
-                    if (exoPlayer.isPlaying || exoPlayer.playWhenReady) {
-                        exoPlayer.pause()
-                    } else {
-                        if (requestAudioFocus()) {
-                            exoPlayer.play()
-                        }
-                    }
-                }
-                "/myusiq/next", "/next" -> {
-                    if (requestAudioFocus()) {
-                        exoPlayer.seekToNext()
-                        if (!exoPlayer.isPlaying) exoPlayer.play()
-                    }
-                }
-                "/myusiq/prev", "/prev" -> {
-                    if (requestAudioFocus()) {
-                        exoPlayer.seekToPrevious()
-                        if (!exoPlayer.isPlaying) exoPlayer.play()
-                    }
-                }
-                "/myusiq/vol_up", "/vol_up" -> {
-                    audioManager.adjustStreamVolume(
-                        AudioManager.STREAM_MUSIC,
-                        AudioManager.ADJUST_RAISE,
-                        AudioManager.FLAG_SHOW_UI
-                    )
-                }
-                "/myusiq/vol_down", "/vol_down" -> {
-                    audioManager.adjustStreamVolume(
-                        AudioManager.STREAM_MUSIC,
-                        AudioManager.ADJUST_LOWER,
-                        AudioManager.FLAG_SHOW_UI
-                    )
-                }
-                "/myusiq/play_index", "/play_index" -> {
-                    payload?.let { bytes ->
-                        val index = String(bytes).toIntOrNull()
-                        if (index != null && index >= 0 && index < exoPlayer.mediaItemCount) {
-                            if (requestAudioFocus()) {
-                                exoPlayer.seekToDefaultPosition(index)
-                                exoPlayer.play()
-                            }
-                        }
-                    }
-                }
-                "/myusiq/request_sync", "/request_sync" -> {
-                    syncStateToWearables()
-                }
-            }
-            syncStateToWearables()
-        }
+        wearSync.handleCommand(path, payload)
     }
 
     fun syncStateToWearables() {
-        serviceScope.launch(Dispatchers.IO) {
-            try {
-                val isPlaying = withContext(Dispatchers.Main) {
-                    (exoPlayer.isPlaying || exoPlayer.playWhenReady) && exoPlayer.playbackState != Player.STATE_ENDED && exoPlayer.playbackState != Player.STATE_IDLE
-                }
-                val currentItem = withContext(Dispatchers.Main) { exoPlayer.currentMediaItem }
-                val metadata = currentItem?.mediaMetadata
-                val title = metadata?.title?.toString() ?: "No Track Playing"
-                val artist = metadata?.artist?.toString() ?: "Myusiq"
-
-                val queueCount = withContext(Dispatchers.Main) { exoPlayer.mediaItemCount }
-                val queueTitles = mutableListOf<String>()
-                val queueArtists = mutableListOf<String>()
-                withContext(Dispatchers.Main) {
-                    for (i in 0 until queueCount) {
-                        val item = exoPlayer.getMediaItemAt(i)
-                        queueTitles.add(item.mediaMetadata.title?.toString() ?: "Track $i")
-                        queueArtists.add(item.mediaMetadata.artist?.toString() ?: "Unknown")
-                    }
-                }
-
-                val artworkData = metadata?.artworkData
-                val artworkUri = metadata?.artworkUri
-
-                var artBytes: ByteArray? = if (artworkData != null && artworkData.isNotEmpty()) {
-                    artworkData
-                } else if (artworkUri != null) {
-                    try {
-                        contentResolver.openInputStream(artworkUri)?.use { stream ->
-                            stream.readBytes()
-                        }
-                    } catch (e: Exception) {
-                        Log.e("PlaybackService", "Error reading artwork uri for wear", e)
-                        null
-                    }
-                } else {
-                    null
-                }
-
-                if (artBytes == null && currentItem != null) {
-                    val extras = metadata?.extras
-                    val songId = extras?.getLong("id") ?: -1L
-                    val songPath = extras?.getString("path") ?: ""
-                    if (songId != -1L || songPath.isNotEmpty()) {
-                        val artFile = ArtworkUtils.getArtworkFile(applicationContext, songId, songPath)
-                        if (artFile != null && artFile.exists()) {
-                            try {
-                                artBytes = artFile.readBytes()
-                            } catch (e: Exception) {
-                                Log.e("PlaybackService", "Error reading artwork file for wear", e)
-                            }
-                        }
-                    }
-                }
-
-                val putDataMapReq = PutDataMapRequest.create("/myusiq/state").apply {
-                    dataMap.putBoolean("isPlaying", isPlaying)
-                    dataMap.putString("title", title)
-                    dataMap.putString("artist", artist)
-                    dataMap.putLong("timestamp", System.currentTimeMillis())
-                    dataMap.putStringArrayList("queueTitles", ArrayList(queueTitles))
-                    dataMap.putStringArrayList("queueArtists", ArrayList(queueArtists))
-                    if (artBytes != null && artBytes.isNotEmpty()) {
-                        dataMap.putAsset("artwork", Asset.createFromBytes(artBytes))
-                    }
-                }
-                val request = putDataMapReq.asPutDataRequest().setUrgent()
-                Wearable.getDataClient(applicationContext).putDataItem(request)
-            } catch (e: Exception) {
-                Log.e("PlaybackService", "Error syncing state to wearables", e)
-            }
-        }
+        wearSync.syncState()
     }
 
     fun syncPlaylistsToWearables() {
-        serviceScope.launch(Dispatchers.IO) {
-            try {
-                val db = com.music.myusiq.DatabaseProvider.getDatabase(applicationContext)
-                val playlists = db.playlistDao().getAllPlaylistsWithTracksSync()
-                val playlistNames = ArrayList<String>()
-                val playlistSizes = ArrayList<Int>()
-                playlists.forEach { pwt ->
-                    playlistNames.add(pwt.playlist.name)
-                    playlistSizes.add(pwt.tracks.size)
-                }
-
-                val putDataMapReq = PutDataMapRequest.create("/myusiq/playlists_sync").apply {
-                    dataMap.putStringArrayList("playlistNames", playlistNames)
-                    dataMap.putIntegerArrayList("playlistSizes", playlistSizes)
-                    dataMap.putLong("timestamp", System.currentTimeMillis())
-                }
-                val request = putDataMapReq.asPutDataRequest().setUrgent()
-                Wearable.getDataClient(applicationContext).putDataItem(request)
-            } catch (e: Exception) {
-                Log.e("PlaybackService", "Error syncing playlists to wearables", e)
-            }
-        }
+        wearSync.syncPlaylists()
     }
-    
+
     // Direct controls for other components. Route to the SESSION player so
     // widget/external commands follow CastPlayer while casting.
     fun togglePlayPause() {

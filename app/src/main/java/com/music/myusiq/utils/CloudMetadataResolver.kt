@@ -3,12 +3,13 @@ package com.music.myusiq.utils
 import android.util.Log
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import okhttp3.OkHttpClient
+import okhttp3.Request
 import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
-import java.net.HttpURLConnection
-import java.net.URL
 import java.net.URLEncoder
+import java.util.concurrent.TimeUnit
 
 data class CloudMetadata(
     val album: String?,
@@ -23,6 +24,30 @@ data class CloudMetadata(
 )
 
 object CloudMetadataResolver {
+
+    // Single pooled HTTP client shared by every provider; connection reuse
+    // across the Janitor's many lookups beats per-call HttpURLConnections
+    private val httpClient by lazy {
+        OkHttpClient.Builder()
+            .connectTimeout(5, TimeUnit.SECONDS)
+            .readTimeout(5, TimeUnit.SECONDS)
+            .build()
+    }
+
+    /** GET returning the body on 2xx, null otherwise (callers log their own context). */
+    private fun httpGet(url: String, headers: Map<String, String> = emptyMap()): String? {
+        return try {
+            val request = Request.Builder().url(url).apply {
+                headers.forEach { (k, v) -> header(k, v) }
+            }.build()
+            httpClient.newCall(request).execute().use { response ->
+                if (response.isSuccessful) response.body?.string() else null
+            }
+        } catch (e: Exception) {
+            Log.d("CloudMetadata", "HTTP GET failed for '$url': ${e.message}")
+            null
+        }
+    }
 
     fun extractOfflineFallbackMetadata(path: String, originalTitle: String, originalArtist: String, originalAlbum: String): CloudMetadata {
         val file = File(path)
@@ -235,14 +260,10 @@ object CloudMetadataResolver {
         enforceRateLimit(150L)
         return try {
             val query = URLEncoder.encode(searchTerm, "UTF-8").replace("+", "%20")
-            val url = URL("https://itunes.apple.com/search?term=$query&entity=song&limit=5")
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.connectTimeout = 5000
-            connection.readTimeout = 5000
+            val response = httpGet("https://itunes.apple.com/search?term=$query&entity=song&limit=5")
+                ?: return null
 
-            if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
+            run {
                 val json = JSONObject(response)
                 val results = json.getJSONArray("results")
 
@@ -275,7 +296,6 @@ object CloudMetadataResolver {
                 }
                 return bestCandidate
             }
-            null
         } catch (e: Exception) {
             Log.d("CloudMetadata", "iTunes search failed for '$searchTerm': ${e.message}")
             null
@@ -287,14 +307,10 @@ object CloudMetadataResolver {
         enforceRateLimit(150L)
         return try {
             val query = URLEncoder.encode(searchTerm, "UTF-8").replace("+", "%20")
-            val url = URL("https://api.deezer.com/search?q=$query")
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.connectTimeout = 5000
-            connection.readTimeout = 5000
+            val response = httpGet("https://api.deezer.com/search?q=$query")
+                ?: return null
 
-            if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
+            run {
                 val json = JSONObject(response)
                 val data = json.optJSONArray("data") ?: return null
 
@@ -328,7 +344,6 @@ object CloudMetadataResolver {
                 }
                 return bestCandidate
             }
-            null
         } catch (e: Exception) {
             Log.d("CloudMetadata", "Deezer search failed for '$searchTerm': ${e.message}")
             null
@@ -345,15 +360,12 @@ object CloudMetadataResolver {
                 "recording:\"$cleanTitle\""
             }
             val query = URLEncoder.encode(queryStr, "UTF-8").replace("+", "%20")
-            val url = URL("https://musicbrainz.org/ws/2/recording?query=$query&fmt=json&limit=5")
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("User-Agent", "MyusiqMusicPlayer/1.0 (android.app@myusiq.internal)")
-            connection.connectTimeout = 5000
-            connection.readTimeout = 5000
+            val response = httpGet(
+                "https://musicbrainz.org/ws/2/recording?query=$query&fmt=json&limit=5",
+                headers = mapOf("User-Agent" to "MyusiqMusicPlayer/1.0 (android.app@myusiq.internal)")
+            ) ?: return null
 
-            if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
+            run {
                 val json = JSONObject(response)
                 val recordings = json.optJSONArray("recordings") ?: return null
 
@@ -405,7 +417,6 @@ object CloudMetadataResolver {
                 }
                 return bestCandidate
             }
-            null
         } catch (e: Exception) {
             Log.d("CloudMetadata", "MusicBrainz search failed for '$cleanTitle': ${e.message}")
             null
@@ -416,15 +427,12 @@ object CloudMetadataResolver {
         if (mbid.isBlank()) return null
         enforceRateLimit(250L)
         return try {
-            val url = URL("https://musicbrainz.org/ws/2/recording/$mbid?inc=artists+releases+tags&fmt=json")
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.setRequestProperty("User-Agent", "MyusiqMusicPlayer/1.0 (android.app@myusiq.internal)")
-            connection.connectTimeout = 5000
-            connection.readTimeout = 5000
+            val response = httpGet(
+                "https://musicbrainz.org/ws/2/recording/$mbid?inc=artists+releases+tags&fmt=json",
+                headers = mapOf("User-Agent" to "MyusiqMusicPlayer/1.0 (android.app@myusiq.internal)")
+            ) ?: return null
 
-            if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
+            run {
                 val item = JSONObject(response)
                 val foundTitle = item.optString("title").takeIf { it.isNotBlank() } ?: return null
                 val artistCredit = item.optJSONArray("artist-credit")
@@ -463,7 +471,6 @@ object CloudMetadataResolver {
                     matchConfidence = 0.95
                 )
             }
-            null
         } catch (e: Exception) {
             Log.d("CloudMetadata", "MusicBrainz MBID lookup failed for '$mbid': ${e.message}")
             null
@@ -476,14 +483,7 @@ object CloudMetadataResolver {
 
         // 1. Try exact endpoint
         try {
-            val url = URL("https://lrclib.net/api/get?artist_name=$encArtist&track_name=$encTitle")
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.connectTimeout = 4000
-            connection.readTimeout = 4000
-
-            if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
+            httpGet("https://lrclib.net/api/get?artist_name=$encArtist&track_name=$encTitle")?.let { response ->
                 val json = JSONObject(response)
                 val syncedLyrics = json.optString("syncedLyrics")
                 val plainLyrics = json.optString("plainLyrics")
@@ -496,21 +496,14 @@ object CloudMetadataResolver {
 
         // 2. Fallback to search endpoint
         return try {
-            val searchUrl = URL("https://lrclib.net/api/search?track_name=$encTitle&artist_name=$encArtist")
-            val connection = searchUrl.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.connectTimeout = 4000
-            connection.readTimeout = 4000
-
-            if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
-                val array = JSONArray(response)
-                if (array.length() > 0) {
-                    val first = array.getJSONObject(0)
-                    val syncedLyrics = first.optString("syncedLyrics")
-                    val plainLyrics = first.optString("plainLyrics")
-                    syncedLyrics.ifBlank { plainLyrics }.takeIf { it.isNotBlank() }
-                } else null
+            val response = httpGet("https://lrclib.net/api/search?track_name=$encTitle&artist_name=$encArtist")
+                ?: return null
+            val array = JSONArray(response)
+            if (array.length() > 0) {
+                val first = array.getJSONObject(0)
+                val syncedLyrics = first.optString("syncedLyrics")
+                val plainLyrics = first.optString("plainLyrics")
+                syncedLyrics.ifBlank { plainLyrics }.takeIf { it.isNotBlank() }
             } else null
         } catch (e: Exception) {
             Log.d("CloudMetadata", "LRCLIB search fallback failed for '$artist - $title': ${e.message}")
@@ -525,14 +518,10 @@ object CloudMetadataResolver {
         try {
             val q = URLEncoder.encode(query, "UTF-8").replace("+", "%20")
             val countryParam = country?.let { "&country=$it" } ?: ""
-            val url = URL("https://itunes.apple.com/search?term=$q&entity=song&limit=10$countryParam")
-            val connection = url.openConnection() as HttpURLConnection
-            connection.requestMethod = "GET"
-            connection.connectTimeout = 5000
-            connection.readTimeout = 5000
+            val response = httpGet("https://itunes.apple.com/search?term=$q&entity=song&limit=10$countryParam")
+                ?: return candidates
 
-            if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                val response = connection.inputStream.bufferedReader().use { it.readText() }
+            run {
                 val json = JSONObject(response)
                 val results = json.getJSONArray("results")
 
@@ -585,14 +574,9 @@ object CloudMetadataResolver {
             if (candidates.size < 5) {
                 try {
                     val q = URLEncoder.encode(query, "UTF-8").replace("+", "%20")
-                    val url = URL("https://api.deezer.com/search?q=$q")
-                    val connection = url.openConnection() as HttpURLConnection
-                    connection.requestMethod = "GET"
-                    connection.connectTimeout = 5000
-                    connection.readTimeout = 5000
+                    val response = httpGet("https://api.deezer.com/search?q=$q")
 
-                    if (connection.responseCode == HttpURLConnection.HTTP_OK) {
-                        val response = connection.inputStream.bufferedReader().use { it.readText() }
+                    if (response != null) {
                         val json = JSONObject(response)
                         val data = json.optJSONArray("data")
                         if (data != null) {
