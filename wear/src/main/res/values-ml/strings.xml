@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue">ക്യു</string>
+    <string name="cd_previous">മുൻപത്തേത്</string>
+    <string name="cd_play_or_pause">പ്ലേ / പോസ്</string>
+    <string name="cd_next">അടുത്തത്</string>
+    <string name="cd_volume_down">ശബ്ദം കുറയ്ക്കുക</string>
+    <string name="cd_volume_up">ശബ്ദം കൂട്ടുക</string>
+    <string name="cd_album_artwork">ആൽബം ചിത്രം</string>
+    <string name="queue_back_to_player">← പ്ലെയറിലേക്ക് മടങ്ങുക</string>
+    <string name="queue_header">നിലവിലെ ക്യു (%1$d)</string>
+    <string name="queue_empty">ക്യുവിൽ പാട്ടുകൾ ഇല്ല</string>
+    <string name="queue_back_button">പ്ലെയറിലേക്ക് മടങ്ങുക</string>
+    <string name="update_title">വാച്ച് ആപ്പ് അപ്ഡേറ്റ് ലഭ്യം 🚀</string>
+    <string name="update_message">Myusiq-ന്റെ പുതിയ പതിപ്പ് നിങ്ങളുടെ വാച്ചിനായി തയ്യാർ. ഇപ്പോൾ അപ്ഡേറ്റ് ചെയ്യട്ടെ?</string>
+    <string name="update_install">അപ്ഡേറ്റ് ഇൻസ്റ്റോൾ ചെയ്യുക</string>
+    <string name="update_later">പിന്നീട്</string>
+    <string name="update_notification_title">Myusiq അപ്ഡേറ്റ് തയ്യാർ 🚀</string>
+    <string name="update_notification_text">വാച്ചിൽ പുതിയ പതിപ്പ് ഇൻസ്റ്റോൾ ചെയ്യാൻ ടാപ്പ് ചെയ്യുക.</string>
+    <string name="update_channel_name">ആപ്പ് അപ്ഡേറ്റുകൾ</string>
+    <string name="update_channel_desc">വാച്ച് ആപ്പ് അപ്ഡേറ്റ് ഇൻസ്റ്റോൾ ചെയ്യാൻ തയ്യാരാകുമ്പോൾ അറിയിപ്പുകൾ.</string>
+    <string name="update_file_missing">അപ്ഡേറ്റ് ഫയൽ ഇല്ല</string>
+    <string name="update_allow_unknown_sources">സെറ്റിംഗ്സിൽ Myusiq-ന് ആപ്പുകൾ ഇൻസ്റ്റോൾ ചെയ്യാൻ അനുവാദം നൽകുക</string>
+    <string name="update_install_error">PackageInstaller തുടങ്ങുന്നതിൽ പിശക്</string>
+</resources>

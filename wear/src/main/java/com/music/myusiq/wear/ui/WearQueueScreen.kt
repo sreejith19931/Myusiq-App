@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
@@ -17,6 +18,7 @@ import androidx.wear.compose.material3.ListHeader
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.ScreenScaffold
 import androidx.wear.compose.material3.Text
+import com.music.myusiq.wear.R
 import com.music.myusiq.wear.controller.WearMediaController
 
 @Composable
@@ -46,14 +48,14 @@ fun WearQueueScreen(
                         .fillMaxWidth()
                         .padding(bottom = 6.dp)
                 ) {
-                    Text(text = "← Back to Player", style = MaterialTheme.typography.labelMedium)
+                    Text(text = stringResource(R.string.queue_back_to_player), style = MaterialTheme.typography.labelMedium)
                 }
             }
 
             item {
                 ListHeader {
                     Text(
-                        text = "Current Queue (${queueItems.size})",
+                        text = stringResource(R.string.queue_header, queueItems.size),
                         style = MaterialTheme.typography.titleSmall
                     )
                 }
@@ -62,7 +64,7 @@ fun WearQueueScreen(
             if (queueItems.isEmpty()) {
                 item {
                     Text(
-                        text = "No items in queue",
+                        text = stringResource(R.string.queue_empty),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.padding(16.dp)
                     )
@@ -109,7 +111,7 @@ fun WearQueueScreen(
                         .fillMaxWidth()
                         .padding(top = 8.dp)
                 ) {
-                    Text(text = "Back to Player", style = MaterialTheme.typography.labelSmall)
+                    Text(text = stringResource(R.string.queue_back_button), style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

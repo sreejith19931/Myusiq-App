@@ -20,6 +20,10 @@ class WearActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Note: on Wear OS 3+ the system dims/steps the app down for ambient
+        // automatically; always-on auto-entry needs a dedicated ambient render
+        // pass (tiles/ambient APIs), tracked as future work.
+
         mediaController = WearMediaController(applicationContext)
         mediaController.connect()
 

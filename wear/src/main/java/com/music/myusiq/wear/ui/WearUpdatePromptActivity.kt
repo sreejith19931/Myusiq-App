@@ -20,6 +20,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
+import androidx.compose.ui.res.stringResource
+import com.music.myusiq.wear.R
 import androidx.wear.compose.material3.Button
 import androidx.wear.compose.material3.MaterialTheme
 import androidx.wear.compose.material3.OutlinedButton
@@ -40,7 +42,7 @@ class WearUpdatePromptActivity : ComponentActivity() {
                         if (apkPath.isNotBlank()) {
                             promptInstallApk(File(apkPath))
                         } else {
-                            Toast.makeText(this, "Update file missing", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(this, getString(R.string.update_file_missing), Toast.LENGTH_SHORT).show()
                         }
                         finish()
                     },
@@ -58,7 +60,7 @@ class WearUpdatePromptActivity : ComponentActivity() {
             }
 
             if (!packageManager.canRequestPackageInstalls()) {
-                Toast.makeText(this, "Please allow Myusiq to install apps in Settings", Toast.LENGTH_LONG).show()
+                Toast.makeText(this, getString(R.string.update_allow_unknown_sources), Toast.LENGTH_LONG).show()
                 val intent = Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
                     data = Uri.parse("package:$packageName")
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK
@@ -83,7 +85,7 @@ class WearUpdatePromptActivity : ComponentActivity() {
             startActivity(installIntent)
         } catch (e: Exception) {
             e.printStackTrace()
-            Toast.makeText(this, "Error starting PackageInstaller", Toast.LENGTH_SHORT).show()
+            Toast.makeText(this, getString(R.string.update_install_error), Toast.LENGTH_SHORT).show()
         }
     }
 }
@@ -101,7 +103,7 @@ fun WearUpdatePromptScreen(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = "Watch App Update Available 🚀",
+            text = stringResource(R.string.update_title),
             style = MaterialTheme.typography.titleMedium,
             textAlign = TextAlign.Center
         )
@@ -109,7 +111,7 @@ fun WearUpdatePromptScreen(
         Spacer(modifier = Modifier.height(8.dp))
 
         Text(
-            text = "A new version of Myusiq is ready for your watch. Update now?",
+            text = stringResource(R.string.update_message),
             style = MaterialTheme.typography.bodySmall,
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -121,7 +123,7 @@ fun WearUpdatePromptScreen(
             onClick = onConfirmInstall,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Install Update", style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.update_install), style = MaterialTheme.typography.labelSmall)
         }
 
         Spacer(modifier = Modifier.height(4.dp))
@@ -130,7 +132,7 @@ fun WearUpdatePromptScreen(
             onClick = onDismiss,
             modifier = Modifier.fillMaxWidth()
         ) {
-            Text("Later", style = MaterialTheme.typography.labelSmall)
+            Text(stringResource(R.string.update_later), style = MaterialTheme.typography.labelSmall)
         }
     }
 }

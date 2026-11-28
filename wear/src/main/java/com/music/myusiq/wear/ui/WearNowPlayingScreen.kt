@@ -22,6 +22,8 @@ import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -115,7 +117,7 @@ fun WearNowPlayingScreen(
         if (artwork != null) {
             Image(
                 bitmap = artwork!!.asImageBitmap(),
-                contentDescription = "Album Artwork",
+                contentDescription = stringResource(R.string.cd_album_artwork),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier
                     .size(72.dp)
@@ -147,7 +149,7 @@ fun WearNowPlayingScreen(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_prev),
-                    contentDescription = "Previous",
+                    contentDescription = stringResource(R.string.cd_previous),
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -159,7 +161,7 @@ fun WearNowPlayingScreen(
             ) {
                 Icon(
                     painter = painterResource(id = if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play),
-                    contentDescription = "Play or Pause",
+                    contentDescription = stringResource(R.string.cd_play_or_pause),
                     modifier = Modifier.size(26.dp)
                 )
             }
@@ -171,7 +173,7 @@ fun WearNowPlayingScreen(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_next),
-                    contentDescription = "Next",
+                    contentDescription = stringResource(R.string.cd_next),
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -191,7 +193,7 @@ fun WearNowPlayingScreen(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_volume_low),
-                    contentDescription = "Volume Down",
+                    contentDescription = stringResource(R.string.cd_volume_down),
                     modifier = Modifier.size(18.dp)
                 )
             }
@@ -203,7 +205,7 @@ fun WearNowPlayingScreen(
                     .height(34.dp)
                     .padding(horizontal = 8.dp)
             ) {
-                Text(text = "Queue", style = MaterialTheme.typography.labelSmall)
+                Text(text = stringResource(R.string.queue), style = MaterialTheme.typography.labelSmall)
             }
 
             IconButton(
@@ -213,7 +215,7 @@ fun WearNowPlayingScreen(
             ) {
                 Icon(
                     painter = painterResource(id = R.drawable.ic_volume_up),
-                    contentDescription = "Volume Up",
+                    contentDescription = stringResource(R.string.cd_volume_up),
                     modifier = Modifier.size(18.dp)
                 )
             }

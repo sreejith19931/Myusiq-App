@@ -702,7 +702,7 @@ class PlaybackService : MediaLibraryService() {
                 val future = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
                 serviceScope.launch(Dispatchers.IO) {
                     try {
-                        val allSongs = musicRepository.getSongs(filterShortAudio = false)
+                        val allSongs = getSongsForAuto()
                         var resultParams = params
 
                         val items = when (parentId.uppercase()) {
@@ -762,13 +762,13 @@ class PlaybackService : MediaLibraryService() {
                                 listOf(shuffleItem) + allSongs.map { it.toMediaItem(parentId = "TRACKS") }
                             }
                             "ARTISTS" -> {
-                                val gridExtras = Bundle().apply {
+                                val listExtras = Bundle().apply {
                                     putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", 2)
                                     putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1)
                                 }
                                 resultParams = params?.let {
-                                    LibraryParams.Builder().setExtras(Bundle(it.extras).apply { putAll(gridExtras) }).build()
-                                } ?: LibraryParams.Builder().setExtras(gridExtras).build()
+                                    LibraryParams.Builder().setExtras(Bundle(it.extras).apply { putAll(listExtras) }).build()
+                                } ?: LibraryParams.Builder().setExtras(listExtras).build()
 
                                 allSongs.groupBy { it.artist }.map { (artistName, artistSongs) ->
                                     val first = artistSongs.firstOrNull()
@@ -785,13 +785,13 @@ class PlaybackService : MediaLibraryService() {
                                 }
                             }
                             "ALBUMS" -> {
-                                val gridExtras = Bundle().apply {
+                                val listExtras = Bundle().apply {
                                     putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", 2)
                                     putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1)
                                 }
                                 resultParams = params?.let {
-                                    LibraryParams.Builder().setExtras(Bundle(it.extras).apply { putAll(gridExtras) }).build()
-                                } ?: LibraryParams.Builder().setExtras(gridExtras).build()
+                                    LibraryParams.Builder().setExtras(Bundle(it.extras).apply { putAll(listExtras) }).build()
+                                } ?: LibraryParams.Builder().setExtras(listExtras).build()
 
                                 allSongs.groupBy { it.albumId }.mapNotNull { (id, albumSongs) ->
                                     val first = albumSongs.firstOrNull() ?: return@mapNotNull null
@@ -894,7 +894,7 @@ class PlaybackService : MediaLibraryService() {
                 val future = SettableFuture.create<LibraryResult<MediaItem>>()
                 serviceScope.launch(Dispatchers.IO) {
                     try {
-                        val allSongs = musicRepository.getSongs(filterShortAudio = false)
+                        val allSongs = getSongsForAuto()
                         val item = when (mediaId.uppercase()) {
                             "ROOT", "" -> createBrowsableMediaItem("ROOT", "Library", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
                             "SHUFFLE_ALL" -> createPlayableMediaItem("SHUFFLE_ALL", "Shuffle All", "${allSongs.size} tracks • Tap to play randomly")
@@ -978,7 +978,7 @@ class PlaybackService : MediaLibraryService() {
                 serviceScope.launch(Dispatchers.IO) {
                     try {
                         val resolvedItems = mutableListOf<MediaItem>()
-                        val allSongs = musicRepository.getSongs(filterShortAudio = false)
+                        val allSongs = getSongsForAuto()
 
                         for (item in mediaItems) {
                             val id = item.mediaId
@@ -1147,7 +1147,7 @@ class PlaybackService : MediaLibraryService() {
                 val future = SettableFuture.create<LibraryResult<Void>>()
                 serviceScope.launch(Dispatchers.IO) {
                     try {
-                        val allSongs = musicRepository.getSongs(filterShortAudio = false)
+                        val allSongs = getSongsForAuto()
                         val results = performSmartVoiceSearch(query = query, allSongs = allSongs)
                         session.notifySearchResultChanged(browser, query, results.size, params)
                         future.set(LibraryResult.ofVoid(params))
@@ -1170,7 +1170,7 @@ class PlaybackService : MediaLibraryService() {
                 val future = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
                 serviceScope.launch(Dispatchers.IO) {
                     try {
-                        val allSongs = musicRepository.getSongs(filterShortAudio = false)
+                        val allSongs = getSongsForAuto()
                         val matchingSongs = performSmartVoiceSearch(query = query, allSongs = allSongs).map { it.toMediaItem() }
 
                         val fromIndex = (page * pageSize).coerceAtMost(matchingSongs.size)
@@ -1658,6 +1658,20 @@ class PlaybackService : MediaLibraryService() {
         super.onUpdateNotification(session, startForeground)
     }
 
+    // Browse clients (Android Auto / wear) re-query the library for every node
+    // they open; a short TTL cache avoids re-scanning MediaStore per item.
+    // Janitor edits stay fresh within 15s.
+    private var autoSongsCache: List<Song>? = null
+    private var autoSongsCacheAt = 0L
+    private suspend fun getSongsForAuto(): List<Song> {
+        val cached = autoSongsCache
+        if (cached != null && System.currentTimeMillis() - autoSongsCacheAt < 15_000) return cached
+        return musicRepository.getSongs(filterShortAudio = false).also {
+            autoSongsCache = it
+            autoSongsCacheAt = System.currentTimeMillis()
+        }
+    }
+
     private suspend fun loadCustomSmartPlaylists(): List<com.music.myusiq.domain.models.CustomSmartPlaylist> {
         return runCatching {
             DatabaseProvider.getDatabase(applicationContext).customSmartPlaylistDao().getAll()
@@ -1832,6 +1846,10 @@ class PlaybackService : MediaLibraryService() {
             if (!path.isNullOrEmpty()) {
                 handleWearCommand(path, payload)
             }
+        }
+
+        if (action == "android.media.action.MEDIA_PLAY_FROM_SEARCH") {
+            handlePlayFromSearch(intent)
         }
 
         // Explicitly start foreground for widget/wear actions to avoid ForegroundServiceDidNotStartInTimeException
@@ -2192,6 +2210,45 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         updateWidgets()
+    }
+
+    /** Handles assistants that send a raw service intent instead of going
+     *  through the MediaSession (Media3 covers the session path via
+     *  onAddMediaItems; this covers the rest). */
+    private fun handlePlayFromSearch(intent: Intent?) {
+        val extras = intent?.extras ?: return
+        val query = extras.getString("query")
+            ?: extras.getString(android.app.SearchManager.QUERY).orEmpty()
+        val focus = extras.getString(MediaStore.EXTRA_MEDIA_FOCUS)
+        if (query.isBlank() && focus.isNullOrBlank()) return
+        serviceScope.launch(Dispatchers.IO) {
+            try {
+                val allSongs = getSongsForAuto()
+                val results = performSmartVoiceSearch(
+                    query = query,
+                    artist = extras.getString(MediaStore.EXTRA_MEDIA_ARTIST),
+                    album = extras.getString(MediaStore.EXTRA_MEDIA_ALBUM),
+                    title = extras.getString(MediaStore.EXTRA_MEDIA_TITLE),
+                    mediaFocus = focus,
+                    allSongs = allSongs
+                )
+                if (results.isNotEmpty()) {
+                    withContext(Dispatchers.Main) {
+                        if (requestAudioFocus()) {
+                            val items = results.map { it.toMediaItem() }
+                            playerA.stop()
+                            playerA.clearMediaItems()
+                            playerA.setMediaItems(items, 0, 0)
+                            updateLocalEngine(playerA)
+                            playerA.prepare()
+                            playerA.play()
+                        }
+                    }
+                }
+            } catch (e: Exception) {
+                Log.e("PlaybackService", "MEDIA_PLAY_FROM_SEARCH failed", e)
+            }
+        }
     }
 
     private fun createNotificationChannel() {

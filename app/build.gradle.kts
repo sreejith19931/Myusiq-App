@@ -17,8 +17,8 @@ android {
         applicationId = "com.music.myusiq"
         minSdk = 26
         targetSdk = 37
-        versionCode = 10700
-        versionName = "1.7.0"
+        versionCode = (project.property("MYUSIQ_VERSION_CODE") as String).toInt()
+        versionName = project.property("MYUSIQ_VERSION_NAME") as String
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

@@ -72,17 +72,17 @@ class WearableDataListenerService : WearableListenerService() {
 
         val channel = NotificationChannel(
             channelId,
-            "App Updates",
+            getString(R.string.update_channel_name),
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Notifications when a watch app update is ready to install."
+            description = getString(R.string.update_channel_desc)
         }
         notificationManager.createNotificationChannel(channel)
 
         val notification = NotificationCompat.Builder(this, channelId)
             .setSmallIcon(R.mipmap.ic_launcher)
-            .setContentTitle("Myusiq Update Ready 🚀")
-            .setContentText("Tap to install the latest version on your watch.")
+            .setContentTitle(getString(R.string.update_notification_title))
+            .setContentText(getString(R.string.update_notification_text))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_STATUS)
             .setContentIntent(pendingIntent)

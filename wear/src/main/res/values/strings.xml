@@ -5,4 +5,31 @@
     <string name="queue">Queue</string>
     <string name="no_track_playing">No Track Playing</string>
     <string name="connect_to_phone">Connect to Phone</string>
+
+    <!-- Now Playing controls -->
+    <string name="cd_previous">Previous</string>
+    <string name="cd_play_or_pause">Play or Pause</string>
+    <string name="cd_next">Next</string>
+    <string name="cd_volume_down">Volume Down</string>
+    <string name="cd_volume_up">Volume Up</string>
+    <string name="cd_album_artwork">Album Artwork</string>
+
+    <!-- Queue -->
+    <string name="queue_back_to_player">← Back to Player</string>
+    <string name="queue_header">Current Queue (%1$d)</string>
+    <string name="queue_empty">No items in queue</string>
+    <string name="queue_back_button">Back to Player</string>
+
+    <!-- Watch app update flow -->
+    <string name="update_title">Watch App Update Available 🚀</string>
+    <string name="update_message">A new version of Myusiq is ready for your watch. Update now?</string>
+    <string name="update_install">Install Update</string>
+    <string name="update_later">Later</string>
+    <string name="update_notification_title">Myusiq Update Ready 🚀</string>
+    <string name="update_notification_text">Tap to install the latest version on your watch.</string>
+    <string name="update_channel_name">App Updates</string>
+    <string name="update_channel_desc">Notifications when a watch app update is ready to install.</string>
+    <string name="update_file_missing">Update file missing</string>
+    <string name="update_allow_unknown_sources">Please allow Myusiq to install apps in Settings</string>
+    <string name="update_install_error">Error starting PackageInstaller</string>
 </resources>

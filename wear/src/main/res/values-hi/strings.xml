@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="queue">क्यू</string>
+    <string name="cd_previous">पिछला</string>
+    <string name="cd_play_or_pause">चलाएँ या रोकें</string>
+    <string name="cd_next">अगला</string>
+    <string name="cd_volume_down">वॉल्यूम कम</string>
+    <string name="cd_volume_up">वॉल्यूम बढ़ाएँ</string>
+    <string name="cd_album_artwork">एल्बम आर्टवर्क</string>
+    <string name="queue_back_to_player">← प्लेयर पर वापस</string>
+    <string name="queue_header">मौजूदा क्यू (%1$d)</string>
+    <string name="queue_empty">क्यू में कोई गाना नहीं</string>
+    <string name="queue_back_button">प्लेयर पर वापस</string>
+    <string name="update_title">वॉच ऐप अपडेट उपलब्ध 🚀</string>
+    <string name="update_message">Myusiq का नया वर्ज़न आपकी वॉच के लिए तैयार है। अभी अपडेट करें?</string>
+    <string name="update_install">अपडेट इंस्टॉल करें</string>
+    <string name="update_later">बाद में</string>
+    <string name="update_notification_title">Myusiq अपडेट तैयार 🚀</string>
+    <string name="update_notification_text">वॉच पर नया वर्ज़न इंस्टॉल करने के लिए टैप करें।</string>
+    <string name="update_channel_name">ऐप अपडेट</string>
+    <string name="update_channel_desc">वॉच ऐप अपडेट इंस्टॉल के लिए तैयार होने पर सूचनाएँ।</string>
+    <string name="update_file_missing">अपडेट फ़ाइल गायब है</string>
+    <string name="update_allow_unknown_sources">कृपया सेटिंग्स में Myusiq को ऐप्स इंस्टॉल करने की अनुमति दें</string>
+    <string name="update_install_error">PackageInstaller शुरू करने में त्रुटि</string>
+</resources>
