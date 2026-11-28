@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added & Fixed
+- **Volume Slider Grows From the Button**: The volume panel on the player screen now sprouts from the volume icon itself as a wide slider pill (scale-in animation, icon stays visible and tap targets on the transport row are never covered); it shrinks back into the icon when dismissed or after 5 seconds.
+- **Custom Smart Playlists with a Rules Editor**: The + menu in Playlists now offers “New Smart Playlist” — build a rule set (genre contains, artist contains, minimum play count, added within N days, max tracks, sort by random/most played/recently added) and it appears with its own entry in Made For You; the rules are stored in the database (Room v18 `custom_smart_playlists`) and evaluated against the live library every time you open it. The ⋮ menu deletes a smart playlist without touching your library.
+- **Player Title Shows the Track**: The title bar on the player screen now displays the current track name instead of a static app name.
+- **Playlist Cover Collages**: Playlists with four or more tracks show a 2×2 collage of their first four album covers instead of a single cover.
+- **Janitor Scan Progress**: The Auto-Fix card now shows a determinate progress bar that tracks the scan percentage live and disappears when the scan completes.
+- **Empty Playlists Get a CTA**: Opening an empty playlist shows “This playlist is empty” with an Add Tracks button that jumps straight to the Tracks tab.
+- **First-Run Restore Offer**: On a fresh install, the setup screen offers to restore a previously exported backup (playlists, favorites and settings) before you continue.
+- **Widget Follows Cast**: The home-screen widgets (and Wear sync) now read playback state from the active session player, so during a Cast session the widget shows the casted track and its play/skip buttons control the Cast device instead of going stale.
 - **Reorderable Playlists**: Tracks in your own playlists can now be rearranged — long-press a track in the playlist page and drag it to a new position; the order is persisted in the database (Room v17 `position` column, backfilled from insertion order) and survives app restarts. New additions append to the end of the list. Smart and mood playlists keep their engine ordering.
 - **Volume Panel No Longer Covers the Transport Controls**: The expanded volume slider on the player screen now sits above the waveform seek bar instead of covering the play/skip buttons; it still auto-hides after 5 seconds.
 - **Driving Mode, Now Driver-Ready**: New half-screen tap zones on the artwork (left half = previous, right half = next) so you can change tracks with a glance-level tap without hunting for buttons, plus an elapsed/total time readout with a thin progress bar under the artist name.

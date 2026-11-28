@@ -92,6 +92,23 @@ object DatabaseProvider {
         }
     }
 
+    val MIGRATION_17_18 = object : Migration(17, 18) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            // User-defined smart playlists (saved rule sets)
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `custom_smart_playlists` (" +
+                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
+                "`name` TEXT NOT NULL, " +
+                "`genrePattern` TEXT NOT NULL, " +
+                "`artistPattern` TEXT NOT NULL, " +
+                "`minPlayCount` INTEGER NOT NULL, " +
+                "`addedWithinDays` INTEGER NOT NULL, " +
+                "`limitCount` INTEGER NOT NULL, " +
+                "`sortMode` TEXT NOT NULL)"
+            )
+        }
+    }
+
     val MIGRATION_15_16 = object : Migration(15, 16) {
         override fun migrate(db: SupportSQLiteDatabase) {
             // Playback-driven mood learning: per-track listening feedback
@@ -102,16 +119,17 @@ object DatabaseProvider {
 
     private val ALL_MIGRATIONS: Array<Migration> by lazy {
         val olderMigrations = (1..12).map { startVersion ->
-            object : Migration(startVersion, 17) {
+            object : Migration(startVersion, 18) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     ensureSchemaIntegrity(db)
                     MIGRATION_14_15.migrate(db)
                     MIGRATION_15_16.migrate(db)
                     MIGRATION_16_17.migrate(db)
+                    MIGRATION_17_18.migrate(db)
                 }
             }
         }
-        (olderMigrations + MIGRATION_13_14 + MIGRATION_14_15 + MIGRATION_15_16 + MIGRATION_16_17).toTypedArray()
+        (olderMigrations + MIGRATION_13_14 + MIGRATION_14_15 + MIGRATION_15_16 + MIGRATION_16_17 + MIGRATION_17_18).toTypedArray()
     }
 
     fun getDatabase(context: Context): AppDatabase {

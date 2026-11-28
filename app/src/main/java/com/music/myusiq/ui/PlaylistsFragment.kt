@@ -11,6 +11,7 @@ import android.view.ViewGroup
 import android.view.animation.AnimationUtils
 import android.widget.EditText
 import android.widget.ImageView
+import android.widget.RadioButton
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
@@ -31,6 +32,7 @@ import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.bumptech.glide.Glide
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.music.myusiq.domain.models.*
@@ -58,7 +60,44 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
         private const val TYPE_HEADER = 4
     }
 
-    data class SmartPlaylist(val name: String, val iconResId: Int)
+    data class SmartPlaylist(val name: String, val iconResId: Int, val customId: Long = -1)
+
+    private fun showSmartPlaylistBuilderDialog() {
+        val dialogView = layoutInflater.inflate(R.layout.dialog_smart_playlist_rules, null)
+        val etName = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etSmartName)
+        val etGenre = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etSmartGenre)
+        val etArtist = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etSmartArtist)
+        val etPlays = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etSmartPlays)
+        val etDays = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etSmartDays)
+        val etLimit = dialogView.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etSmartLimit)
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.create_smart_playlist)
+            .setView(dialogView)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.save) { _, _ ->
+                val name = etName.text?.toString()?.trim().orEmpty()
+                if (name.isEmpty()) {
+                    Toast.makeText(requireContext(), R.string.playlist_name_required, Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                viewModel.saveCustomSmartPlaylist(
+                    com.music.myusiq.domain.models.CustomSmartPlaylist(
+                        name = name,
+                        genrePattern = etGenre.text?.toString()?.trim().orEmpty(),
+                        artistPattern = etArtist.text?.toString()?.trim().orEmpty(),
+                        minPlayCount = etPlays.text?.toString()?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                        addedWithinDays = etDays.text?.toString()?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                        limitCount = etLimit.text?.toString()?.toIntOrNull()?.coerceAtLeast(0) ?: 0,
+                        sortMode = when {
+                            dialogView.findViewById<RadioButton>(R.id.rbSmartPlays).isChecked -> "plays"
+                            dialogView.findViewById<RadioButton>(R.id.rbSmartRecent).isChecked -> "recent"
+                            else -> "random"
+                        }
+                    )
+                )
+            }
+            .show()
+    }
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -120,6 +159,7 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                                     is SmartPlaylist -> {
                                         putLong("playlistId", -1L)
                                         putString("playlistName", item.name)
+                                        if (item.customId >= 0) putLong("customSmartId", item.customId)
                                     }
                                 }
                             }
@@ -153,7 +193,9 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                viewModel.playlistsWithTracks.collectLatest { playlists ->
+                combine(viewModel.playlistsWithTracks, viewModel.customSmartPlaylists) { playlists, customSmart ->
+                    playlists to customSmart
+                }.collectLatest { (playlists, customSmart) ->
                     // Fetch Insights
                     val appContext = requireContext().applicationContext
                     val insights = withContext(Dispatchers.IO) {
@@ -198,6 +240,9 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                     allItems.add(SmartPlaylist(getString(R.string.top_artists_mix), R.drawable.ic_playlist))
                     allItems.add(SmartPlaylist(getString(R.string.forgotten_favorites), R.drawable.ic_featured_playlist))
                     allItems.add(SmartPlaylist(getString(R.string.discover), R.drawable.ic_music_note_2))
+                    customSmart.forEach { entity ->
+                        allItems.add(SmartPlaylist(entity.name, R.drawable.ic_featured_playlist, entity.id))
+                    }
 
                     if (playlists.isNotEmpty()) {
                         allItems.add("Your Playlists")
@@ -215,9 +260,11 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
             val menu = PopupMenu(requireContext(), view)
             menu.menu.add(0, Menu.FIRST + 1, Menu.NONE, R.string.create_playlist)
             menu.menu.add(0, Menu.FIRST + 2, Menu.NONE, R.string.import_m3u)
+            menu.menu.add(0, Menu.FIRST + 3, Menu.NONE, R.string.create_smart_playlist)
             menu.setOnMenuItemClickListener {
                 when (it.itemId) {
                     Menu.FIRST + 2 -> { importM3ULauncher.launch(arrayOf("*/*")); true }
+                    Menu.FIRST + 3 -> { showSmartPlaylistBuilderDialog(); true }
                     else -> { showCreatePlaylistDialog(); true }
                 }
             }
@@ -463,7 +510,8 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                     return when (old) {
                         is Map<*, *> -> new is Map<*, *>
                         is ReplayInfo -> new is ReplayInfo && old.startTime == new.startTime
-                        is SmartPlaylist -> new is SmartPlaylist && old.name == new.name
+                        is SmartPlaylist -> new is SmartPlaylist &&
+                            (if (old.customId >= 0 || new.customId >= 0) old.customId == new.customId else old.name == new.name)
                         is PlaylistWithTracks -> new is PlaylistWithTracks && old.playlist.id == new.playlist.id
                         is String -> new is String && old == new
                         else -> false
@@ -541,7 +589,22 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                 if (item is SmartPlaylist) {
                     holder.tvName.text = item.name
                     holder.tvCount.visibility = View.GONE
-                    holder.btnOptions.visibility = View.GONE
+                    if (item.customId >= 0) {
+                        holder.btnOptions.visibility = View.VISIBLE
+                        holder.btnOptions.setOnClickListener {
+                            MaterialAlertDialogBuilder(holder.itemView.context)
+                                .setTitle(item.name)
+                                .setMessage(R.string.delete_smart_playlist_message)
+                                .setNegativeButton(R.string.cancel, null)
+                                .setPositiveButton(R.string.delete) { _, _ ->
+                                    viewModel.deleteCustomSmartPlaylist(item.customId)
+                                }
+                                .show()
+                        }
+                    } else {
+                        holder.btnOptions.visibility = View.GONE
+                        holder.btnOptions.setOnClickListener(null)
+                    }
                     holder.ivArt.setImageResource(item.iconResId)
                     holder.ivArt.imageTintList = ColorStateList.valueOf(ThemeUtils.getThemeColor(holder.itemView.context, android.R.attr.colorPrimary))
                     holder.ivArt.transitionName = "playlist_art_transition_$position"
@@ -552,21 +615,43 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                     holder.tvCount.text = holder.itemView.context.getString(R.string.tracks_count_format, item.tracks.size)
                     holder.btnOptions.visibility = View.VISIBLE
                     holder.ivArt.transitionName = "playlist_art_transition_${item.playlist.id}"
-                    
-                    if (item.tracks.isNotEmpty()) {
-                        val firstSong = item.tracks[0]
-                        val trackArtUri = ContentUris.withAppendedId(
-                            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-                            firstSong.id.toLong()
-                        )
-                        Glide.with(holder.itemView.context)
-                            .asBitmap()
-                            .load(trackArtUri)
-                            .placeholder(R.drawable.ic_playlist)
-                            .error(R.drawable.ic_playlist)
-                            .into(holder.ivArt)
+
+                    // 2x2 album-art collage when there are at least four tracks
+                    if (item.tracks.size >= 4) {
+                        holder.layoutCollage.visibility = View.VISIBLE
+                        holder.ivArt.visibility = View.GONE
+                        val artUris = item.tracks.take(4).map {
+                            ContentUris.withAppendedId(
+                                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                                it.id.toLong()
+                            )
+                        }
+                        holder.collageCells.forEachIndexed { idx, cell ->
+                            Glide.with(holder.itemView.context)
+                                .asBitmap()
+                                .load(artUris[idx])
+                                .placeholder(R.drawable.ic_playlist)
+                                .error(R.drawable.ic_playlist)
+                                .into(cell)
+                        }
                     } else {
-                        holder.ivArt.setImageResource(R.drawable.ic_playlist)
+                        holder.layoutCollage.visibility = View.GONE
+                        holder.ivArt.visibility = View.VISIBLE
+                        if (item.tracks.isNotEmpty()) {
+                            val firstSong = item.tracks[0]
+                            val trackArtUri = ContentUris.withAppendedId(
+                                MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+                                firstSong.id.toLong()
+                            )
+                            Glide.with(holder.itemView.context)
+                                .asBitmap()
+                                .load(trackArtUri)
+                                .placeholder(R.drawable.ic_playlist)
+                                .error(R.drawable.ic_playlist)
+                                .into(holder.ivArt)
+                        } else {
+                            holder.ivArt.setImageResource(R.drawable.ic_playlist)
+                        }
                     }
 
                     holder.itemView.setOnClickListener { onPlaylistClick(item, holder.ivArt, position) }
@@ -579,6 +664,13 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
 
         inner class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
             val ivArt: ImageView = view.findViewById(R.id.ivPlaylistArt)
+            val layoutCollage: View = view.findViewById(R.id.layoutPlaylistCollage)
+            val collageCells: List<ImageView> = listOf(
+                view.findViewById(R.id.ivCollage1),
+                view.findViewById(R.id.ivCollage2),
+                view.findViewById(R.id.ivCollage3),
+                view.findViewById(R.id.ivCollage4)
+            )
             val tvName: TextView = view.findViewById(R.id.tvPlaylistName)
             val tvCount: TextView = view.findViewById(R.id.tvPlaylistTrackCount)
             val btnOptions: View = view.findViewById(R.id.btnPlaylistOptions)

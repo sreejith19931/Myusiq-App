@@ -1857,12 +1857,15 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun updateWidgets() {
-        val currentItem = exoPlayer.currentMediaItem
-        val isPlaying = exoPlayer.isPlaying
-        val position = exoPlayer.currentPosition
+        // Widget state must follow the SESSION player (CastPlayer while casting,
+        // local engine otherwise) so the widget never goes stale during Cast
+        val sessionPlayer = mediaSession?.player ?: exoPlayer
+        val currentItem = sessionPlayer.currentMediaItem
+        val isPlaying = sessionPlayer.isPlaying
+        val position = sessionPlayer.currentPosition
         
         Log.d("PlaybackService", "updateWidgets: item=${currentItem?.mediaId}, isPlaying=$isPlaying")
-        
+
         val song = currentItem?.let { item ->
             val metadata = item.mediaMetadata
             val extras = metadata.extras
@@ -2270,33 +2273,37 @@ class PlaybackService : MediaLibraryService() {
         }
     }
     
-    // Direct controls for other components
+    // Direct controls for other components. Route to the SESSION player so
+    // widget/external commands follow CastPlayer while casting.
     fun togglePlayPause() {
-        if (exoPlayer.isPlaying) {
-            exoPlayer.pause()
+        val player = mediaSession?.player ?: exoPlayer
+        if (player.isPlaying) {
+            player.pause()
         } else {
             if (requestAudioFocus()) {
-                exoPlayer.play()
+                player.play()
             }
         }
     }
     
     fun playNextSong() {
-        if (exoPlayer.hasNextMediaItem()) {
-            exoPlayer.seekToNextMediaItem()
-            exoPlayer.prepare()
+        val player = mediaSession?.player ?: exoPlayer
+        if (player.hasNextMediaItem()) {
+            player.seekToNextMediaItem()
+            player.prepare()
             if (requestAudioFocus()) {
-                exoPlayer.play()
+                player.play()
             }
         }
     }
     
     fun playPreviousSong() {
-        if (exoPlayer.hasPreviousMediaItem()) {
-            exoPlayer.seekToPreviousMediaItem()
-            exoPlayer.prepare()
+        val player = mediaSession?.player ?: exoPlayer
+        if (player.hasPreviousMediaItem()) {
+            player.seekToPreviousMediaItem()
+            player.prepare()
             if (requestAudioFocus()) {
-                exoPlayer.play()
+                player.play()
             }
         }
     }

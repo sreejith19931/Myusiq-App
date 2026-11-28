@@ -48,4 +48,21 @@
     <string name="mood_auto_dj">மூட் ஆட்டோ-DJ</string>
     <string name="mood_auto_dj_desc">வரிசை தொடரட்டும்: மூட் பிளேலிஸ்ட் முடியும்போது, பொருந்தும் ட்ரேக்குகள் தானாக சேர்க்கப்படும்</string>
     <string name="mood_preparing">பிளேலிஸ்ட் தயாராகிறது… மூட் எஞ்சின் உங்கள் ட்ரேக்குகளை ஒழுங்குபடுத்துகிறது</string>
+    <string name="empty_playlist_hint">இந்த பிளேலிஸ்ட் காலியாக உள்ளது. தொடங்க சில டிராக்குகளைச் சேர்க்கவும்.</string>
+    <string name="add_tracks">டிராக்குகளைச் சேர்</string>
+    <string name="first_run_restore_title">முந்தைய காப்புப்பிரதியை மீட்டமைக்கவா?</string>
+    <string name="first_run_restore_message">Myusiq காப்புப்பிரதியை முன்பு எடுத்திருந்தால் (பிளேலிஸ்ட்கள், பிடித்தவை, அமைப்புகள்), இப்போது மீட்டமைக்கலாம். பின்னர் அமைப்புகள் → காப்பு &amp; பராமரிப்பு வழியாகவும் செய்யலாம்.</string>
+    <string name="create_smart_playlist">புதிய ஸ்மார்ட் பிளேலிஸ்ட்</string>
+    <string name="delete_smart_playlist_message">இந்த ஸ்மார்ட் பிளேலிஸ்டை நீக்கவா? விதிகள் நீக்கப்படும்; உங்கள் லைப்ரரியில் எந்த மாற்றமும் இல்லை.</string>
+    <string name="playlist_name_required">பெயரை உள்ளிடவும்</string>
+    <string name="smart_name_hint">பிளேலிஸ்ட் பெயர்</string>
+    <string name="smart_genre_hint">வகையில் அடங்கும் (விருப்பம்)</string>
+    <string name="smart_artist_hint">கலைஞரில் அடங்கும் (விருப்பம்)</string>
+    <string name="smart_plays_hint">குறைந்தபட்ச இயக்க எண்ணிக்கை</string>
+    <string name="smart_days_hint">இந்த நாட்களில் சேர்க்கப்பட்டது</string>
+    <string name="smart_limit_hint">அதிகபட்ச டிராக்குகள்</string>
+    <string name="smart_sort_by">வரிசைப்படுத்து</string>
+    <string name="smart_sort_random">சமச்சீர் சீரற்று</string>
+    <string name="smart_sort_plays">அதிகம் இயக்கப்பட்டவை</string>
+    <string name="smart_sort_recent">சமீபத்தில் சேர்க்கப்பட்டவை</string>
 </resources>

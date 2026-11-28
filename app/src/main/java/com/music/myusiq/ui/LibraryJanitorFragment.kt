@@ -38,6 +38,7 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
     private lateinit var btnCleanDuplicates: MaterialButton
     private lateinit var cardAutoFix: View
     private lateinit var tvAutoFixStatus: TextView
+    private lateinit var progressScan: com.google.android.material.progressindicator.LinearProgressIndicator
     private lateinit var btnAutoFixAll: MaterialButton
     private lateinit var btnRescanAllTracks: MaterialButton
     private lateinit var cardUndoFix: View
@@ -59,6 +60,7 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
         btnCleanDuplicates = view.findViewById(R.id.btnCleanDuplicates)
         cardAutoFix = view.findViewById(R.id.cardAutoFix)
         tvAutoFixStatus = view.findViewById(R.id.tvAutoFixStatus)
+        progressScan = view.findViewById(R.id.progressJanitorScan)
         btnAutoFixAll = view.findViewById(R.id.btnAutoFixAll)
         btnRescanAllTracks = view.findViewById(R.id.btnRescanAllTracks)
         cardUndoFix = view.findViewById(R.id.cardUndoFix)
@@ -124,9 +126,11 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
                         when (state) {
                             is com.music.myusiq.domain.usecase.ScanState.Progress -> {
                                 tvAutoFixStatus.text = state.message
+                                progressScan.progress = state.percentage.coerceIn(0, 100)
                             }
                             is com.music.myusiq.domain.usecase.ScanState.ScanCompleted -> {
                                 tvAutoFixStatus.text = "Scan complete. Review proposed updates."
+                                progressScan.visibility = View.GONE
                                 btnAutoFixAll.isEnabled = true
                                 performScan()
                             }
@@ -139,6 +143,8 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
                     viewModel.isJanitorScanning.collectLatest { isScanning ->
                         btnAutoFixAll.isEnabled = !isScanning
                         btnRescanAllTracks.isEnabled = !isScanning
+                        progressScan.visibility = if (isScanning) View.VISIBLE else View.GONE
+                        if (isScanning) progressScan.progress = 0
                     }
                 }
             }

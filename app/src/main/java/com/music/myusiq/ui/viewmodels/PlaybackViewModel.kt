@@ -106,6 +106,61 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     }
 
     private val metadataUpdateUseCase = MetadataUpdateUseCase(musicRepository, application, viewModelScope)
+    private val customSmartPlaylistDao = DatabaseProvider.getDatabase(application).customSmartPlaylistDao()
+
+    // User-defined smart playlists (saved rule sets, evaluated live)
+    private val _customSmartPlaylists = MutableStateFlow<List<com.music.myusiq.domain.models.CustomSmartPlaylist>>(emptyList())
+    val customSmartPlaylists: StateFlow<List<com.music.myusiq.domain.models.CustomSmartPlaylist>> = _customSmartPlaylists.asStateFlow()
+
+    fun refreshCustomSmartPlaylists() {
+        viewModelScope.launch(Dispatchers.IO) {
+            _customSmartPlaylists.value = runCatching { customSmartPlaylistDao.getAll() }.getOrDefault(emptyList())
+        }
+    }
+
+    fun saveCustomSmartPlaylist(playlist: com.music.myusiq.domain.models.CustomSmartPlaylist) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { customSmartPlaylistDao.insert(playlist) }
+            refreshCustomSmartPlaylists()
+        }
+    }
+
+    fun deleteCustomSmartPlaylist(id: Long) {
+        viewModelScope.launch(Dispatchers.IO) {
+            runCatching { customSmartPlaylistDao.deleteById(id) }
+            refreshCustomSmartPlaylists()
+        }
+    }
+
+    /** Evaluates a custom smart playlist's rules against the current library. */
+    suspend fun evaluateCustomSmartPlaylist(id: Long): List<Song> {
+        val rules = withContext(Dispatchers.IO) { runCatching { customSmartPlaylistDao.getById(id) }.getOrNull() }
+            ?: return emptyList()
+        val library = originalTrackList
+        val plays = runCatching { musicRepository.getAllPlayCounts().associateBy({ it.songId }, { it.playCount }) }.getOrDefault(emptyMap())
+        val nowMs = System.currentTimeMillis()
+        val dayMs = 24L * 60 * 60 * 1000
+
+        var result = library.asSequence().filter { song ->
+            val genreOk = rules.genrePattern.isBlank() ||
+                song.genre.contains(rules.genrePattern, ignoreCase = true)
+            val artistOk = rules.artistPattern.isBlank() ||
+                song.artist.contains(rules.artistPattern, ignoreCase = true)
+            val playsOk = rules.minPlayCount <= 0 ||
+                (plays[song.id.toString()] ?: 0) >= rules.minPlayCount
+            val addedOk = rules.addedWithinDays <= 0 ||
+                (song.dateAdded > 0 && nowMs - song.dateAdded <= rules.addedWithinDays * dayMs)
+            genreOk && artistOk && playsOk && addedOk
+        }.toList()
+
+        result = when (rules.sortMode) {
+            "plays" -> result.sortedByDescending { plays[it.id.toString()] ?: 0 }
+            "recent" -> result.sortedByDescending { it.dateAdded }
+            else -> result.shuffled()
+        }
+        if (rules.limitCount > 0) result = result.take(rules.limitCount)
+        return result
+    }
     private val metadataSanitizerUseCase = MetadataSanitizerUseCase()
     private val audioFingerprintUseCase = AudioFingerprintingUseCase()
     private val matchSearchUseCase = MatchSearchUseCase()
@@ -391,6 +446,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     val allPlaylists = musicRepository.getAllPlaylists()
     val playlistsWithTracks = musicRepository.getPlaylistsWithTracks()
+
+    init {
+        refreshCustomSmartPlaylists()
+    }
 
     var lastSearchQuery: String = ""
     private var isSongsLoaded = false

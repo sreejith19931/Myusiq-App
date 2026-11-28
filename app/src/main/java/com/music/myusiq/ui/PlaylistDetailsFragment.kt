@@ -45,6 +45,7 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
     private var playlistId: Long = -1
     private var playlistName: String = ""
     private var moodKey: String? = null
+    private var customSmartId: Long = -1L
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -60,6 +61,7 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
         playlistId = arguments?.getLong("playlistId") ?: -1
         playlistName = arguments?.getString("playlistName") ?: ""
         moodKey = arguments?.getString("moodKey")
+        customSmartId = arguments?.getLong("customSmartId", -1L) ?: -1L
 
         val ivHeaderArt = view.findViewById<ImageView>(R.id.ivHeaderArt)
         ivHeaderArt.visibility = View.VISIBLE
@@ -101,6 +103,7 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                         Toast.makeText(requireContext(), "Removed from playlist", Toast.LENGTH_SHORT).show()
                         currentPlaylistSongs = currentPlaylistSongs.filter { it.id != song.id }
                         updateAdapterItems()
+                        togglePlaylistEmptyState()
                     }
                     R.id.action_delete -> viewModel.deleteTrackFromStorage(requireContext(), song)
                     R.id.action_edit_tags -> showTrackInfo(song, startEdit = true)
@@ -114,6 +117,18 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
         rvTracks.layoutManager = LinearLayoutManager(requireContext())
         rvTracks.adapter = trackAdapter
         setupDragReorder(rvTracks)
+
+        // Empty-playlist state: message + CTA that jumps to the Tracks tab
+        view.findViewById<View>(R.id.layoutEmptyState)?.let { empty ->
+            empty.findViewById<TextView>(R.id.tvEmptyTitle).text = getString(R.string.empty_playlist_hint)
+            empty.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnEmptyAction).apply {
+                text = getString(R.string.add_tracks)
+                setOnClickListener {
+                    parentFragmentManager.popBackStack()
+                    (activity as? MainActivity)?.findViewById<com.google.android.material.bottomnavigation.BottomNavigationView>(R.id.bottomNavigationView)?.selectedItemId = R.id.dest_tracks
+                }
+            }
+        }
 
         setupObservers(ivHeaderArt, view.findViewById(R.id.tvHeaderSubtitle))
     }
@@ -237,6 +252,7 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                                 // Mood Engine playlists (Energize, Relax, Party, Focus, Romance, Drive):
                                 // engine-ranked tracks, refined by learned playlist profiles
                                 moodKey != null -> viewModel.getMoodMix(moodKey)
+                                customSmartId != -1L -> viewModel.evaluateCustomSmartPlaylist(customSmartId)
                                 playlistName == "Recently Added" -> viewModel.getRecentlyAddedTracks()
                                 playlistName == "Most Popular" -> viewModel.getMostPopularTracks()
                                 playlistName == "Morning Mix" -> viewModel.getMorningMix()
@@ -255,12 +271,14 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                             ).show()
                         }
                         updateAdapterItems()
+                        togglePlaylistEmptyState()
                         tvSubtitle.text = getString(R.string.tracks_count_format, currentPlaylistSongs.size)
                         loadHeaderArt(currentPlaylistSongs.firstOrNull(), ivHeaderArt)
                     } else {
                         viewModel.getOrderedPlaylistTracks(playlistId).collectLatest { tracks ->
                             currentPlaylistSongs = tracks.mapNotNull { t -> viewModel.originalTrackList.find { it.id.toString() == t.id } }
                             updateAdapterItems()
+                            togglePlaylistEmptyState()
                             tvSubtitle.text = getString(R.string.tracks_count_format, currentPlaylistSongs.size)
                             loadHeaderArt(currentPlaylistSongs.firstOrNull(), ivHeaderArt)
                         }
@@ -272,6 +290,11 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                 launch { viewModel.currentPosition.collect { updateAdapterItems() } }
             }
         }
+    }
+
+    private fun togglePlaylistEmptyState() {
+        view?.findViewById<View>(R.id.layoutEmptyState)?.visibility =
+            if (currentPlaylistSongs.isEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun updateAdapterItems() {

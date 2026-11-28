@@ -17,8 +17,9 @@ import com.music.myusiq.data.dao.*
         SearchHistory::class,
         MoodProfile::class,
         PlaylistProfile::class,
+        com.music.myusiq.domain.models.CustomSmartPlaylist::class,
     ],
-    version = 17,
+    version = 18,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -27,4 +28,5 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun songDao(): SongDao
     abstract fun searchHistoryDao(): SearchHistoryDao
     abstract fun moodDao(): MoodDao
+    abstract fun customSmartPlaylistDao(): com.music.myusiq.data.dao.CustomSmartPlaylistDao
 }

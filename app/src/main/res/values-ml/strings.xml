@@ -48,4 +48,21 @@
     <string name="mood_auto_dj">മൂഡ് ഓട്ടോ-DJ</string>
     <string name="mood_auto_dj_desc">ക്യൂ തുടരട്ടെ: മൂഡ് പ്ലേലിസ്റ്റ് അവസാനിക്കുമ്പോൾ, ചേരുന്ന ട്രാക്കുകൾ സ്വയമേവ ചേർക്കുന്നു</string>
     <string name="mood_preparing">പ്ലേലിസ്റ്റ് തയ്യാറാക്കുന്നു… മൂഡ് എഞ്ചിൻ നിങ്ങളുടെ ട്രാക്കുകൾ ക്രമീകരിക്കുന്നു</string>
+    <string name="empty_playlist_hint">ഈ പ്ലേലിസ്റ്റ് ശൂന്യമാണ്. ആരംഭിക്കാൻ ചില ട്രാക്കുകൾ ചേർക്കുക.</string>
+    <string name="add_tracks">ട്രാക്കുകൾ ചേർക്കുക</string>
+    <string name="first_run_restore_title">മുൻ ബാക്കപ്പ് പുനഃസ്ഥാപിക്കട്ടെ?</string>
+    <string name="first_run_restore_message">Myusiq ബാക്കപ്പ് മുൻപ് എടുത്തിട്ടുണ്ടെങ്കിൽ (പ്ലേലിസ്റ്റുകൾ, പ്രിയപ്പെട്ടവ, ക്രമീകരണങ്ങൾ), ഇപ്പോൾ തിരികെ കൊണ്ടുവരാം. പിന്നീട് ക്രമീകരണങ്ങൾ → ബാക്കപ്പ് &amp; അറ്റകുറ്റപ്പണി വഴിയും ചെയ്യാം.</string>
+    <string name="create_smart_playlist">പുതിയ സ്മാർട്ട് പ്ലേലിസ്റ്റ്</string>
+    <string name="delete_smart_playlist_message">ഈ സ്മാർട്ട് പ്ലേലിസ്റ്റ് മാറ്റട്ടെ? നിയമങ്ങൾ നീക്കും; ലൈബ്രറിയിൽ മാറ്റമില്ല.</string>
+    <string name="playlist_name_required">പേര് നൽകുക</string>
+    <string name="smart_name_hint">പ്ലേലിസ്റ്റിന്റെ പേര്</string>
+    <string name="smart_genre_hint">വിഭാഗത്തിൽ ഉൾപ്പെടുന്നു (ഓപ്ഷണൽ)</string>
+    <string name="smart_artist_hint">ആർട്ടിസ്റ്റിൽ ഉൾപ്പെടുന്നു (ഓപ്ഷണൽ)</string>
+    <string name="smart_plays_hint">കുറഞ്ഞ പ്ലേ കൗണ്ട്</string>
+    <string name="smart_days_hint">ഈ ദിവസങ്ങൾക്കുള്ളിൽ ചേർത്തു</string>
+    <string name="smart_limit_hint">പരമാവധി ട്രാക്കുകൾ</string>
+    <string name="smart_sort_by">ക്രമീകരണം</string>
+    <string name="smart_sort_random">ക്രമരഹിതം</string>
+    <string name="smart_sort_plays">ഏറ്റവും കൂടുതൽ പ്ലേ ചെയ്തവ</string>
+    <string name="smart_sort_recent">അടുത്ത് ചേർത്തവ</string>
 </resources>

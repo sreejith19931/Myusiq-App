@@ -48,4 +48,21 @@
     <string name="mood_auto_dj">मूड ऑटो-DJ</string>
     <string name="mood_auto_dj_desc">कतार चलती रहे: जब मूड प्लेलिस्ट खत्म होने लगे, मैचिंग ट्रैक स्वतः जुड़ते हैं</string>
     <string name="mood_preparing">प्लेलिस्ट तैयार हो रही है… मूड इंजन आपके ट्रैक व्यवस्थित कर रहा है</string>
+    <string name="empty_playlist_hint">यह प्लेलिस्ट खाली है। शुरू करने के लिए कुछ ट्रैक जोड़ें।</string>
+    <string name="add_tracks">ट्रैक जोड़ें</string>
+    <string name="first_run_restore_title">पिछला बैकअप रीस्टोर करें?</string>
+    <string name="first_run_restore_message">अगर आपने पहले Myusiq का बैकअप लिया था (प्लेलिस्ट, पसंदीदा और सेटिंग्स), तो अब वापस ला सकते हैं। बाद में भी सेटिंग्स → बैकअप और मेंटेनेंस से कर सकते हैं।</string>
+    <string name="create_smart_playlist">नई स्मार्ट प्लेलिस्ट</string>
+    <string name="delete_smart_playlist_message">इस स्मार्ट प्लेलिस्ट को हटाएं? नियम हट जाएंगे; आपकी लाइब्रेरी पर कोई असर नहीं।</string>
+    <string name="playlist_name_required">कृपया नाम दर्ज करें</string>
+    <string name="smart_name_hint">प्लेलिस्ट का नाम</string>
+    <string name="smart_genre_hint">जॉनर में शामिल (वैकल्पिक)</string>
+    <string name="smart_artist_hint">आर्टिस्ट में शामिल (वैकल्पिक)</string>
+    <string name="smart_plays_hint">न्यूनतम चलाने की संख्या</string>
+    <string name="smart_days_hint">इतने दिनों में जोड़ा गया</string>
+    <string name="smart_limit_hint">अधिकतम ट्रैक</string>
+    <string name="smart_sort_by">क्रम</string>
+    <string name="smart_sort_random">रैंडम</string>
+    <string name="smart_sort_plays">सबसे ज्यादा चलाए</string>
+    <string name="smart_sort_recent">हाल में जोड़े</string>
 </resources>

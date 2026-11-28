@@ -26,6 +26,20 @@ import com.music.myusiq.utils.*
 class SetupActivity : AppCompatActivity() {
     private lateinit var binding: ActivitySetupBinding
     private val themeSettingsManager by lazy { ThemeSettingsManager(applicationContext) }
+
+    private val setupRestoreLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        uri?.let {
+            lifecycleScope.launch {
+                val stream = runCatching { contentResolver.openInputStream(it) }.getOrNull()
+                    ?: return@launch
+                val ok = com.music.myusiq.utils.BackupManager.importBackup(this@SetupActivity, stream)
+                val resId = if (ok) R.string.restore_successful else R.string.restore_failed
+                Toast.makeText(this@SetupActivity, resId, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
     
     private var hasPermission = false
     private var selectedFolders = listOf<Uri>()
@@ -92,6 +106,8 @@ class SetupActivity : AppCompatActivity() {
         binding = ActivitySetupBinding.inflate(layoutInflater)
         setContentView(binding.root)
 
+        maybeOfferBackupRestore()
+
         hasPermission = checkPermissionGranted()
 
         setupViewPager()
@@ -101,6 +117,21 @@ class SetupActivity : AppCompatActivity() {
         if (savedPage > 0) {
             binding.viewPagerSetup.setCurrentItem(savedPage, false)
         }
+    }
+
+    /** Fresh install: offer to bring back a previous backup before setup continues. */
+    private fun maybeOfferBackupRestore() {
+        val prefs = getSharedPreferences("app_prefs", MODE_PRIVATE)
+        if (prefs.getBoolean("restore_offer_shown", false)) return
+        prefs.edit().putBoolean("restore_offer_shown", true).apply()
+        com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.first_run_restore_title)
+            .setMessage(R.string.first_run_restore_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.restore_data) { _, _ ->
+                setupRestoreLauncher.launch(arrayOf("application/json"))
+            }
+            .show()
     }
 
     private fun checkPermissionGranted(): Boolean {

@@ -76,6 +76,8 @@
     <string name="start">Start</string>
     <string name="end">End</string>
     <string name="no_songs_found">No tracks found</string>
+    <string name="empty_playlist_hint">This playlist is empty. Add some tracks to get started.</string>
+    <string name="add_tracks">Add Tracks</string>
     <string name="refresh">Refresh</string>
     <string name="rescan_library">Rescan Library</string>
     <string name="fade_in_3s">Fade-in (3s)</string>
@@ -405,4 +407,19 @@
     <string name="player_guide_dismiss_desc">Drag down on the top handle or player card to minimize to the mini-player bar.</string>
     <string name="got_it">Got it!</string>
     <string name="telegram_support_chat">Telegram Support Chat</string>
+    <string name="first_run_restore_title">Restore a previous backup?</string>
+    <string name="first_run_restore_message">If you exported a Myusiq backup before (playlists, favorites and settings), you can bring it back now. You can also do this later in Settings → Backup &amp; Maintenance.</string>
+    <string name="create_smart_playlist">New Smart Playlist</string>
+    <string name="delete_smart_playlist_message">Delete this smart playlist? The rules will be removed; your library is not touched.</string>
+    <string name="playlist_name_required">Please enter a name</string>
+    <string name="smart_name_hint">Playlist name</string>
+    <string name="smart_genre_hint">Genre contains (optional)</string>
+    <string name="smart_artist_hint">Artist contains (optional)</string>
+    <string name="smart_plays_hint">Min. play count</string>
+    <string name="smart_days_hint">Added within days</string>
+    <string name="smart_limit_hint">Max tracks</string>
+    <string name="smart_sort_by">Sort by</string>
+    <string name="smart_sort_random">Random</string>
+    <string name="smart_sort_plays">Most played</string>
+    <string name="smart_sort_recent">Recently added</string>
 </resources>

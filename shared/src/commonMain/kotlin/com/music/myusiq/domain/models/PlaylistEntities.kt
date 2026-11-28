@@ -34,3 +34,19 @@ data class PlaylistWithTracks(
     )
     val tracks: List<TrackEntity>
 )
+
+/**
+ * User-defined smart playlist: a saved rule set evaluated against the live
+ * library whenever it is opened. Blank patterns / zero thresholds are ignored.
+ */
+@Entity(tableName = "custom_smart_playlists")
+data class CustomSmartPlaylist(
+    @PrimaryKey(autoGenerate = true) val id: Long = 0,
+    val name: String,
+    val genrePattern: String = "",
+    val artistPattern: String = "",
+    val minPlayCount: Int = 0,
+    val addedWithinDays: Int = 0,
+    val limitCount: Int = 0,
+    val sortMode: String = "random" // random | plays | recent
+)
