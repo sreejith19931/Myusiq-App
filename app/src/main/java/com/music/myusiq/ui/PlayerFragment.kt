@@ -1590,9 +1590,11 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         })
 
         btnVolumeToggle.setOnClickListener {
-            val willShow = !layoutSliderExpandable.isVisible
-            layoutSliderExpandable.isVisible = willShow
-            if (willShow) resetVolumeTimer()
+            if (layoutSliderExpandable.isVisible) {
+                hideVolumePanelAnimated()
+            } else {
+                showVolumePanelAnimated()
+            }
         }
         
         gestureHelper.setupRootView(requireView())
@@ -1606,9 +1608,43 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         }
     }
 
+    /** Grows the volume pill out of the volume icon (bottom-left pivot). */
+    private fun showVolumePanelAnimated() {
+        layoutSliderExpandable.isVisible = true
+        layoutSliderExpandable.post {
+            if (!isAdded) return@post
+            layoutSliderExpandable.pivotX = 0f
+            layoutSliderExpandable.pivotY = layoutSliderExpandable.height * 0.5f
+            layoutSliderExpandable.scaleX = 0f
+            layoutSliderExpandable.scaleY = 0f
+            layoutSliderExpandable.alpha = 0f
+            layoutSliderExpandable.animate()
+                .scaleX(1f).scaleY(1f).alpha(1f)
+                .setDuration(240)
+                .setInterpolator(OvershootInterpolator(0.9f))
+                .start()
+        }
+        resetVolumeTimer()
+    }
+
+    /** Shrinks the volume pill back into the volume icon. */
+    private fun hideVolumePanelAnimated() {
+        volumeHideRunnable?.let { volumeHandler.removeCallbacks(it) }
+        layoutSliderExpandable.animate()
+            .scaleX(0f).scaleY(0f).alpha(0f)
+            .setDuration(200)
+            .withEndAction {
+                layoutSliderExpandable.visibility = View.GONE
+                layoutSliderExpandable.scaleX = 1f
+                layoutSliderExpandable.scaleY = 1f
+                layoutSliderExpandable.alpha = 1f
+            }
+            .start()
+    }
+
     private fun closeAllPopups() {
         if (layoutSliderExpandable.isVisible) {
-            layoutSliderExpandable.visibility = View.GONE
+            hideVolumePanelAnimated()
         }
         if (layoutSuggestionBanner.isVisible) {
             layoutSuggestionBanner.visibility = View.GONE
@@ -1624,14 +1660,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         volumeHideRunnable?.let { volumeHandler.removeCallbacks(it) }
         volumeHideRunnable = Runnable {
             if (isAdded) {
-                layoutSliderExpandable.animate()
-                    .alpha(0f)
-                    .setDuration(300)
-                    .withEndAction { 
-                        layoutSliderExpandable.visibility = View.GONE 
-                        layoutSliderExpandable.alpha = 1f
-                    }
-                    .start()
+                hideVolumePanelAnimated()
             }
         }
         volumeHandler.postDelayed(volumeHideRunnable!!, 5000)
