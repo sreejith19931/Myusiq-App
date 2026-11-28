@@ -195,7 +195,8 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
     )
 
     private fun setUpCastButton(view: View) {
-        val castButton = view.findViewById<androidx.mediarouter.app.MediaRouteButton>(R.id.mediaRouteButton)
+        // The landscape player layout has no cast button; bail out instead of NPE-ing.
+        val castButton = view.findViewById<androidx.mediarouter.app.MediaRouteButton>(R.id.mediaRouteButton) ?: return
         try {
             com.google.android.gms.cast.framework.CastButtonFactory.setUpMediaRouteButton(
                 requireContext(), castButton
