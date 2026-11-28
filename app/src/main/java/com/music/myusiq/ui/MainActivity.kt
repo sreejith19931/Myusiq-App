@@ -101,6 +101,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private var shakeTimestamp: Long = 0
     private var isNavigating = false
     private var exitConfirmJob: Job? = null
+    private var overlayHideRunnable: Runnable? = null
 
     private val backPressedCallback = object : OnBackPressedCallback(true) {
         override fun handleOnBackPressed() {
@@ -715,6 +716,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
     fun showFullScreenOverlay(fragment: Fragment) {
         val container = findViewById<View>(R.id.fullScreenOverlayContainer)
+        overlayHideRunnable?.let { container.removeCallbacks(it) }
         container.visibility = View.VISIBLE
         supportFragmentManager.beginTransaction()
             .setCustomAnimations(R.anim.slide_in_up, 0, 0, R.anim.slide_out_down)
@@ -730,7 +732,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 .remove(fragment)
                 .commit()
         }
-        container.visibility = View.GONE
+        // Hide the container only after the exit animation finishes (300ms);
+        // hiding it immediately clips the slide-out mid-flight.
+        overlayHideRunnable?.let { container.removeCallbacks(it) }
+        overlayHideRunnable = Runnable { container.visibility = View.GONE }.also {
+            container.postDelayed(it, 320)
+        }
     }
 
     private fun syncNavigationState(offset: Float) {

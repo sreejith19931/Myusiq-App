@@ -1,5 +1,7 @@
 package com.music.myusiq.ui
 
+import android.animation.Animator
+import android.animation.ObjectAnimator
 import android.annotation.SuppressLint
 import android.content.ContentUris
 import android.content.res.ColorStateList
@@ -347,10 +349,21 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
             }
         }
 
-        // Dim the chips while the engine organizes; restore once ready.
+        // Pulse the chips while the engine organizes the library; restore full alpha once ready.
         viewModel.moodEngineReady.observe(viewLifecycleOwner) { ready ->
             moods.keys.forEach { id ->
-                view.findViewById<Chip?>(id)?.alpha = if (ready == true) 1f else 0.4f
+                val chip = view.findViewById<Chip?>(id) ?: return@forEach
+                (chip.tag as? Animator)?.cancel()
+                if (ready == true) {
+                    chip.alpha = 1f
+                } else {
+                    chip.tag = ObjectAnimator.ofFloat(chip, View.ALPHA, 0.4f, 0.85f).apply {
+                        duration = 900
+                        repeatMode = ObjectAnimator.REVERSE
+                        repeatCount = ObjectAnimator.INFINITE
+                        start()
+                    }
+                }
             }
         }
     }

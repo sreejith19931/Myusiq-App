@@ -160,14 +160,18 @@ class AlbumsFragment : Fragment(), BackPressHandler {
         recyclerView.adapter = albumsAdapter
         recyclerView.layoutAnimation = AnimationUtils.loadLayoutAnimation(context, R.anim.layout_animation_fall_down)
         
-        searchAlbumsAdapter = AlbumsAdapter(emptyList()) { albumName, _ ->
+        searchAlbumsAdapter = AlbumsAdapter(emptyList()) { albumName, sharedView ->
             val fragment = AlbumDetailsFragment().apply {
                 arguments = Bundle().apply {
                     putString(AlbumDetailsFragment.ARG_ALBUM_NAME, albumName)
+                    putString("transition_name", sharedView.transitionName)
                 }
             }
             parentFragmentManager.beginTransaction()
-                .replace(R.id.navHostFragment, fragment)
+                .setReorderingAllowed(true)
+                .addSharedElement(sharedView, sharedView.transitionName)
+                .add(R.id.navHostFragment, fragment)
+                .hide(this)
                 .addToBackStack(null)
                 .commit()
             searchView?.hide()

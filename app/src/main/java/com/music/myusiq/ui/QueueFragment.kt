@@ -99,6 +99,8 @@ class QueueFragment : Fragment(R.layout.fragment_queue) {
     }
 
     @SuppressLint("SetTextI18n")
+    private var queueWasEmpty = true
+
     private fun updateQueueDisplay() {
         if (!isAdded) return
         val completeQueue = viewModel.currentQueue.value
@@ -111,7 +113,12 @@ class QueueFragment : Fragment(R.layout.fragment_queue) {
             rvQueue.viewVisibility(isVisible = false)
             tvEmptyQueue.viewVisibility(isVisible = true)
             tvHeaderSubtitle.text = "No Tracks"
+            queueWasEmpty = true
         } else {
+            // Play the fall-in stagger only when the queue transitions from empty
+            // to populated (first bind on opening the screen).
+            if (queueWasEmpty) rvQueue.scheduleLayoutAnimation()
+            queueWasEmpty = false
             rvQueue.viewVisibility(isVisible = true)
             tvEmptyQueue.viewVisibility(isVisible = false)
             if (currentIndex == -1) {

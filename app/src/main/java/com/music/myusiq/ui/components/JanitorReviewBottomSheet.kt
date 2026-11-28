@@ -15,6 +15,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -98,6 +99,7 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
         btnCancel.text = getString(R.string.cancel)
 
         var candidateItems: List<JanitorUpdateItem> = emptyList()
+        var reviewAdapter: JanitorReviewAdapter? = null
 
         // Persists "this track was reviewed" to the public .myusiq_backup
         // record: selected items under their NEW (fixed) metadata, unselected
@@ -127,6 +129,16 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
             val selectedCount = candidateItems.count { it.isSelected }
             btnApply.text = "Apply Selected ($selectedCount)"
             btnApply.isEnabled = selectedCount > 0
+        }
+
+        fun syncSelectAllCheckbox(cb: MaterialCheckBox) {
+            cb.setOnCheckedChangeListener(null)
+            cb.isChecked = candidateItems.all { it.isSelected }
+            cb.setOnCheckedChangeListener { _, isChecked ->
+                candidateItems.forEach { it.isSelected = isChecked }
+                reviewAdapter?.notifyItemRangeChanged(0, reviewAdapter?.itemCount ?: 0)
+                updateApplyButtonText()
+            }
         }
 
         btnCancel.setOnClickListener {
@@ -269,7 +281,7 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
                         layoutProgress.isVisible = false
                         btnBulkSearch.isEnabled = true
                         btnBulkSearch.text = "Search All Messy Tracks Online"
-                        rvReview.adapter?.notifyDataSetChanged()
+                        reviewAdapter?.notifyItemRangeChanged(0, reviewAdapter?.itemCount ?: 0)
                         updateApplyButtonText()
                         Toast.makeText(requireContext(), "Found online matches for $foundCount tracks!", Toast.LENGTH_SHORT).show()
                     }
@@ -305,6 +317,13 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
                                 btnApply.isVisible = true
 
                                 val chipGroupFilter = view.findViewById<com.google.android.material.chip.ChipGroup>(R.id.chipGroupJanitorFilter)
+                                val tvNoMatches = view.findViewById<TextView>(R.id.tvNoMatches)
+
+                                if (reviewAdapter == null) {
+                                    reviewAdapter = JanitorReviewAdapter(emptyList()) { updateApplyButtonText() }
+                                    rvReview.layoutManager = LinearLayoutManager(requireContext())
+                                    rvReview.adapter = reviewAdapter
+                                }
 
                                 fun updateFilteredList() {
                                     val filtered = when (chipGroupFilter.checkedChipId) {
@@ -313,19 +332,17 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
                                         R.id.chipFilterMessy -> candidateItems.filter { it.song.title.contains("_") || it.song.title.endsWith(".mp3", true) }
                                         else -> candidateItems
                                     }
-                                    val adapter = JanitorReviewAdapter(filtered) {
-                                        updateApplyButtonText()
-                                        cbSelectAll.setOnCheckedChangeListener(null)
-                                        cbSelectAll.isChecked = candidateItems.all { it.isSelected }
-                                        cbSelectAll.setOnCheckedChangeListener { _, isChecked ->
-                                            candidateItems.forEach { it.isSelected = isChecked }
-                                            rvReview.adapter?.notifyDataSetChanged()
-                                            updateApplyButtonText()
-                                        }
+                                    reviewAdapter?.submit(filtered)
+                                    tvNoMatches.text = if (chipGroupFilter.checkedChipId == R.id.chipFilterMissingArt ||
+                                        chipGroupFilter.checkedChipId == R.id.chipFilterUnknownArtist ||
+                                        chipGroupFilter.checkedChipId == R.id.chipFilterMessy) {
+                                        "No tracks match this filter."
+                                    } else {
+                                        "No updates or matches found."
                                     }
-                                    rvReview.layoutManager = LinearLayoutManager(requireContext())
-                                    rvReview.adapter = adapter
+                                    tvNoMatches.isVisible = filtered.isEmpty()
                                     updateApplyButtonText()
+                                    syncSelectAllCheckbox(cbSelectAll)
                                 }
 
                                 chipGroupFilter.setOnCheckedStateChangeListener { _, _ ->
@@ -334,12 +351,7 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
 
                                 updateFilteredList()
 
-                                cbSelectAll.isChecked = candidateItems.all { it.isSelected }
-                                cbSelectAll.setOnCheckedChangeListener { _, isChecked ->
-                                    candidateItems.forEach { it.isSelected = isChecked }
-                                    rvReview.adapter?.notifyDataSetChanged()
-                                    updateApplyButtonText()
-                                }
+                                syncSelectAllCheckbox(cbSelectAll)
                             } else {
                                 tvTitle.text = "No Updates Needed"
                                 tvSub.text = "All analyzed tracks are already pristine."
@@ -371,9 +383,25 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
 }
 
 class JanitorReviewAdapter(
-    private val items: List<JanitorUpdateItem>,
+    items: List<JanitorUpdateItem>,
     private val onItemSelectionChanged: () -> Unit
 ) : RecyclerView.Adapter<JanitorReviewAdapter.ViewHolder>() {
+
+    private var items: List<JanitorUpdateItem> = items
+
+    /** Swap the backing list with animated add/remove diffs (filter chip changes). */
+    fun submit(newItems: List<JanitorUpdateItem>) {
+        val old = items
+        items = newItems
+        DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = old.size
+            override fun getNewListSize() = newItems.size
+            override fun areItemsTheSame(oldPos: Int, newPos: Int) = old[oldPos].songId == newItems[newPos].songId
+            // Items are shared mutable objects; identical references mean the visible
+            // row content is unchanged, so no rebind is needed.
+            override fun areContentsTheSame(oldPos: Int, newPos: Int) = old[oldPos] === newItems[newPos]
+        }).dispatchUpdatesTo(this)
+    }
 
     class ViewHolder(view: View) : RecyclerView.ViewHolder(view) {
         val cbSelectTrack: MaterialCheckBox = view.findViewById(R.id.cbSelectTrack)
