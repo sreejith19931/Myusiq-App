@@ -746,6 +746,22 @@ button, input, select {
     cursor: pointer;
 }
 
+.lightbox-caption {
+    position: absolute;
+    left: 24px;
+    right: 24px;
+    bottom: 28px;
+    margin: 0 auto;
+    max-width: 720px;
+    text-align: center;
+    color: var(--on-surface-variant, #c7c7d1);
+    font-size: 0.95rem;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px solid var(--outline, rgba(255,255,255,0.15));
+    border-radius: 14px;
+    padding: 10px 18px;
+}
+
 /* --- Reveal Animation --- */
 .reveal {
     opacity: 0;

@@ -4,6 +4,42 @@
  * Screenshot Lightbox, Scroll-Driven 3D Parallax, Audio Wave Canvas, Lyric Sync & Dynamic Theme Morphing.
  */
 
+// --- 0. Release Info (single source of truth) ---
+// Update ONLY this object for each new release; every version badge and APK
+// link marked with [data-release] is refreshed from it at page load.
+const RELEASE = {
+    version: '1.7.0',
+    apkUrl: 'https://github.com/sreejith19931/Myusiq-App/releases/download/v1.7.0/Myusiq-v1.7.0.apk',
+    notesUrl: 'https://github.com/sreejith19931/Myusiq-App/releases/tag/v1.7.0',
+    releasesUrl: 'https://github.com/sreejith19931/Myusiq-App/releases',
+    repoUrl: 'https://github.com/sreejith19931/Myusiq-App',
+    issuesUrl: 'https://github.com/sreejith19931/Myusiq-App/issues'
+};
+
+function applyRelease() {
+    document.querySelectorAll('[data-release]').forEach(el => {
+        switch (el.dataset.release) {
+            case 'version': el.textContent = 'v' + RELEASE.version; break;
+            case 'apk': el.href = RELEASE.apkUrl; break;
+            case 'notes': el.href = RELEASE.notesUrl; break;
+            case 'releases': el.href = RELEASE.releasesUrl; break;
+            case 'repo': el.href = RELEASE.repoUrl; break;
+            case 'issues': el.href = RELEASE.issuesUrl; break;
+        }
+    });
+    // Keep structured data (softwareVersion) in sync for search engines.
+    const ld = document.querySelector('script[type="application/ld+json"]');
+    if (ld) {
+        try {
+            const data = JSON.parse(ld.textContent);
+            if (data.softwareVersion !== undefined) {
+                data.softwareVersion = RELEASE.version;
+                ld.textContent = JSON.stringify(data, null, 2);
+            }
+        } catch (e) { /* leave structured data untouched on parse errors */ }
+    }
+}
+
 function closeBanner() {
     const banner = document.getElementById('announcement-banner');
     if (banner) banner.style.display = 'none';
@@ -472,6 +508,7 @@ function filterGallery(category, btnEl) {
 
 // DOM Ready Initialization
 document.addEventListener('DOMContentLoaded', () => {
+    applyRelease();
     initAnnouncementBanner();
     initThemeToggle();
     initEqualizer();
