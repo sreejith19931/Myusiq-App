@@ -114,6 +114,8 @@ function changeTheme(primary, container, el) {
     document.querySelectorAll('.color-dot').forEach(dot => dot.classList.remove('active'));
     if (el) el.classList.add('active');
 
+    saveThemeSandbox(primary, container);
+
     // Subtle scale feedback on active cards
     const heroFrame = document.querySelector('.phone-frame');
     if (heroFrame) {
@@ -136,6 +138,71 @@ function initThemeToggle() {
         document.documentElement.classList.toggle('light-mode');
         const isLight = document.documentElement.classList.contains('light-mode');
         localStorage.setItem('myusiq-color-scheme', isLight ? 'light' : 'dark');
+        syncThemeColorMeta();
+    });
+}
+
+// Keep the browser-chrome color (Android toolbar / iOS Safari) in sync with
+// the page background, which is switched by the in-page toggle, not the OS.
+function syncThemeColorMeta() {
+    const meta = document.getElementById('metaThemeColor');
+    if (!meta) return;
+    const surface = getComputedStyle(document.documentElement).getPropertyValue('--surface').trim();
+    if (surface) meta.setAttribute('content', surface);
+}
+
+// --- Theme Sandbox persistence ---
+// Remember the palette picked in the hero sandbox so it survives reloads.
+function initThemeSandbox() {
+    let saved = null;
+    try {
+        saved = JSON.parse(localStorage.getItem('myusiq-theme-sandbox') || 'null');
+    } catch (e) { saved = null; }
+    if (saved && saved.primary && saved.container) {
+        changeTheme(saved.primary, saved.container, null);
+        document.querySelectorAll('.color-dot').forEach(dot => {
+            const onclick = dot.getAttribute('onclick') || '';
+            if (onclick.includes(`'${saved.primary}'`) && onclick.includes(`'${saved.container}'`)) {
+                dot.classList.add('active');
+            }
+        });
+    }
+}
+
+function saveThemeSandbox(primary, container) {
+    try {
+        localStorage.setItem('myusiq-theme-sandbox', JSON.stringify({ primary, container }));
+    } catch (e) { /* storage unavailable: sandbox just resets next visit */ }
+}
+
+// --- 1b. Mobile Section Menu (hamburger) ---
+function initNavMenu() {
+    const toggle = document.getElementById('nav-menu-toggle');
+    const menu = document.getElementById('nav-mobile-menu');
+    if (!toggle || !menu) return;
+
+    toggle.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = !menu.hidden;
+        menu.hidden = open;
+        toggle.setAttribute('aria-expanded', String(!open));
+        toggle.textContent = open ? '☰' : '✕';
+    });
+
+    menu.addEventListener('click', (e) => {
+        if (e.target.tagName === 'A') {
+            menu.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.textContent = '☰';
+        }
+    });
+
+    document.addEventListener('click', (e) => {
+        if (!menu.hidden && !menu.contains(e.target) && e.target !== toggle) {
+            menu.hidden = true;
+            toggle.setAttribute('aria-expanded', 'false');
+            toggle.textContent = '☰';
+        }
     });
 }
 
@@ -511,6 +578,9 @@ document.addEventListener('DOMContentLoaded', () => {
     applyRelease();
     initAnnouncementBanner();
     initThemeToggle();
+    initThemeSandbox();
+    initNavMenu();
+    syncThemeColorMeta();
     initEqualizer();
     initScrollAnimations();
 

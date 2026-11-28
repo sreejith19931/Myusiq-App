@@ -8,6 +8,8 @@
     <link rel="canonical" href="https://myusiq.vercel.app/">
 
     <link rel="icon" type="image/svg+xml" href="images/app_logo.svg">
+    <link rel="apple-touch-icon" href="images/app_logo.png">
+    <meta name="theme-color" id="metaThemeColor" content="#090D16">
 
     <!-- OpenGraph / Social Metadata -->
     <meta property="og:title" content="Myusiq | Modern Offline Music Player for Android">
@@ -61,6 +63,21 @@
                 <img src="images/app_logo.svg" alt="Myusiq Logo">
                 <span class="brand-font">Myusiq</span>
             </a>
+            <div class="nav-links" role="navigation" aria-label="Page sections">
+                <a href="#features">Features</a>
+                <a href="#gallery">Gallery</a>
+                <a href="#faq">FAQ</a>
+                <a href="#download">Download</a>
+            </div>
+            <button id="nav-menu-toggle" class="nav-menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-mobile-menu">☰</button>
+            <div id="nav-mobile-menu" class="nav-mobile-menu" hidden>
+                <a href="#features">✨ Features</a>
+                <a href="#gallery">🖼️ Gallery</a>
+                <a href="#faq">❓ FAQ</a>
+                <a href="#download">📥 Download</a>
+                <a href="https://t.me/+j2pPQYhxkz1mN2Yy" target="_blank" rel="noopener">💬 Support Chat</a>
+                <a href="https://github.com/sreejith19931/Myusiq-App/issues" target="_blank" rel="noopener" data-release="issues">🐛 Report Bug</a>
+            </div>
             <div style="display: flex; gap: 12px; align-items: center;">
                 <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
                     <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
@@ -362,6 +379,42 @@
     </section>
 
     <!-- Download & Installation Guide -->
+    <section id="faq" class="features-section">
+        <div class="container">
+            <div class="section-header reveal">
+                <span class="section-badge">Good to Know</span>
+                <h2 class="section-title">Frequently Asked Questions</h2>
+                <p class="section-subtitle">Permissions, privacy and practical details — explained plainly.</p>
+            </div>
+            <div class="faq-grid">
+                <div class="faq-card reveal">
+                    <h3>Is Myusiq really fully offline?</h3>
+                    <p>Yes. Playback, the library, lyrics and visualizations all run on your device with no account required. The Library Janitor's online metadata lookup is optional — it only runs when you tap “search online”.</p>
+                </div>
+                <div class="faq-card reveal">
+                    <h3>Why does it ask for the microphone permission?</h3>
+                    <p>Android reuses the “record audio” permission for reading the audio session, which the visualizer needs to draw. Myusiq never records or stores audio from your microphone.</p>
+                </div>
+                <div class="faq-card reveal">
+                    <h3>Where does my listening data go?</h3>
+                    <p>Nowhere. No analytics, no cloud sync, no accounts. Your play counts, moods and playlists stay in the local database. The website itself sets no tracking cookies either.</p>
+                </div>
+                <div class="faq-card reveal">
+                    <h3>Why “install unknown apps”?</h3>
+                    <p>The APK is distributed directly so Myusiq can stay free, without ads or a store cut. Android shows that warning for any app installed outside a store — you can verify the source code on GitHub before installing.</p>
+                </div>
+                <div class="faq-card reveal">
+                    <h3>How do I move everything to a new phone?</h3>
+                    <p>Open Settings → Backup to export a single file with your playlists, favorites and settings. On the new phone, Myusiq offers to restore it during setup.</p>
+                </div>
+                <div class="faq-card reveal">
+                    <h3>Does it work on Wear OS or Cast?</h3>
+                    <p>Both. A Wear OS companion app mirrors playback and playlists, and your library can be cast to Chromecast devices and Android TV.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
     <section id="download" class="features-section" style="background: var(--surface-container);">
         <div class="container">
             <div class="section-header reveal">
