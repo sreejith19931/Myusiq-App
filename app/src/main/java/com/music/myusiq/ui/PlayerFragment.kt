@@ -158,6 +158,11 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
     private var isShowingRemainingTime = false
     private var isBlurredModeCached: Boolean = false
     private var isLyricFocusBlurCached: Boolean = true
+    // Cached lyric-mode prefs (kept in sync by the collectors below) so that
+    // updateLyricsVisibility() can run synchronously on the UI thread instead
+    // of launching a coroutine and re-reading the flows on every call.
+    private var useLyricOverlayCached: Boolean = false
+    private var useMinimalistCached: Boolean = false
     private var lyricsPromptDialog: androidx.appcompat.app.AlertDialog? = null
 
     fun setCustomMorphStart(x: Float, y: Float, size: Float) {
@@ -166,6 +171,16 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
 
     fun setTransitionAlpha(alpha: Float) {
         if (!isAdded) return
+        // Player is collapsing (drag-down or auto-collapse): abort any in-flight
+        // flip so its rotation animation cannot fight the collapse transform, and
+        // return the card to the album-art face for the morph.
+        if (alpha < animationHelper.getCurrentAlphaOffset() - 0.05f) {
+            if (isLyricsShowing) {
+                isLyricsShowing = false
+                updateLyricsVisibility(false)
+            }
+            animationHelper.cancelFlip()
+        }
         animationHelper.setTransitionAlpha(alpha, isLyricsShowing, isBlurredModeCached) {
             syncControlTints()
         }
@@ -602,8 +617,14 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
                     tvSleepTimerStatus.text = timeLeft
                     tvSleepTimerStatus.isVisible = timeLeft.isNotEmpty()
                 } }
-                launch { themeManager.useLyricOverlayFlow.collectLatest { updateLyricsVisibility() } }
-                launch { themeManager.useSingleLineLyricsFlow.collectLatest { updateLyricsVisibility() } }
+                launch { themeManager.useLyricOverlayFlow.collectLatest {
+                    useLyricOverlayCached = it
+                    updateLyricsVisibility()
+                } }
+                launch { themeManager.useSingleLineLyricsFlow.collectLatest {
+                    useMinimalistCached = it
+                    updateLyricsVisibility()
+                } }
                 launch { themeManager.useLyricFocusBlurFlow.collectLatest { 
                     isLyricFocusBlurCached = it
                     lyricsAdapter.notifyDataSetChanged()
@@ -1073,34 +1094,36 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
     }
 
     private fun updateLyricsVisibility(showingLyrics: Boolean = isLyricsShowing) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val useOverlay = themeManager.useLyricOverlayFlow.first()
-            val useMinimalist = themeManager.useSingleLineLyricsFlow.first()
-            
-            if (showingLyrics) {
-                // Showing Lyrics Card
-                tvLyricOverlay.isVisible = false
-                tvLyricOverlay.alpha = 0f
-                tvMinimalistLyric.isVisible = useMinimalist && currentLyrics.isNotEmpty()
-                rvLyrics.isVisible = !useMinimalist && currentLyrics.isNotEmpty()
+        // Synchronous on the UI thread; the lyric-mode prefs are cached by the
+        // theme collectors, so no coroutine / Flow.first() round-trip is needed
+        // (the old async version could apply visibility after the flip ended).
+        if (!isAdded) return
+        val useOverlay = useLyricOverlayCached
+        val useMinimalist = useMinimalistCached
 
-                if (currentLyrics.isEmpty() && layoutLyricsLoading.visibility != View.VISIBLE) {
-                    layoutLyricsError.visibility = View.VISIBLE
-                } else if (currentLyrics.isNotEmpty()) {
-                    layoutLyricsError.visibility = View.GONE
-                    layoutLyricsLoading.visibility = View.GONE
-                }
-            } else {
-                // Showing Album Art
-                val hasOverlayText = tvLyricOverlay.text.isNotBlank()
-                val shouldShowOverlay = useOverlay && activeLyricIndex != -1 && hasOverlayText
-                tvLyricOverlay.isVisible = shouldShowOverlay
-                if (!shouldShowOverlay) {
-                    tvLyricOverlay.alpha = 0f
-                }
-                tvMinimalistLyric.isVisible = false
-                rvLyrics.isVisible = false
+        if (showingLyrics) {
+            // Showing Lyrics Card
+            tvLyricOverlay.isVisible = false
+            tvLyricOverlay.alpha = 0f
+            tvMinimalistLyric.isVisible = useMinimalist && currentLyrics.isNotEmpty()
+            rvLyrics.isVisible = !useMinimalist && currentLyrics.isNotEmpty()
+
+            if (currentLyrics.isEmpty() && layoutLyricsLoading.visibility != View.VISIBLE) {
+                layoutLyricsError.visibility = View.VISIBLE
+            } else if (currentLyrics.isNotEmpty()) {
+                layoutLyricsError.visibility = View.GONE
+                layoutLyricsLoading.visibility = View.GONE
             }
+        } else {
+            // Showing Album Art
+            val hasOverlayText = tvLyricOverlay.text.isNotBlank()
+            val shouldShowOverlay = useOverlay && activeLyricIndex != -1 && hasOverlayText
+            tvLyricOverlay.isVisible = shouldShowOverlay
+            if (!shouldShowOverlay) {
+                tvLyricOverlay.alpha = 0f
+            }
+            tvMinimalistLyric.isVisible = false
+            rvLyrics.isVisible = false
         }
     }
 
@@ -1400,7 +1423,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
                 nextHolder?.updateCountdown(timeToNext, activeColor)
             } else {
                 val nextHolder = rvLyrics.findViewHolderForAdapterPosition(nextIndex) as? LyricsAdapter.ViewHolder
-                nextHolder?.itemView?.findViewById<View>(R.id.layoutCountdownDots)?.visibility = View.GONE
+                nextHolder?.layoutCountdown?.visibility = View.GONE
             }
         } else if (activeLyricIndex == -1 && currentLyrics.isNotEmpty()) {
             // First track intro countdown
@@ -1684,7 +1707,9 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
 
         inner class ViewHolder(v: View) : RecyclerView.ViewHolder(v) {
             private val tvLine: LyricLineView = v.findViewById(R.id.tvLyricLine)
-            private val layoutCountdown: View = v.findViewById(R.id.layoutCountdownDots)
+            // not private: updateActiveLyric() hides the dots from outside on
+            // every position tick; a cached reference beats a per-tick findViewById
+            val layoutCountdown: View = v.findViewById(R.id.layoutCountdownDots)
             private val dot1: View = v.findViewById(R.id.dot1)
             private val dot2: View = v.findViewById(R.id.dot2)
             private val dot3: View = v.findViewById(R.id.dot3)

@@ -29,6 +29,7 @@ class AnimationHelper(
     private val root: View
 ) {
     private var backgroundAnimator: ValueAnimator? = null
+    private var flipAnimator: ObjectAnimator? = null
 
     private val layoutCardContainer: FrameLayout = root.findViewById(R.id.layoutCardContainer)
     private val layoutLyricsBack: View = root.findViewById(R.id.layoutLyricsBack)
@@ -319,6 +320,11 @@ class AnimationHelper(
         updateLyricsVisibility: (Boolean) -> Unit,
         onFlipEnd: (Boolean) -> Unit
     ) {
+        // Guard: a tap during an in-flight flip used to restart the same-direction
+        // animation from 0 degrees (visible jump) and could never flip back.
+        // Ignore the tap while a flip is animating; the user can tap again after.
+        if (flipAnimator?.isRunning == true) return
+
         val density = context.resources.displayMetrics.density
         val cameraDist = 12000 * density
         layoutCardContainer.cameraDistance = cameraDist
@@ -329,6 +335,7 @@ class AnimationHelper(
         val end = if (isLyricsShowing) 0f else 180f
         
         var visibilityToggled = false
+        var wasCanceled = false
         
         ObjectAnimator.ofFloat(layoutCardContainer, "rotationY", start, end).apply {
             duration = 400
@@ -347,15 +354,33 @@ class AnimationHelper(
                 }
             }
             addListener(object : AnimatorListenerAdapter() {
+                override fun onAnimationCancel(animation: Animator) {
+                    wasCanceled = true
+                }
                 override fun onAnimationEnd(animation: Animator) { 
+                    if (flipAnimator === animation) flipAnimator = null
+                    if (wasCanceled) return  // cancelFlip() already restored the art face
                     if (!targetIsLyricsShowing) {
                         layoutCardContainer.rotationY = 0f
                     }
                     onFlipEnd(targetIsLyricsShowing)
                 }
             })
+            flipAnimator = this
             start()
         }
+    }
+
+    /** Cancels any in-flight flip and resets the card to the album-art side,
+     *  so collapsing the player mid-flip cannot leave the card stuck on the
+     *  lyrics face with a dangling rotation animation. */
+    fun cancelFlip() {
+        flipAnimator?.cancel()
+        flipAnimator = null
+        layoutCardContainer.rotationY = 0f
+        layoutLyricsBack.rotationY = 180f
+        ivFullAlbumArt.visibility = View.VISIBLE
+        layoutLyricsBack.visibility = View.GONE
     }
 
     fun startLivingBackground(color: Int?, isBlurredModeCached: Boolean) {
