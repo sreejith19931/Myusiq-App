@@ -139,6 +139,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Lyrics: the karaoke sweep on wrapped (multi-line) lyric lines no longer lights every visual line together; the highlight now walks the text in reading order - line 1 fills first, then line 2
+
+
 - Player flip: taps during the flip animation are ignored instead of restarting it; collapsing the player mid-flip can no longer leave the card stuck on the lyrics face
 - Lyrics: scrolling away from the active line now parks auto-scroll until you scroll back near the active line, instead of snapping back on every line change
 
