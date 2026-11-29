@@ -65,56 +65,56 @@ object MusicEnergyAnalyzer {
             if (samples.size < 10) return 120
             if (WaveformExtractor.isLegacyPeakEnvelope(waveform)) return 120
 
-                val maxPeak = samples.maxOrNull() ?: 1f
-                val threshold = maxPeak * 0.65f
+            val maxPeak = samples.maxOrNull() ?: 1f
+            val threshold = maxPeak * 0.65f
 
-                val peakIndices = mutableListOf<Int>()
-                for (i in 1 until samples.size - 1) {
-                    if (samples[i] > threshold && samples[i] > samples[i - 1] && samples[i] >= samples[i + 1]) {
-                        peakIndices.add(i)
-                    }
+            val peakIndices = mutableListOf<Int>()
+            for (i in 1 until samples.size - 1) {
+                if (samples[i] > threshold && samples[i] > samples[i - 1] && samples[i] >= samples[i + 1]) {
+                    peakIndices.add(i)
                 }
-
-                if (peakIndices.size < 2) return 120
-
-                val intervals = mutableListOf<Int>()
-                for (i in 1 until peakIndices.size) {
-                    intervals.add(peakIndices[i] - peakIndices[i - 1])
-                }
-                if (intervals.isEmpty()) return 120
-
-                // Median interval (robust to one-off gaps between sections)
-                val sortedIntervals = intervals.sorted()
-                val avgIntervalSamples = if (sortedIntervals.size % 2 == 1) {
-                    sortedIntervals[sortedIntervals.size / 2].toDouble()
-                } else {
-                    (sortedIntervals[sortedIntervals.size / 2 - 1] + sortedIntervals[sortedIntervals.size / 2]) / 2.0
-                }
-                if (avgIntervalSamples <= 0) return 120
-
-                val totalDurationSec = (trackDurationMs / 1000.0).coerceAtLeast(1.0)
-                val secPerSample = totalDurationSec / samples.size.toDouble()
-                val beatDurationSec = avgIntervalSamples * secPerSample
-
-                if (beatDurationSec <= 0) return 120
-                var estimatedBpm = (60.0 / beatDurationSec).roundToInt()
-                // A very sparse envelope can round the raw BPM to 0; the
-                // doubling loop below can never lift 0, so floor it first.
-                if (estimatedBpm < 1) estimatedBpm = 60
-
-                while (estimatedBpm < 70) estimatedBpm *= 2
-                while (estimatedBpm > 180) estimatedBpm /= 2
-
-                estimatedBpm.coerceIn(70, 180)
-            } catch (_: Exception) {
-                120
             }
-    }
 
-    /**
-     * Estimates harmonic key signature in Camelot wheel notation (e.g., 8A, 11B).
-     */
-    fun estimateHarmonicKey(waveform: String?): String {
+            if (peakIndices.size < 2) return 120
+
+            val intervals = mutableListOf<Int>()
+            for (i in 1 until peakIndices.size) {
+                intervals.add(peakIndices[i] - peakIndices[i - 1])
+            }
+            if (intervals.isEmpty()) return 120
+
+            // Median interval (robust to one-off gaps between sections)
+            val sortedIntervals = intervals.sorted()
+            val avgIntervalSamples = if (sortedIntervals.size % 2 == 1) {
+                sortedIntervals[sortedIntervals.size / 2].toDouble()
+            } else {
+                (sortedIntervals[sortedIntervals.size / 2 - 1] + sortedIntervals[sortedIntervals.size / 2]) / 2.0
+            }
+            if (avgIntervalSamples <= 0) return 120
+
+            val totalDurationSec = (trackDurationMs / 1000.0).coerceAtLeast(1.0)
+            val secPerSample = totalDurationSec / samples.size.toDouble()
+            val beatDurationSec = avgIntervalSamples * secPerSample
+
+            if (beatDurationSec <= 0) return 120
+            var estimatedBpm = (60.0 / beatDurationSec).roundToInt()
+            // A very sparse envelope can round the raw BPM to 0; the
+            // doubling loop below can never lift 0, so floor it first.
+            if (estimatedBpm < 1) estimatedBpm = 60
+
+            while (estimatedBpm < 70) estimatedBpm *= 2
+            while (estimatedBpm > 180) estimatedBpm /= 2
+
+            estimatedBpm.coerceIn(70, 180)
+        } catch (_: Exception) {
+            120
+        }
+}
+
+/**
+ * Estimates harmonic key signature in Camelot wheel notation (e.g., 8A, 11B).
+ */
+fun estimateHarmonicKey(waveform: String?): String {
         if (waveform.isNullOrBlank()) return "8A"
 
         return try {

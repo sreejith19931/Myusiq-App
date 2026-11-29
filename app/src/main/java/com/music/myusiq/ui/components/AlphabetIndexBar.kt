@@ -13,6 +13,7 @@ import com.google.android.material.card.MaterialCardView
 import com.music.myusiq.utils.ThemeUtils
 import kotlin.math.abs
 
+@android.annotation.SuppressLint("ClickableViewAccessibility")
 class AlphabetIndexBar @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -136,6 +137,11 @@ class AlphabetIndexBar @JvmOverloads constructor(
 
             canvas.drawText(letter.toString(), drawX, y, paint)
         }
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

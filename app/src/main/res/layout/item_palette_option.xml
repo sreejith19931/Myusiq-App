@@ -52,6 +52,7 @@
             <ImageView
                 android:id="@+id/ivSelected"
                 android:layout_width="match_parent"
+                android:importantForAccessibility="no"
                 android:layout_height="match_parent"
                 android:background="@drawable/bg_circle_primary"
                 android:padding="4dp"

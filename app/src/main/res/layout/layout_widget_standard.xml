@@ -9,6 +9,7 @@
 
     <ImageView
         android:id="@+id/widgetAlbumArt"
+        android:contentDescription="@string/widget_album_art"
         android:layout_width="52dp"
         android:layout_height="52dp"
         android:layout_centerVertical="true"

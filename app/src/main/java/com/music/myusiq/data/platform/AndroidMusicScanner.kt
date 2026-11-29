@@ -44,7 +44,10 @@ class AndroidMusicScanner(private val context: Context) : MusicScanner {
             } catch (_: Exception) {}
         }
 
-        val projection = arrayOf(
+        // GENRE only exists in the audio collection on API 30+; including it
+        // unconditionally throws 'invalid column' and kills the whole scan on
+        // Android 8/9, silently falling back to the slow file scan.
+        val projection = mutableListOf(
             MediaStore.Audio.Media._ID,
             MediaStore.Audio.Media.TITLE,
             MediaStore.Audio.Media.ARTIST,
@@ -52,16 +55,18 @@ class AndroidMusicScanner(private val context: Context) : MusicScanner {
             MediaStore.Audio.Media.DURATION,
             MediaStore.Audio.Media.ALBUM_ID,
             MediaStore.Audio.Media.ALBUM,
-            MediaStore.Audio.Media.GENRE,
             MediaStore.Audio.Media.DATE_ADDED,
             MediaStore.Audio.Media.SIZE,
         )
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            projection.add(MediaStore.Audio.Media.GENRE)
+        }
         val selection = "${MediaStore.Audio.Media.SIZE} > 0"
         val sortOrder = "${MediaStore.Audio.Media.TITLE} ASC"
 
         for (targetUri in contentUris.distinct()) {
             try {
-                context.contentResolver.query(targetUri, projection, selection, null, sortOrder)?.use { cursor ->
+                context.contentResolver.query(targetUri, projection.toTypedArray(), selection, null, sortOrder)?.use { cursor ->
                     val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
                     val titleColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
                     val artistColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)

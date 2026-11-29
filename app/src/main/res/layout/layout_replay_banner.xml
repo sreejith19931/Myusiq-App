@@ -21,6 +21,7 @@
         <ImageView
             android:id="@+id/ivReplayIcon"
             android:layout_width="48dp"
+            android:importantForAccessibility="no"
             android:layout_height="48dp"
             android:src="@drawable/ic_refresh"
             app:tint="?attr/colorPrimary"

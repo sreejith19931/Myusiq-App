@@ -1,14 +1,8 @@
 <resources>
     <string name="app_name">Myusiq</string>
     <string name="play_music">Play Music</string>
-    <string name="track_list">Track List</string>
-    <string name="select_a_song">Select a song</string>
     <string name="prev">Prev</string>
     <string name="next">Next</string>
-    <plurals name="number_of_tracks">
-        <item quantity="one">%d Track</item>
-        <item quantity="other">%d Tracks</item>
-    </plurals>
     <plurals name="number_of_albums">
         <item quantity="one">%d Album</item>
         <item quantity="other">%d Albums</item>
@@ -24,20 +18,12 @@
     <string name="add_to_playlist">Add to Playlist</string>
     <string name="playlists">Playlists</string>
     <string name="create_playlist">Create Playlist</string>
-    <string name="playlist_name">Playlist Name</string>
     <string name="cancel">Cancel</string>
     <string name="create">Create</string>
-    <string name="favorite_playlist_name">Favorites</string>
     <string name="remove_from_playlist">Remove from Playlist</string>
     <string name="unknown_title">Unknown Title</string>
     <string name="unknown_artist">Unknown Artist</string>
-    <string name="unknown_album">Unknown Album</string>
-    <string name="unknown_movie">Unknown Movie</string>
-    <string name="metadata_updates_cancelled">Metadata updates cancelled</string>
-    <string name="increase_volume_message">Increase volume for playback</string>
-    <string name="player_not_ready">Player not ready yet</string>
     <string name="playing_mix_toast">Playing %1$s! 🎉</string>
-    <string name="time_format">%1$02d:%2$02d</string>
     <string name="hours_format">%1$dh</string>
     <string name="minutes_format">%1$dm</string>
     <string name="seconds_format">%1$ds</string>
@@ -49,8 +35,6 @@
     <string name="forgotten_favorites">Forgotten Favorites</string>
     <string name="discover">Discover</string>
     <string name="search">Search&#8230;</string>
-    <string name="search_albums">Search albums&#8230;</string>
-    <string name="search_folders">Search folders&#8230;</string>
     <string name="search_tracks">Search tracks&#8230;</string>
     <string name="sort_options">Sort options</string>
     <string name="track_options">Track options</string>
@@ -60,7 +44,6 @@
     <string name="no_albums_found">No albums found</string>
     <string name="no_folders_found">No folders found</string>
     <string name="tracks_count_format">%1$d tracks</string>
-    <string name="default_notification_channel_name">Playback</string>
     <string name="album_or_playlist_art">Album or Playlist Art</string>
     <string name="audio_crossfade">Audio Crossfade</string>
     <string name="crossfade_desc">Smooth overlap between tracks (%1$ds)</string>
@@ -69,22 +52,15 @@
     <string name="unplug_auto_pause">Unplug Auto-Pause</string>
     <string name="unplug_auto_pause_desc">Pause music when headphones unplugged</string>
     <string name="driving_mode">Driving Mode</string>
-    <string name="driving_mode_desc">Simplified UI for safe driving</string>
     <string name="trim_audio">Trim Audio</string>
     <string name="save_as_ringtone">Save as Ringtone</string>
     <string name="preview_selection">Preview selection</string>
-    <string name="start">Start</string>
-    <string name="end">End</string>
     <string name="no_songs_found">No tracks found</string>
     <string name="empty_playlist_hint">This playlist is empty. Add some tracks to get started.</string>
     <string name="add_tracks">Add Tracks</string>
     <string name="refresh">Refresh</string>
     <string name="rescan_library">Rescan Library</string>
-    <string name="fade_in_3s">Fade-in (3s)</string>
-    <string name="fade_out_3s">Fade-out (3s)</string>
-    <string name="widget_standard_name">Myusiq (Premium)</string>
     <string name="widget_standard_description">Glass-style player with music controls</string>
-    <string name="widget_solid_name">Myusiq (Solid)</string>
     <string name="widget_solid_description">Material You styled player with music controls</string>
     <string name="selected">Selected</string>
 
@@ -92,17 +68,10 @@
     <string name="welcome_to_myusiq">Welcome to Myusiq</string>
     <string name="get_started">Get Started</string>
     <string name="setup_desc">Complete these quick steps to get started.</string>
-    <string name="grant_media_access">1. Grant Media Access</string>
-    <string name="media_access_desc">Required to discover and read local soundtracks on this device.</string>
     <string name="all_permissions_desc">Grant access to media files, playback notifications, audio visualizer, and Bluetooth devices so Myusiq can function fully.</string>
     <string name="grant_access">Grant Access</string>
-    <string name="select_music_folder">Select Music Folder (Optional)</string>
     <string name="folder_selection_optional_desc">Myusiq automatically scans all music on your device by default. Select specific subfolders below only if you wish to restrict scanning.</string>
-    <string name="android_11_folder_notice">On Android 11+, select a custom subfolder (e.g. Music/Playlist). Google restricts selecting top-level root folders.</string>
-    <string name="no_directory_selected">No restricted folders selected (scanning all device music)</string>
     <string name="choose_directory">Choose Subfolder</string>
-    <string name="personalize_experience">3. Personalize Experience</string>
-    <string name="choose_theme_desc">Choose your preferred theme to match your style.</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
     <string name="system_default">System</string>
@@ -138,7 +107,6 @@
     <string name="favorite_toggle">Favorite track toggle</string>
     <string name="go_to_top">Go to Top</string>
     <string name="exit_confirm_message">Press back again to exit</string>
-    <string name="repair_status_format">Repairing %1$d of %2$d: %3$s</string>
     <string name="drag_handle">Drag Handle</string>
     <string name="lyrics_offset_minus">Decrease lyrics offset</string>
     <string name="lyrics_offset_plus">Increase lyrics offset</string>
@@ -151,8 +119,6 @@
     <string name="favorite">Favorite</string>
 
     <!-- Settings Sections -->
-    <string name="look_and_feel">Look &amp; Feel</string>
-    <string name="playback_and_audio">Playback &amp; Audio</string>
     <string name="library_and_storage">Library &amp; Storage</string>
     <string name="backup_and_maintenance">Backup &amp; Maintenance</string>
 
@@ -174,7 +140,6 @@
     <string name="audio_equalizer">Audio Equalizer</string>
     <string name="eq_desc">Configure frequency bands and profiles</string>
     <string name="environmental_reverb">Environmental Reverb</string>
-    <string name="reverb_desc">Simulation of physical acoustic spaces</string>
     <string name="reverb_none">None</string>
     <string name="reverb_room">Room</string>
     <string name="reverb_hall">Hall</string>
@@ -201,8 +166,6 @@
     <string name="batch_edit_album_hint">Album</string>
     <string name="batch_edit_genre_hint">Genre</string>
     <string name="batch_edit_desc">Empty fields will keep existing metadata.</string>
-    <string name="edit_lyrics_hint">Raw LRC or Plain Text Lyrics</string>
-    <string name="edit_lyrics_tip">Tip: You can paste synced LRC lyrics with timestamps [mm:ss.xx] or just plain text lines.</string>
     <string name="track_info_title">Track Information</string>
     <string name="edit_tags">Edit Tags</string>
     <string name="edit_tags_note">Note: Changes will be saved directly to the file.</string>
@@ -224,14 +187,11 @@
     <string name="track_details">Track Details</string>
     <string name="settings_category_icon">Settings Category Icon</string>
     <!-- Toasts & Feedback -->
-    <string name="error_playing_file_not_found">Error playing track: File not found</string>
     <string name="track_details_updated">Track details updated!</string>
     <string name="update_pending_scan">Update pending system scan&#8230;</string>
     <string name="ringtone_set">Ringtone set: %s</string>
     <string name="error_setting_ringtone">Error setting ringtone</string>
-    <string name="applying_changes">Applying changes&#8230;</string>
     <string name="lyrics_applied">Lyrics applied!</string>
-    <string name="lyrics_saved">Lyrics saved!</string>
     <string name="no_matches_found_lyrics">No matches found.</string>
     <string name="add_lyrics_prompt_title">Add Lyrics?</string>
     <string name="add_lyrics">Add Lyrics</string>
@@ -244,11 +204,6 @@
     <string name="restore_successful">Restore successful! Restart app to apply.</string>
     <string name="restore_failed">Restore failed</string>
     <string name="playback_history_cleared">Playback history cleared</string>
-    <string name="storage_access_required">Storage access is required to view your tracks.</string>
-    <string name="playing_folder">Playing folder contents</string>
-    <string name="no_valid_tracks_in_folder">No valid audio tracks found in this directory</string>
-    <string name="added_to_playlist">Added to %s</string>
-    <string name="removed_from_playlist">Removed from playlist</string>
     <string name="clear_history_title">Clear History?</string>
     <string name="clear_history_message">This will reset all play counts and your listening history. This cannot be undone.</string>
     <string name="clear">Clear</string>
@@ -260,11 +215,7 @@
     <string name="search_online">Search Online</string>
     <string name="close">Close</string>
     <string name="permission_verified">Permission Verified</string>
-    <string name="no_directories_selected">No directories selected</string>
-    <string name="change_directory">Change Directory</string>
     <string name="authorize_permissions_toast">Please authorize media permissions first.</string>
-    <string name="select_directory_toast">Please select a directory to scan.</string>
-    <string name="failed_to_persist_access">Failed to persist directory access. Please choose another folder.</string>
     <string name="export_m3u">Export M3U</string>
     <string name="import_m3u">Import M3U file</string>
     <string name="m3u_exported">Playlist exported</string>
@@ -314,7 +265,6 @@
     <string name="library_janitor">Library Janitor</string>
     <string name="library_janitor_desc">Clean up duplicates and missing art</string>
     <string name="stop_playback_desc">Stop playback&#8230;</string>
-    <string name="minutes_format_timer">%1$d Min</string>
     <string name="after_this_track">After this track</string>
     <string name="turn_off_timer">Turn off timer</string>
     <string name="min_15">15 Min</string>
@@ -348,18 +298,11 @@
     <string name="duplicate_tracks">Duplicate Tracks</string>
     <string name="scanning_duplicates">Scanning for duplicates&#8230;</string>
     <string name="clean_up_duplicates">Clean Up Duplicates</string>
-    <string name="missing_artwork">Missing Artwork</string>
-    <string name="checking_artwork">Checking artwork status&#8230;</string>
-    <string name="auto_fix_missing_art">Auto-Fix Missing Art</string>
-    <string name="missing_messy_tags">Missing or Messy Tags</string>
-    <string name="checking_tag_health">Checking tag health&#8230;</string>
-    <string name="identify_unknown">Identify Unknown Tracks</string>
     <string name="rescan_and_fix_all">Rescan &amp; Fix All Tracks</string>
     <string name="about_myusiq">About Myusiq</string>
     <string name="version_format">Version %s</string>
     <string name="check_for_updates">Check for Updates</string>
     <string name="report_bug">Report a Bug / Issue</string>
-    <string name="report_bug_desc">Open GitHub Issues to report bugs or request features</string>
 
     <!-- Poster Themes -->
     <string name="poster_theme_blur">Ambient Blur</string>
@@ -376,8 +319,6 @@
     <string name="perm_notif_desc">Display player controls and playback status</string>
     <string name="perm_bt_title">Bluetooth Connection</string>
     <string name="perm_bt_desc">Connect to Bluetooth audio devices and headsets</string>
-    <string name="perm_status_granted">Granted</string>
-    <string name="perm_status_pending">Not Granted</string>
 
     <!-- Phase 1: Smart Features & Player Guide -->
     <string name="tap_lyric_to_seek">Tap Lyric Line to Seek</string>
@@ -423,4 +364,6 @@
     <string name="smart_sort_random">Random</string>
     <string name="smart_sort_plays">Most played</string>
     <string name="smart_sort_recent">Recently added</string>
+    <string name="cd_play_pause">Play or pause</string>
+    <string name="widget_album_art">Album art</string>
 </resources>

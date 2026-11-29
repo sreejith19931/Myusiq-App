@@ -1531,6 +1531,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         animationHelper.animateButton(view)
     }
 
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
     private fun setupSeekButtons() {
         var isLongPressing = false
         val seekRunnable = object : Runnable {

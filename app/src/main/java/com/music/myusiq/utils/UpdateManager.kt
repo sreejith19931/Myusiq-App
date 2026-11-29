@@ -257,7 +257,7 @@ object UpdateManager {
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
             val pendingPath = prefs.getString(KEY_PENDING_INSTALL_PATH, null) ?: return
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+            if (!context.packageManager.canRequestPackageInstalls()) {
                 return
             }
 
@@ -365,7 +365,7 @@ object UpdateManager {
                 return
             }
 
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !context.packageManager.canRequestPackageInstalls()) {
+            if (!context.packageManager.canRequestPackageInstalls()) {
                 val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 prefs.edit { putString(KEY_PENDING_INSTALL_PATH, file.absolutePath) }
 
@@ -378,15 +378,11 @@ object UpdateManager {
                 return
             }
 
-            val installUri: Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                FileProvider.getUriForFile(
-                    context,
-                    "${context.packageName}.fileprovider",
-                    file
-                )
-            } else {
-                Uri.fromFile(file)
-            }
+            val installUri: Uri = FileProvider.getUriForFile(
+                context,
+                "${context.packageName}.fileprovider",
+                file
+            )
 
             val installIntent = Intent(Intent.ACTION_VIEW).apply {
                 setDataAndType(installUri, "application/vnd.android.package-archive")

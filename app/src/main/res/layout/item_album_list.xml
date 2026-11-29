@@ -71,6 +71,7 @@
         <ImageView
             android:id="@+id/ivBadgeIcon"
             android:layout_width="14dp"
+            android:importantForAccessibility="no"
             android:layout_height="14dp"
             android:src="@drawable/ic_music_note_2"
             app:tint="?attr/colorPrimary"

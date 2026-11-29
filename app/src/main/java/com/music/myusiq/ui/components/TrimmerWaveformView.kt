@@ -11,6 +11,7 @@ import androidx.core.graphics.ColorUtils
 import com.music.myusiq.utils.ThemeUtils
 import kotlin.math.abs
 
+@android.annotation.SuppressLint("ClickableViewAccessibility")
 class TrimmerWaveformView @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,
@@ -75,6 +76,11 @@ class TrimmerWaveformView @JvmOverloads constructor(
         playbackPositionMs = posMs
         durationMs = totalDuration.coerceAtLeast(1f)
         invalidate()
+    }
+
+    override fun performClick(): Boolean {
+        super.performClick()
+        return true
     }
 
     override fun onTouchEvent(event: MotionEvent): Boolean {

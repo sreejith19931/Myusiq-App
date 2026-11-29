@@ -1,6 +1,7 @@
 package com.music.myusiq.utils
 
 import android.content.Context
+import android.os.Build
 import android.media.MediaCodec
 import android.media.MediaExtractor
 import android.media.MediaFormat
@@ -105,9 +106,20 @@ object WaveformExtractor {
                                 (windowCounts.count { it > 0 }.coerceAtMost(WINDOW_COUNT - 1))
                             }
                             out.position(0)
-                            val isFloatPcm = decoder.outputFormat
-                                ?.getInteger(MediaFormat.KEY_PCM_ENCODING, android.media.AudioFormat.ENCODING_PCM_16BIT) ==
-                                android.media.AudioFormat.ENCODING_PCM_FLOAT
+                            // MediaFormat.getInteger(key, default) needs API 29; on 26-28
+                            // fall back to the single-arg form wrapped for a missing key.
+                            val isFloatPcm = if (Build.VERSION.SDK_INT >= 29) {
+                                decoder.outputFormat
+                                    ?.getInteger(MediaFormat.KEY_PCM_ENCODING, android.media.AudioFormat.ENCODING_PCM_16BIT) ==
+                                    android.media.AudioFormat.ENCODING_PCM_FLOAT
+                            } else {
+                                try {
+                                    decoder.outputFormat
+                                        ?.getInteger(MediaFormat.KEY_PCM_ENCODING) == android.media.AudioFormat.ENCODING_PCM_FLOAT
+                                } catch (_: Exception) {
+                                    false
+                                }
+                            }
                             var sumSq = 0.0
                             var count = 0
                             if (isFloatPcm) {

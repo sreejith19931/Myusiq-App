@@ -24,7 +24,8 @@
         android:layout_height="wrap_content"
         android:layout_weight="1"
         android:orientation="vertical"
-        android:paddingEnd="8dp">
+        android:paddingEnd="8dp"
+        android:paddingStart="8dp">
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/tvCustomFolderName"

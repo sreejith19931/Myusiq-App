@@ -69,7 +69,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 app:layout_columnWeight="1"
-                app:hubIcon="@android:drawable/ic_menu_recent_history"
+                app:hubIcon="@drawable/ic_history"
                 app:hubTitle="Backup &amp; Maintenance"
                 app:hubSubtitle="Data Export, Restore, Reset"
                 app:hubIconTint="?attr/colorError" />

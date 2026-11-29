@@ -50,6 +50,7 @@ class GestureHelper(
         }
     }
 
+    @android.annotation.SuppressLint("ClickableViewAccessibility")
     fun setupLyricsRecyclerView(rv: RecyclerView) {
         rv.setOnTouchListener { _, event ->
             gestureDetector.onTouchEvent(event)

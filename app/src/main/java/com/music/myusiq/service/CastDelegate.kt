@@ -3,6 +3,7 @@ package com.music.myusiq.service
 import android.content.Context
 import android.util.Log
 import androidx.media3.cast.CastPlayer
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.common.Player
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.cast.framework.CastState
@@ -19,6 +20,7 @@ import kotlinx.coroutines.withContext
  * session's backing player. The service only checks [isCasting] before
  * touching the session's local engine and calls [setup] once during onCreate.
  */
+@UnstableApi
 class CastDelegate(
     private val context: Context,
     private val scope: CoroutineScope,

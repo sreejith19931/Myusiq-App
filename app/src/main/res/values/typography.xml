@@ -128,14 +128,4 @@
         <item name="fontFamily">@font/space_grotesk</item>
     </style>
 
-    <style name="Widget.Myusiq.TextView.Title" parent="android:Widget.TextView">
-        <item name="android:fontFamily">@font/syne</item>
-        <item name="fontFamily">@font/syne</item>
-        <item name="android:textStyle">bold</item>
-    </style>
-
-    <style name="Widget.Myusiq.TextView.Artist" parent="android:Widget.TextView">
-        <item name="android:fontFamily">@font/space_grotesk</item>
-        <item name="fontFamily">@font/space_grotesk</item>
-    </style>
 </resources>
