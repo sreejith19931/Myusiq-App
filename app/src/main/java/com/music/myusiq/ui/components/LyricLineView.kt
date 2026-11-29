@@ -11,12 +11,20 @@ import com.music.myusiq.utils.applyBlurEffect
  * Karaoke-style lyric line: the active color sweeps through the text in
  * reading order as the line plays.
  *
- * The old implementation stretched a single horizontal LinearGradient across
- * the whole view, which broke on wrapped lines: every visual line of a
- * multiline lyric lit up its start/end in the same X pass (the sweep
- * "passed through multiple lines together", and the last line's end lit
- * before the first line's end). The sweep is now applied per visual line via
- * the text Layout: line 1 fills first, then line 2, and so on.
+ * Two platform constraints shape the implementation:
+ *
+ * 1. The sweep must be applied per visual line via the text Layout (the old
+ *    single LinearGradient stretched across the whole view lit every line of
+ *    a wrapped lyric in the same X pass).
+ * 2. The revealed pass must be drawn through TextView's own draw path
+ *    (super.onDraw), NOT through StaticLayout.draw(canvas): on current
+ *    Android hardware rendering, a manual StaticLayout.draw() inside onDraw
+ *    records glyph draws that never composite (verified on device - canvas
+ *    rects inside the same clip rendered, the layout's glyphs did not),
+ *    which left the sweep invisible whenever the glow (focus blur) was off:
+ *    the overlay painted the same gray as the base pass looked, so nothing
+ *    ever appeared to move. super.onDraw honors the live text color, so the
+ *    per-line clip + active color combination renders reliably.
  */
 class LyricLineView @JvmOverloads constructor(
     context: Context, attrs: AttributeSet? = null, defStyleAttr: Int = 0,
@@ -107,9 +115,21 @@ class LyricLineView @JvmOverloads constructor(
                     val i = revealedFloat.toInt()
                     val x0 = layout.getPrimaryHorizontal(lineStart + i)
                     val nextIdx = lineStart + i + 1
-                    val x1 = if (nextIdx > lineEnd) layout.getLineRight(line)
+                    // For the LAST character of a wrapped line, the next
+                    // character lives on the following visual line: its
+                    // primary horizontal is that line's LEFT edge, so
+                    // interpolating toward it would glide the boundary
+                    // backwards across the whole line for one character's
+                    // duration (a visible flash-back right before the next
+                    // line starts). The line's right edge is the correct
+                    // sweep end for its final character.
+                    val x1 = if (nextIdx >= lineEnd) layout.getLineRight(line)
                              else layout.getPrimaryHorizontal(nextIdx)
-                    x0 + (x1 - x0) * (revealedFloat - i)
+                    // Belt-and-suspenders for complex-script clusters where
+                    // successive code points can resolve to non-monotonic x
+                    // positions: the boundary within a visual line must never
+                    // move backwards.
+                    (x0 + (x1 - x0) * (revealedFloat - i)).coerceAtLeast(x0)
                 }
             }
 
@@ -124,7 +144,9 @@ class LyricLineView @JvmOverloads constructor(
                 xEnd.coerceAtLeast(0f),
                 layout.getLineBottom(line).toFloat()
             )
-            layout.draw(canvas)
+            // Draw through TextView's own path (see class doc): StaticLayout
+            // hand-drawn here would not composite its glyphs on hardware.
+            super.onDraw(canvas)
             canvas.restore()
         }
     }
