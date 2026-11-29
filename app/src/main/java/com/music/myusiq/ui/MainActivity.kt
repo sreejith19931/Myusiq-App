@@ -47,8 +47,6 @@ import androidx.fragment.app.Fragment
 import androidx.fragment.app.FragmentManager
 import com.music.myusiq.domain.models.Song
 import com.music.myusiq.domain.models.TopTrack
-import com.music.myusiq.utils.UpdateCheckResult
-import com.music.myusiq.utils.UpdateManager
 import com.music.myusiq.data.dao.SongHistoryDao
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -255,14 +253,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
         accelerometer = sensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
         
-        lifecycleScope.launch {
-            delay(2.seconds)
-            val result = UpdateManager.checkForUpdates(this@MainActivity, force = false)
-            if (result is UpdateCheckResult.Success && result.updateInfo.hasUpdate) {
-                UpdateManager.showUpdateDialog(this@MainActivity, result.updateInfo)
-            }
-        }
-
         onBackPressedDispatcher.addCallback(this, backPressedCallback)
 
         ChangelogManager.checkAndShowChangelog(this)
@@ -760,7 +750,6 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     override fun onResume() {
         super.onResume()
         accelerometer?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
-        UpdateManager.checkPendingInstall(this)
     }
 
     override fun onPause() {

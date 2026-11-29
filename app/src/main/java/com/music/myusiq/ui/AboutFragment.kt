@@ -11,8 +11,6 @@ import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
 import com.music.myusiq.R
-import com.music.myusiq.utils.UpdateCheckResult
-import com.music.myusiq.utils.UpdateManager
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -57,28 +55,6 @@ class AboutFragment : Fragment(R.layout.fragment_about) {
             
         } catch (e: Exception) {
             Log.e("AboutFragment", "Error getting package info", e)
-        }
-
-        view.findViewById<View>(R.id.btnCheckUpdate)?.setOnClickListener {
-            lifecycleScope.launch {
-                Toast.makeText(requireContext(), "Checking for updates...", Toast.LENGTH_SHORT).show()
-                when (val result = UpdateManager.checkForUpdates(requireContext(), force = true)) {
-                    is UpdateCheckResult.Success -> {
-                        val updateInfo = result.updateInfo
-                        if (updateInfo.hasUpdate) {
-                            UpdateManager.showUpdateDialog(requireActivity(), updateInfo)
-                        } else {
-                            Toast.makeText(requireContext(), "You are on the latest version (${updateInfo.currentVersion})!", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                    is UpdateCheckResult.Error -> {
-                        Toast.makeText(requireContext(), result.message, Toast.LENGTH_LONG).show()
-                    }
-                    is UpdateCheckResult.Skipped -> {
-                        // Not skipped when force = true
-                    }
-                }
-            }
         }
 
         view.findViewById<View>(R.id.btnReportBug)?.setOnClickListener {

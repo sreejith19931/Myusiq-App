@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Myusiq → Google Play Roadmap</title>
+<style>
+  html, body { margin:0; padding:0; background:transparent; }
+  body { font-family:var(--font-sans), sans-serif; color:var(--foreground); }
+  .wrap { width:100%; box-sizing:border-box; padding:4px 0 8px; }
+  h1 { font-size:17px; margin:6px 8px 2px; }
+  .sub { font-size:12px; color:var(--muted-foreground); margin:0 8px 14px; }
+  .phase { display:flex; gap:10px; margin:0 8px 6px; }
+  .num { flex:0 0 34px; display:flex; align-items:center; justify-content:center;
+         height:34px; border-radius:var(--radius); background:var(--accent); color:var(--accent-foreground);
+         font-weight:700; font-size:14px; }
+  .num.gate { background:var(--chart-4, #c0392b); color:#fff; }
+  .card { flex:1; border:1px solid var(--border); border-radius:var(--radius);
+          background:var(--card); padding:10px 12px; }
+  .card h2 { font-size:13.5px; margin:0 0 2px; display:flex; justify-content:space-between; gap:8px;}
+  .dur { font-size:11px; font-weight:600; color:var(--muted-foreground); white-space:nowrap; }
+  .card p { font-size:12px; margin:3px 0 0; line-height:1.5; color:var(--foreground); }
+  .card .risk { margin-top:5px; font-size:11.5px; color:var(--warning-foreground, #b45309);
+                background:var(--warning-surface, rgba(255,180,60,.12)); border-radius:6px; padding:4px 8px; display:inline-block; }
+  .total { margin:10px 8px 0; font-size:12px; color:var(--muted-foreground);
+           border-top:1px dashed var(--border); padding-top:8px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Myusiq → Google Play: submission → closed testing → production</h1>
+  <p class="sub">Grounded in the app's current state: target SDK 37 ✓, release signing already configured ✓, Wear module present, sideload updater present ✗</p>
+
+  <div class="phase">
+    <div class="num">0</div>
+    <div class="card">
+      <h2>Play-readiness audit <span class="dur">~2 working days</span></h2>
+      <p>Permissions &amp; policy pass: <b>remove REQUEST_INSTALL_PACKAGES</b> (UpdateManager self-update — disallowed pattern on Play; switch to Play In-App Updates or ship without), verify 64-bit ABIs, R8/minify on, backup rules, audit every network endpoint for the Data Safety form (lyrics fetching, update check).</p>
+      <div class="risk">Biggest policy risk: in-app APK self-installer must go before anything else.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="num">1</div>
+    <div class="card">
+      <h2>Release engineering <span class="dur">~1 day</span></h2>
+      <p>Bump to 1.8.0 / 10800, <code>./gradlew bundleRelease</code> → signed AAB, enroll <b>Play App Signing</b> (Play-managed key, keep upload key + keystore backup), fix anything the pre-launch report flags.</p>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="num">2</div>
+    <div class="card">
+      <h2>Play Console account + app shell <span class="dur">~1 day (+identity review)</span></h2>
+      <p>$25 registration, identity verification, 2FA, developer profile. Create the app entry: name, default language, free, category Music &amp; Audio.</p>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="num">3</div>
+    <div class="card">
+      <h2>Store listing assets <span class="dur">~2 days</span></h2>
+      <p>512×512 icon, 1024×500 feature graphic, ≥4 (ideally 8) phone screenshots + Wear screenshots, 30-char title, 80-char short description, full description, contact email, <b>hosted privacy policy URL</b> (GitHub Pages).</p>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="num">4</div>
+    <div class="card">
+      <h2>App content declarations <span class="dur">~1 day</span></h2>
+      <p>Data Safety form (must match the Phase-0 network audit), IARC content rating questionnaire, ads declaration, target audience 13+, foreground-service media-playback declaration, RECORD_AUDIO justification (mic-driven lyrics visualizer).</p>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="num">5</div>
+    <div class="card">
+      <h2>Internal testing track <span class="dur">~1 day</span></h2>
+      <p>Upload the AAB to internal testing, verify install via opt-in link on your devices, confirm release-build behavior (lyrics sweep on hardware rendering, media session, Wear pairing).</p>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="num gate">6</div>
+    <div class="card">
+      <h2>Closed testing — the mandatory gate <span class="dur">14 continuous days minimum</span></h2>
+      <p>New personal accounts must run a closed test with <b>≥12 testers opted in continuously for 14 days</b>, then apply for production access (design/testing questionnaire, review can take days). Recruit 12–16 testers now — this clock cannot be compressed.</p>
+      <div class="risk">Long pole of the whole roadmap — start recruiting testers during Phases 0–3.</div>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="num">7</div>
+    <div class="card">
+      <h2>Production release <span class="dur">~1 week buffer</span></h2>
+      <p>After production access is granted: production release with <b>staged rollout 10% → 50% → 100%</b>, watch Play Vitals (crashes/ANRs) and review replies at each step.</p>
+    </div>
+  </div>
+
+  <div class="phase">
+    <div class="num">8</div>
+    <div class="card">
+      <h2>Post-launch ops <span class="dur">ongoing</span></h2>
+      <p>Crash/ANR thresholds, update cadence via 1.8.x, keep target-SDK clock (next: API 36 floor from Aug 31, 2026 — already ahead at 37).</p>
+    </div>
+  </div>
+
+  <p class="total">Realistic end-to-end: <b>~4–5 weeks</b>, of which 14 days are the fixed closed-testing clock. Engineering work is Phases 0–1; everything else is Console work and calendar time.</p>
+</div>
+</body>
+</html>

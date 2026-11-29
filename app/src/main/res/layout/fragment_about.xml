@@ -111,15 +111,6 @@
                 </com.google.android.material.card.MaterialCardView>
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/btnCheckUpdate"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="24dp"
-                    android:text="@string/check_for_updates"
-                    app:cornerRadius="16dp"
-                    style="@style/Widget.Material3.Button.TonalButton" />
-
-                <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnReportBug"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
