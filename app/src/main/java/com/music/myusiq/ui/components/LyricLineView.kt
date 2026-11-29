@@ -42,16 +42,13 @@ class LyricLineView @JvmOverloads constructor(
             animate().scaleX(targetScale).scaleY(targetScale).setDuration(220).start()
         }
 
-        if (useFocusBlur) {
-            if (isActive) {
-                setShadowLayer(16f, 0f, 0f, activeColor)
-                this.applyBlurEffect(0f)
-            } else {
-                setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
-                this.applyBlurEffect(6f)
-            }
+        // The glow shadow itself is applied per draw pass in onDraw() so it
+        // follows the revealed sweep instead of pre-lighting unrevealed text.
+        // Inactive-line blur was reduced from 6f to 4f: at 6f the lines read
+        // as mush and the sweep boundary disappears.
+        if (useFocusBlur && !isActive) {
+            this.applyBlurEffect(4f)
         } else {
-            setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
             this.applyBlurEffect(0f)
         }
     }
@@ -61,36 +58,53 @@ class LyricLineView @JvmOverloads constructor(
         val textLength = text?.length ?: 0
 
         if (progress <= 0f || layout == null || textLength == 0) {
-            paint.shader = null
+            setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
             setTextColor(inactiveColor)
             super.onDraw(canvas)
             return
         }
 
-        // Base pass: the whole line in the inactive color.
-        paint.shader = null
+        // Base pass: whole line inactive, no glow - previously the 16px shadow
+        // was a paint property that also pre-lit unrevealed characters, which
+        // made the sweep boundary invisible.
+        setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
         setTextColor(inactiveColor)
         super.onDraw(canvas)
 
-        // Karaoke reveal: map progress to a character index and walk the
-        // wrapped visual lines in reading order, clipping each line to the
-        // revealed x-extent and redrawing it in the active color.
-        val revealed = (progress * textLength).toInt().coerceIn(0, textLength)
-        if (revealed <= 0) return
+        // Karaoke reveal: progress maps to a *fractional* character position so
+        // the boundary glides continuously instead of popping whole characters.
+        val revealFraction = (progress * textLength).coerceIn(0f, textLength.toFloat())
+        if (revealFraction <= 0f) return
 
+        // The glow follows the sweep: only the overlay (revealed) passes carry
+        // the shadow layer. Clip is expanded by the glow radius so the glow can
+        // bleed past the boundary instead of being chopped off.
+        val glowPx = 10f
+        setShadowLayer(glowPx, 0f, 0f, activeColor)
         setTextColor(activeColor)
+
         for (line in 0 until layout.lineCount) {
             val lineStart = layout.getLineStart(line)
             val lineEnd = layout.getLineEnd(line)
-            if (lineStart >= revealed) break
+            val revealedFloat = revealFraction - lineStart
+            if (revealedFloat <= 0f) break
 
-            val revealedInLine = (revealed - lineStart).coerceAtMost(lineEnd - lineStart)
-            val xEnd = if (revealedInLine >= lineEnd - lineStart) {
-                layout.getLineRight(line)
-            } else {
-                layout.getPrimaryHorizontal(lineStart + revealedInLine)
+            val xEnd: Float = when {
+                revealedFloat >= (lineEnd - lineStart) -> layout.getLineRight(line)
+                else -> {
+                    val i = revealedFloat.toInt()
+                    val x0 = layout.getPrimaryHorizontal(lineStart + i)
+                    val nextIdx = lineStart + i + 1
+                    val x1 = if (nextIdx > lineEnd) layout.getLineRight(line)
+                             else layout.getPrimaryHorizontal(nextIdx)
+                    x0 + (x1 - x0) * (revealedFloat - i)
+                }
             }
 
+            // Clip exactly at xEnd: expanding it by the glow radius would also
+            // draw the next unrevealed characters in the active color (the clip
+            // is the only mask), so the glow is simply cut at the boundary -
+            // imperceptible at 10px against the inactive text behind it.
             canvas.save()
             canvas.clipRect(
                 0f,

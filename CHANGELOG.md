@@ -139,6 +139,9 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
+- Lyrics: the karaoke sweep boundary now glides continuously between characters instead of popping whole words, and the glow follows the revealed sweep instead of pre-lighting the rest of the line; inactive-line blur softened (6f -> 4f) and glow radius reduced (16px -> 10px) so the sweep is crisp
+
+
 - Lyrics: the karaoke sweep on wrapped (multi-line) lyric lines no longer lights every visual line together; the highlight now walks the text in reading order - line 1 fills first, then line 2
 
 
