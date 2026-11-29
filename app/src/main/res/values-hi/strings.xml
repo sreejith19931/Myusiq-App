@@ -66,4 +66,6 @@
     <string name="smart_sort_random">रैंडम</string>
     <string name="smart_sort_plays">सबसे ज्यादा चलाए</string>
     <string name="smart_sort_recent">हाल में जोड़े</string>
+    <string name="cd_show_lyrics">बोल दिखाएँ</string>
+    <string name="cd_show_album_art">एल्बम आर्ट दिखाएँ</string>
 </resources>

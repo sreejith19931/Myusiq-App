@@ -366,4 +366,6 @@
     <string name="smart_sort_recent">Recently added</string>
     <string name="cd_play_pause">Play or pause</string>
     <string name="widget_album_art">Album art</string>
+    <string name="cd_show_lyrics">Show lyrics</string>
+    <string name="cd_show_album_art">Show album art</string>
 </resources>

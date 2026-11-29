@@ -66,4 +66,6 @@
     <string name="smart_sort_random">ക്രമരഹിതം</string>
     <string name="smart_sort_plays">ഏറ്റവും കൂടുതൽ പ്ലേ ചെയ്തവ</string>
     <string name="smart_sort_recent">അടുത്ത് ചേർത്തവ</string>
+    <string name="cd_show_lyrics">വരികൾ കാണിക്കുക</string>
+    <string name="cd_show_album_art">ആൽബം ആർട്ട് കാണിക്കുക</string>
 </resources>

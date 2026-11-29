@@ -73,7 +73,8 @@
             android:scaleType="centerCrop"
             android:src="@drawable/ic_music_note_2"
             android:transitionName="album_art_transition"
-            app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.None" />
+            android:importantForAccessibility="no"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.Myusiq.PlayerCard" />
 
         <FrameLayout
             android:id="@+id/layoutLyricsBack"
@@ -83,10 +84,15 @@
             android:background="@drawable/bg_lyrics_card"
             android:elevation="1dp"
             android:padding="16dp">
+            <!-- Symmetric vertical padding lets the active line center vertically
+                 without the first/last lines being clipped (matches portrait). -->
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/rvLyrics"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent" />
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingTop="60dp"
+                android:paddingBottom="60dp" />
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/tvMinimalistLyric"
                 android:layout_width="match_parent"

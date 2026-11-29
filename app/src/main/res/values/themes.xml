@@ -410,4 +410,10 @@
         <item name="android:editTextColor">@color/palette_on_surface_dark_violet</item>
         <item name="android:textColorAlertDialogListItem">@color/palette_on_surface_dark_violet</item>
     </style>
+
+<!-- Player flip card: album art front matches the lyrics card back (18dp) -->
+<style name="ShapeAppearance.Myusiq.PlayerCard" parent="">
+    <item name="cornerFamily">rounded</item>
+    <item name="cornerSize">18dp</item>
+</style>
 </resources>

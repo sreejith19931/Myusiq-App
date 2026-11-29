@@ -200,6 +200,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
     private var currentLyrics: List<LyricLine> = emptyList()
     private var activeLyricIndex: Int = -1
     private var isAutoScrolling = true
+    private var isUserScrollParked = false
     private var lyricOffsetMs: Long = 0L
 
     data class LyricLine(
@@ -429,6 +430,17 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         
         gestureHelper.setupAlbumArt(ivFullAlbumArt)
         gestureHelper.setupLyricsBack(layoutLyricsBack)
+
+        // TalkBack: the flip was tap-only and both faces were silent (the art is
+        // even marked notImportantForAccessibility). Give the flip card a labeled
+        // click action whose label reflects the current face.
+        layoutCardContainer.let { container ->
+            androidx.core.view.ViewCompat.replaceAccessibilityAction(
+                container,
+                androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                container.context.getString(R.string.cd_show_lyrics)
+            ) { _, _ -> flipCard(); true }
+        }
         gestureHelper.setupLyricsRecyclerView(rvLyrics)
 
         view?.findViewById<View>(R.id.btnPlayerHelp)?.setOnClickListener {
@@ -525,8 +537,28 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
 
         rvLyrics.addOnScrollListener(object : RecyclerView.OnScrollListener() {
             override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
-                if (newState == RecyclerView.SCROLL_STATE_DRAGGING) {
-                    isAutoScrolling = false
+                when (newState) {
+                    RecyclerView.SCROLL_STATE_DRAGGING -> {
+                        // User takes over: park auto-scroll until they scroll
+                        // back near the active line (previously every lyric
+                        // change yanked the view back immediately).
+                        isAutoScrolling = false
+                        isUserScrollParked = true
+                    }
+                    RecyclerView.SCROLL_STATE_IDLE -> {
+                        if (isUserScrollParked && activeLyricIndex != -1 && rvLyrics.height > 0) {
+                            val lm = rvLyrics.layoutManager as? LinearLayoutManager
+                            val active = lm?.findViewByPosition(activeLyricIndex)
+                            if (active != null) {
+                                val itemCenter = (active.top + active.bottom) / 2
+                                val rvCenter = rvLyrics.height / 2
+                                if (Math.abs(itemCenter - rvCenter) < rvLyrics.height * 0.25f) {
+                                    isAutoScrolling = true
+                                    isUserScrollParked = false
+                                }
+                            }
+                        }
+                    }
                 }
             }
         })
@@ -1072,7 +1104,21 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         animationHelper.flipCard(
             isLyricsShowing = isLyricsShowing,
             updateLyricsVisibility = { updateLyricsVisibility(it) },
-            onFlipEnd = { isLyricsShowing = it }
+            onFlipEnd = { showing ->
+                isLyricsShowing = showing
+                // Keep the accessibility click label in sync with the face and
+                // announce the change for TalkBack users.
+                if (!isAdded) return@flipCard
+                val label = requireContext().getString(
+                    if (showing) R.string.cd_show_album_art else R.string.cd_show_lyrics
+                )
+                androidx.core.view.ViewCompat.replaceAccessibilityAction(
+                    layoutCardContainer,
+                    androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat.ACTION_CLICK,
+                    label
+                ) { _, _ -> flipCard(); true }
+                layoutCardContainer.announceForAccessibility(label)
+            }
         )
     }
 
@@ -1333,6 +1379,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         currentLyrics = sorted
         activeLyricIndex = -1
         isAutoScrolling = true
+        isUserScrollParked = false
         btnLyricsPoster.isEnabled = sorted.isNotEmpty()
         btnLyricsPoster.alpha = if (sorted.isNotEmpty()) 1.0f else 0.38f
         lyricsAdapter.notifyDataSetChanged()
@@ -1369,8 +1416,11 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
             val oldIndex = activeLyricIndex
             activeLyricIndex = newIndex
             
-            // Always ensure auto-scrolling when the line actually changes
-            isAutoScrolling = true
+            // Resume following the active line on change, unless the user has
+            // parked the scroll to read another part of the lyrics
+            if (!isUserScrollParked) {
+                isAutoScrolling = true
+            }
             
             if (newIndex != -1) {
                 // Update UI for the active line

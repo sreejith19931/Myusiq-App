@@ -138,6 +138,10 @@ All notable changes to this project will be documented in this file.
 ## [1.1.1] - 2026-10-10
 
 ### Fixed
+
+- Player flip: taps during the flip animation are ignored instead of restarting it; collapsing the player mid-flip can no longer leave the card stuck on the lyrics face
+- Lyrics: scrolling away from the active line now parks auto-scroll until you scroll back near the active line, instead of snapping back on every line change
+
 - **In-App Update Checker Fixes**: Fixed issue where "Check for Updates" reported "Unable to check. Check internet connection" by adding Proguard/R8 `@Keep` rules for Gson models.
 - **Specific Error Feedback**: Enhanced update check status reporting to distinguish network disconnections from GitHub API rate limits (HTTP 403/429), HTTP 404, or parse errors.
 - **Multi-Repository Fallback & Asset Filtering**: Added fallback endpoint support and improved APK asset matching to reliably download phone installer binaries.

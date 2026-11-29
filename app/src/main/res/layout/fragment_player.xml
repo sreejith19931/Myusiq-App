@@ -116,7 +116,7 @@
             android:src="@drawable/ic_music_note_2"
             android:transitionName="album_art_transition"
             android:importantForAccessibility="no"
-            app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.None" />
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.Myusiq.PlayerCard" />
 
         <FrameLayout
             android:id="@+id/layoutLyricsBack"

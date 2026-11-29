@@ -66,4 +66,6 @@
     <string name="smart_sort_random">சமச்சீர் சீரற்று</string>
     <string name="smart_sort_plays">அதிகம் இயக்கப்பட்டவை</string>
     <string name="smart_sort_recent">சமீபத்தில் சேர்க்கப்பட்டவை</string>
+    <string name="cd_show_lyrics">பாடல் வரிகளைக் காட்டு</string>
+    <string name="cd_show_album_art">ஆல்பம் ஓவியத்தைக் காட்டு</string>
 </resources>
