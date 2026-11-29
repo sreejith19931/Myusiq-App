@@ -340,6 +340,13 @@ class AnimationHelper(
         ObjectAnimator.ofFloat(layoutCardContainer, "rotationY", start, end).apply {
             duration = 400
             addUpdateListener { anim ->
+                // Subtle depth: dip the card to 92% around 90 degrees so the
+                // flip reads as a real object instead of a flat spin.
+                val f = anim.animatedFraction
+                val depth = 1f - 0.08f * (1f - Math.abs(f - 0.5f) * 2f)
+                layoutCardContainer.scaleX = depth
+                layoutCardContainer.scaleY = depth
+
                 if (anim.animatedFraction >= 0.5f && !visibilityToggled) {
                     visibilityToggled = true
                     if (targetIsLyricsShowing) {
@@ -363,6 +370,8 @@ class AnimationHelper(
                     if (!targetIsLyricsShowing) {
                         layoutCardContainer.rotationY = 0f
                     }
+                    layoutCardContainer.scaleX = 1f
+                    layoutCardContainer.scaleY = 1f
                     onFlipEnd(targetIsLyricsShowing)
                 }
             })
@@ -378,6 +387,8 @@ class AnimationHelper(
         flipAnimator?.cancel()
         flipAnimator = null
         layoutCardContainer.rotationY = 0f
+        layoutCardContainer.scaleX = 1f
+        layoutCardContainer.scaleY = 1f
         layoutLyricsBack.rotationY = 180f
         ivFullAlbumArt.visibility = View.VISIBLE
         layoutLyricsBack.visibility = View.GONE

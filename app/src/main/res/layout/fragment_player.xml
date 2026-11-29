@@ -243,7 +243,7 @@
                     app:iconGravity="textStart"
                     android:gravity="center"
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
-                    android:tooltipText="Original / Transliterated" />
+                    android:tooltipText="@string/toggle_original_transliterated_lyrics" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/btnLyricsEdit"
@@ -283,7 +283,7 @@
                     app:iconGravity="textStart"
                     android:gravity="center"
                     app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
-                    android:tooltipText="Search Online" />
+                    android:tooltipText="@string/search_online" />
             </LinearLayout>
 
             <!-- Sync Pill (Bottom) -->
@@ -327,7 +327,7 @@
                         app:iconGravity="textStart"
                         android:gravity="center"
                         app:shapeAppearanceOverlay="@style/ShapeAppearance.Material3.Corner.Full"
-                        android:tooltipText="Create Lyrics Poster" />
+                        android:tooltipText="@string/create_lyrics_poster" />
 
                     <View android:layout_width="1dp" android:layout_height="24dp" android:background="#33FFFFFF" android:layout_marginHorizontal="4dp"/>
 
