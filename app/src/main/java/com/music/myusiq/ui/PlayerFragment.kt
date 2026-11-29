@@ -1410,6 +1410,18 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
             newIndex = currentLyrics.indexOfLast { it.timeMs <= adjustedPos }
         }
 
+        // MediaController position jitters a few ms around line boundaries; a
+        // backward dip would flip the index to the previous line for one 32ms
+        // tick, re-rendering the old line with progress 0 - the sweep visibly
+        // flashed back for a moment before advancing. Only roll back on a real
+        // backward move (>= 200ms before the current line's start, i.e. a seek).
+        if (newIndex in 0 until activeLyricIndex) {
+            val activeLineStart = currentLyrics[activeLyricIndex].timeMs
+            if (activeLineStart - adjustedPos < 200L) {
+                newIndex = activeLyricIndex
+            }
+        }
+
         val activeColor = viewModel.currentVibrantColor.value ?: Color.BLUE
 
         if (newIndex != activeLyricIndex) {

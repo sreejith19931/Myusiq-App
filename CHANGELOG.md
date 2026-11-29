@@ -5,6 +5,9 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added & Fixed
+- **Player Flip Polish**: Tapping the artwork to flip to lyrics no longer breaks if you tap during the animation, the flip dips slightly for depth, the album-art face now matches the lyrics card's rounded corners (both orientations), and TalkBack users get a labeled "Show lyrics / Show album art" action with state announcements.
+- **Lyrics Reading Comfort**: Scrolling away from the active line now parks auto-scroll until you scroll back near it (no more yank-back every line change).
+- **Karaoke Sweep Rewritten**: The highlight walks wrapped (multi-line) lyric lines in reading order - line 1 fills first, then line 2 - instead of lighting every visual line together; the boundary glides continuously between characters and the glow follows the sweep instead of pre-lighting the rest of the line. Position jitter at line boundaries no longer flashes the sweep back for a frame, and the glow correctly follows the lyric focus-blur setting again.
 - **Mood Chips Finally Show Their Icons**: The Energize / Relax / Party / Focus / Romance / Drive chips now display icons (bolt, zen flower, party note, focus target, heart, car). A Material 3 quirk (`chipIconVisible=false` in the Suggestion chip style) had silently hidden every icon; each mood also got a semantically matched icon.
 - **Touch Ripples on Playlist Cards**: Playlist cards (list and grid) now show a Material ripple when tapped, matching album cards.
 - **Queue Empty State & Album Art Cleanup**: The empty-queue screen uses the app's own queue icon instead of a system drawable; album grid placeholders drop the system gallery icon for the app album icon; playlist and album artwork are marked decorative for screen readers (the options button announces "More options").
@@ -139,14 +142,6 @@ All notable changes to this project will be documented in this file.
 
 ### Fixed
 
-- Lyrics: the karaoke sweep boundary now glides continuously between characters instead of popping whole words, and the glow follows the revealed sweep instead of pre-lighting the rest of the line; inactive-line blur softened (6f -> 4f) and glow radius reduced (16px -> 10px) so the sweep is crisp
-
-
-- Lyrics: the karaoke sweep on wrapped (multi-line) lyric lines no longer lights every visual line together; the highlight now walks the text in reading order - line 1 fills first, then line 2
-
-
-- Player flip: taps during the flip animation are ignored instead of restarting it; collapsing the player mid-flip can no longer leave the card stuck on the lyrics face
-- Lyrics: scrolling away from the active line now parks auto-scroll until you scroll back near the active line, instead of snapping back on every line change
 
 - **In-App Update Checker Fixes**: Fixed issue where "Check for Updates" reported "Unable to check. Check internet connection" by adding Proguard/R8 `@Keep` rules for Gson models.
 - **Specific Error Feedback**: Enhanced update check status reporting to distinguish network disconnections from GitHub API rate limits (HTTP 403/429), HTTP 404, or parse errors.

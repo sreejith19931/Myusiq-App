@@ -25,9 +25,18 @@ class LyricLineView @JvmOverloads constructor(
     private var progress: Float = 0.0f
     private var activeColor: Int = Color.BLUE
     private var inactiveColor: Int = Color.GRAY
+    private var glowEnabled: Boolean = true
 
     fun setProgress(progress: Float, activeColor: Int, inactiveColor: Int) {
-        val coercedProgress = progress.coerceIn(0.0f, 1.0f)
+        var coercedProgress = progress.coerceIn(0.0f, 1.0f)
+        // Guard against position jitter inside a line: a tiny backward step
+        // (a few ms of MediaController jitter just after a line starts, or
+        // while it is masked by the boundary guard upstream) must not flash
+        // the sweep back. Real backward jumps (seeking) are far larger than
+        // 5% of the line and are still honored.
+        if (coercedProgress < this.progress && (this.progress - coercedProgress) < 0.05f) {
+            coercedProgress = this.progress
+        }
         if ((this.progress == coercedProgress) && (this.activeColor == activeColor) && (this.inactiveColor == inactiveColor)) return
 
         this.progress = coercedProgress
@@ -43,9 +52,9 @@ class LyricLineView @JvmOverloads constructor(
         }
 
         // The glow shadow itself is applied per draw pass in onDraw() so it
-        // follows the revealed sweep instead of pre-lighting unrevealed text.
-        // Inactive-line blur was reduced from 6f to 4f: at 6f the lines read
-        // as mush and the sweep boundary disappears.
+        // follows the revealed sweep instead of pre-lighting unrevealed text,
+        // and only while the focus-blur Look & Feel setting is on.
+        glowEnabled = useFocusBlur
         if (useFocusBlur && !isActive) {
             this.applyBlurEffect(4f)
         } else {
@@ -77,10 +86,13 @@ class LyricLineView @JvmOverloads constructor(
         if (revealFraction <= 0f) return
 
         // The glow follows the sweep: only the overlay (revealed) passes carry
-        // the shadow layer. Clip is expanded by the glow radius so the glow can
-        // bleed past the boundary instead of being chopped off.
+        // the shadow layer, and only when the focus-blur setting is enabled.
         val glowPx = 10f
-        setShadowLayer(glowPx, 0f, 0f, activeColor)
+        if (glowEnabled) {
+            setShadowLayer(glowPx, 0f, 0f, activeColor)
+        } else {
+            setShadowLayer(0f, 0f, 0f, Color.TRANSPARENT)
+        }
         setTextColor(activeColor)
 
         for (line in 0 until layout.lineCount) {
