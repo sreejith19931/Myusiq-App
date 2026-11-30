@@ -453,6 +453,12 @@ class MoodEngine(
      * surface in party moods.
      */
     private fun energyContradictsMood(mood: String, profile: MoodProfile): Boolean {
+        // A manual user override (sources contain USER) outranks the energy
+        // window: the veto exists to keep weak-evidence tracks out of a mood,
+        // not to second-guess the user's explicit classification. Example: a
+        // steady, high-energy chant can be genuine focus music even though
+        // the focus archetype targets low energy.
+        if (profile.primaryMood == mood && profile.sources.contains("USER")) return false
         val e = profile.energyScore
         if (e !in 1..10) return false // no audio evidence yet
         val acceptable = when (mood) {
