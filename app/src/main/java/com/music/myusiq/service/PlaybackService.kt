@@ -175,6 +175,12 @@ class PlaybackService : MediaLibraryService() {
     var stopAfterCurrentTrack: Boolean = false
     private var isFadingForSleep = false
     private var isFadingForStopAfterTrack = false
+    // Set while the gapless-fallback tail pre-fade is running (see the
+    // playback monitor): the outgoing track fades to silence so the next
+    // item — which starts on the SAME player via ExoPlayer's own gapless
+    // transition — never renders its first frames at full volume before the
+    // async fade-in listener dispatch lands.
+    private var isFadingOutForGapless = false
 
     var currentRepeatState: RepeatState
         get() = when (exoPlayer.repeatMode) {
@@ -199,7 +205,20 @@ class PlaybackService : MediaLibraryService() {
 
     private var audioFocusRequest: AudioFocusRequest? = null
     private var duckingFactor = 1.0f
-    private var currentReplayGainFactor = 1.0f
+    // Per-player ReplayGain factors: during a crossfade the outgoing and
+    // incoming tracks have different normalization gains, so a single shared
+    // value is wrong — it made the outgoing track jump to unity when the
+    // crossfade animator took over, and dropped normalization for the
+    // incoming track entirely.
+    private var replayGainA = 1.0f
+    private var replayGainB = 1.0f
+
+    private fun replayGainOf(player: ExoPlayer): Float =
+        if (player === playerA) replayGainA else replayGainB
+
+    private fun setReplayGain(player: ExoPlayer, factor: Float) {
+        if (player === playerA) replayGainA = factor else replayGainB = factor
+    }
     private var wasPlayingBeforeFocusLoss = false
     private var lastMediaCommandTime = 0L
 
@@ -232,10 +251,10 @@ class PlaybackService : MediaLibraryService() {
 
     private fun updateAllPlayersVolume() {
         if ((volumeAnimatorA?.isRunning != true) && (crossfadeAnimator?.isRunning != true)) {
-            playerA.volume = 1.0f * duckingFactor * currentReplayGainFactor
+            playerA.volume = 1.0f * duckingFactor * replayGainA
         }
         if ((volumeAnimatorB?.isRunning != true) && (crossfadeAnimator?.isRunning != true)) {
-            playerB.volume = 1.0f * duckingFactor * currentReplayGainFactor
+            playerB.volume = 1.0f * duckingFactor * replayGainB
         }
     }
 
@@ -266,7 +285,7 @@ class PlaybackService : MediaLibraryService() {
             addUpdateListener { 
                 val v = it.animatedValue as Float
                 // Less aggressive curve for crossfade: v * (2-v) is a smooth arch
-                player.volume = v * (2f - v) * duckingFactor * currentReplayGainFactor
+                player.volume = v * (2f - v) * duckingFactor * replayGainOf(player)
             }
             start()
         }
@@ -280,7 +299,7 @@ class PlaybackService : MediaLibraryService() {
             this.duration = duration
             addUpdateListener { 
                 val v = it.animatedValue as Float
-                player.volume = v * v * duckingFactor * currentReplayGainFactor
+                player.volume = v * v * duckingFactor * replayGainOf(player)
             }
             start()
         }
@@ -328,12 +347,14 @@ class PlaybackService : MediaLibraryService() {
     private fun startPlaybackMonitoring() {
         playbackMonitorJob?.cancel()
         val crossfadeEnabled = MyusiqPrefs.isCrossfadeEnabled(this)
-        
-        if (!crossfadeEnabled && !stopAfterCurrentTrack) {
+        // Keep monitoring when fade-in is on even with crossfade off: the
+        // gapless fallback still needs the tail pre-fade so the next item
+        // never starts at full volume.
+        if (!crossfadeEnabled && !MyusiqPrefs.isFadeInEnabled(this) && !stopAfterCurrentTrack) {
             volumeAnimatorA?.cancel()
             volumeAnimatorB?.cancel()
             if (!isFadingForSleep && !isFadingForStopAfterTrack) {
-                exoPlayer.volume = 1f
+                exoPlayer.volume = 1.0f * duckingFactor * replayGainOf(exoPlayer)
             }
             return
         }
@@ -376,6 +397,23 @@ class PlaybackService : MediaLibraryService() {
                             }
                             delay(nextCheck)
                         } else {
+                            // Gapless fallback: the next transition will happen
+                            // on this same player without performCrossfade —
+                            // either crossfade is off, or it can't run (Repeat
+                            // One, or no next item). Pre-fade the tail so the
+                            // next item starts from silence: its first frames
+                            // would otherwise render at full volume for a few
+                            // frames before the async fade-in listener lands
+                            // (the "loud millisecond" pop).
+                            val wantsFadeIn = MyusiqPrefs.isFadeInEnabled(this@PlaybackService) ||
+                                (crossfadeEnabled && (shouldSkipCrossfade || !current.hasNextMediaItem()))
+                            val fadeWindowMs = if (crossfadeEnabled) crossfadeDurationMs else 1000L
+                            if (wantsFadeIn && remaining in (0..fadeWindowMs) &&
+                                !isFadingOutForGapless && !isFadingForSleep && !isFadingForStopAfterTrack
+                            ) {
+                                isFadingOutForGapless = true
+                                fadeOut(current, remaining.coerceAtLeast(100L))
+                            }
                             delay(500.milliseconds)
                         }
                     } else {
@@ -437,8 +475,11 @@ class PlaybackService : MediaLibraryService() {
                 val fadeOutVal = kotlin.math.cos(v * kotlin.math.PI / 2.0).toFloat()
                 val fadeInVal = kotlin.math.sin(v * kotlin.math.PI / 2.0).toFloat()
 
-                current.volume = fadeOutVal * duckingFactor
-                next.volume = fadeInVal * duckingFactor
+                // Each side keeps its own normalization gain: the outgoing
+                // track starts the fade exactly where it was playing, and the
+                // incoming track stays normalized through the whole crossfade.
+                current.volume = fadeOutVal * duckingFactor * replayGainOf(current)
+                next.volume = fadeInVal * duckingFactor * replayGainOf(next)
             }
             addListener(
                 object : AnimatorListenerAdapter() {
@@ -447,7 +488,7 @@ class PlaybackService : MediaLibraryService() {
                             current.pause()
                             current.stop()
                             current.clearMediaItems()
-                            current.volume = 1f 
+                            current.volume = 1.0f * replayGainOf(current)
                         }
                     }
                 },
@@ -1492,6 +1533,7 @@ class PlaybackService : MediaLibraryService() {
                 if (exoPlayer !== player) return // Only handle active player transitions
                 
                 isFadingForStopAfterTrack = false
+                isFadingOutForGapless = false
                 
                 if (stopAfterCurrentTrack && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                     stopAfterCurrentTrack = false; player.pause()
@@ -1516,14 +1558,14 @@ class PlaybackService : MediaLibraryService() {
                             } else null
                         }
                         withContext(Dispatchers.Main) {
-                            currentReplayGainFactor = factor
+                            setReplayGain(player, factor)
                             if (exoPlayer === player && crossfadeAnimator?.isRunning != true) {
-                                player.volume = 1.0f * duckingFactor * currentReplayGainFactor
+                                player.volume = 1.0f * duckingFactor * factor
                             }
                         }
                     }
                 } else {
-                    currentReplayGainFactor = 1.0f
+                    setReplayGain(player, 1.0f)
                 }
                 EqualizerManager.initEqualizer(applicationContext, player.audioSessionId)
 
@@ -1533,7 +1575,7 @@ class PlaybackService : MediaLibraryService() {
                         fadeIn(player, fadeDuration)
                     } else {
                         if (player === playerA) volumeAnimatorA?.cancel() else volumeAnimatorB?.cancel()
-                        player.volume = 1.0f * duckingFactor * currentReplayGainFactor
+                        player.volume = 1.0f * duckingFactor * replayGainOf(player)
                     }
                 }
                 
@@ -1554,6 +1596,13 @@ class PlaybackService : MediaLibraryService() {
                 if (exoPlayer !== player) return
                 savePlaybackState()
                 if (reason == Player.DISCONTINUITY_REASON_SEEK) {
+                    // A seek invalidates any running gapless tail pre-fade:
+                    // restore full volume for this player immediately.
+                    if (isFadingOutForGapless) {
+                        isFadingOutForGapless = false
+                        if (player === playerA) volumeAnimatorA?.cancel() else volumeAnimatorB?.cancel()
+                        player.volume = 1.0f * duckingFactor * replayGainOf(player)
+                    }
                     startPlaybackMonitoring()
                 }
             }
@@ -1937,7 +1986,7 @@ class PlaybackService : MediaLibraryService() {
     
     private fun cancelStopAfterTrackFade() {
         if (playerA === exoPlayer) volumeAnimatorA?.cancel() else volumeAnimatorB?.cancel()
-        exoPlayer.volume = 1.0f
+        exoPlayer.volume = 1.0f * duckingFactor * replayGainOf(exoPlayer)
     }
     
     private fun startSleepFade() {
@@ -1948,7 +1997,7 @@ class PlaybackService : MediaLibraryService() {
     private fun cancelSleepFade() {
         isFadingForSleep = false
         if (playerA === exoPlayer) volumeAnimatorA?.cancel() else volumeAnimatorB?.cancel()
-        exoPlayer.volume = 1.0f
+        exoPlayer.volume = 1.0f * duckingFactor * replayGainOf(exoPlayer)
     }
 
     private fun refreshCurrentMediaItemMetadata() {
