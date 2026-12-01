@@ -691,7 +691,12 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
             tvTotalDuration.text = "0:00"
             tvCurrentTime.text = "0:00"
             ivFullAlbumArt.setImageResource(R.drawable.ic_music_note_2)
-            ivBlurredBackground.visibility = View.GONE
+            // Respect the blur mode instead of forcing GONE: on a cold start
+            // this runs while the last track is still being restored, after
+            // the blur-mode collector may already have made the background
+            // visible — clobbering it here left the blurred art hidden (with
+            // its bitmap loaded) until the setting was toggled off and on.
+            ivBlurredBackground.isVisible = isBlurredModeCached
             view?.findViewById<View>(R.id.tvAudioQualityBadge)?.visibility = View.GONE
             return
         }
