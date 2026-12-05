@@ -83,6 +83,10 @@ class FolderPreferences(context: Context) {
         return prefs.getStringSet(KEY_BLACKLISTED_PATHS, emptySet()) ?: emptySet()
     }
 
+    fun setBlacklistedFolderPaths(paths: Set<String>) {
+        prefs.edit { putStringSet(KEY_BLACKLISTED_PATHS, paths) }
+    }
+
     fun toggleFolderBlacklist(absolutePath: String, isIncluded: Boolean) {
         val current = getBlacklistedFolderPaths().toMutableSet()
         if (isIncluded) {

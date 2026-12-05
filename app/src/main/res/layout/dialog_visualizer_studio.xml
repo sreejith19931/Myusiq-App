@@ -25,7 +25,7 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipSpectrum"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.Myusiq.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Spectrum"
@@ -33,21 +33,21 @@
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipCircular"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.Myusiq.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Circular Pulse" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipWaveform"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.Myusiq.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Waveform" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipParticles"
-            style="@style/Widget.Material3.Chip.Filter"
+            style="@style/Widget.Myusiq.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="Particle Field" />

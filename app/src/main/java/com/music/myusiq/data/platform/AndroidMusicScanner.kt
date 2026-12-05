@@ -269,7 +269,14 @@ class AndroidMusicScanner(private val context: Context) : MusicScanner {
     }
 
     override fun getBlacklistedFolderPaths(): Set<String> {
-        val paths = folderPreferences.getBlacklistedFolderPaths().toMutableSet()
+        val paths = folderPreferences.getBlacklistedFolderPaths()
+            .asSequence()
+            // Normalize case: stored entries keep the original discovered-path
+            // casing while the repository filters against lowercased parents,
+            // so "/storage/emulated/0/Music" would silently never match
+            // "/storage/emulated/0/music".
+            .map { PlatformUtils.normalizePath(it).trimEnd('/').lowercase() }
+            .toMutableSet()
         if (folderPreferences.isExcludeVoiceNotesEnabled()) {
             paths.addAll(listOf("voice recorder", "sound recorder", "voice notes", "recordings"))
         }

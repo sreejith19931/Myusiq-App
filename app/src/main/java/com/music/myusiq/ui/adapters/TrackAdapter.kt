@@ -191,7 +191,9 @@ class TrackAdapter(
             val isCurrentlyPlaying = model.isPlaying
 
             if (isQueueMode) {
-                itemView.alpha = if (isCurrentlyActive) 1.0f else (if (model.isPast) 0.45f else 1.0f)
+                // 0.65 keeps played rows clearly "dimmed" while staying legible
+                // in light theme (0.45 made whole screens of history unreadable)
+                itemView.alpha = if (isCurrentlyActive) 1.0f else (if (model.isPast) 0.65f else 1.0f)
             } else {
                 itemView.alpha = 1.0f
             }
@@ -245,7 +247,11 @@ class TrackAdapter(
             val song = model.song
             tvTitle.text = song.title
             tvArtist.text = song.artist
-            tvTitle.isSelected = true
+            // No marquee on list rows: every visible row scrolling at its own
+            // phase is visually noisy, wastes GPU and produces broken
+            // two-segment renders. Lists use END ellipsis; the marquee stays
+            // only on the full player surface.
+            tvTitle.isSelected = false
             
             ivFavorite.visibility = if (model.isFavorite) View.VISIBLE else View.INVISIBLE
             
@@ -358,7 +364,7 @@ class TrackAdapter(
                     layoutVisualizer.visibility = View.GONE
                     viewPlayingIndicator.isVisible = false
                     viewProgressShade.isVisible = false
-                    itemView.alpha = 0.45f
+                    itemView.alpha = 0.65f
                     itemView.backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
                     tvTitle.setTextColor(colorOnSurfaceVariant)
                     tvTitle.setTypeface(tvTitle.typeface, Typeface.BOLD)

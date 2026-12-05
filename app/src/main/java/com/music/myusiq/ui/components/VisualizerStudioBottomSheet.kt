@@ -17,6 +17,7 @@ import com.music.myusiq.R
 import com.music.myusiq.service.FftEngineManager
 import com.music.myusiq.ui.viewmodels.PlaybackViewModel
 import com.music.myusiq.utils.ThemeUtils
+import com.music.myusiq.utils.applyAppTypography
 
 class VisualizerStudioBottomSheet : BottomSheetDialogFragment() {
 
@@ -39,6 +40,7 @@ class VisualizerStudioBottomSheet : BottomSheetDialogFragment() {
         val chipCircular = view.findViewById<Chip>(R.id.chipCircular)
         val chipWaveform = view.findViewById<Chip>(R.id.chipWaveform)
         val chipParticles = view.findViewById<Chip>(R.id.chipParticles)
+        listOf(chipSpectrum, chipCircular, chipWaveform, chipParticles).forEach { it.applyAppTypography() }
 
         chipSpectrum.setOnClickListener { visualizerView.currentMode = FullscreenVisualizerView.MODE_SPECTRUM }
         chipCircular.setOnClickListener { visualizerView.currentMode = FullscreenVisualizerView.MODE_CIRCULAR }

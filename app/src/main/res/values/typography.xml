@@ -128,4 +128,19 @@
         <item name="fontFamily">@font/space_grotesk</item>
     </style>
 
+    <!-- Chips resolve their text through ChipDrawable; the per-view
+         android:textAppearance="?attr/..." is not reliably honored, so give
+         chips a direct style reference to the app label typography. -->
+    <style name="Widget.Myusiq.Chip" parent="Widget.Material3.Chip.Suggestion">
+        <item name="android:textAppearance">@style/TextAppearance.Myusiq.LabelLarge</item>
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="fontFamily">@font/space_grotesk</item>
+    </style>
+
+    <style name="Widget.Myusiq.Chip.Filter" parent="Widget.Material3.Chip.Filter">
+        <item name="android:textAppearance">@style/TextAppearance.Myusiq.LabelLarge</item>
+        <item name="android:fontFamily">@font/space_grotesk</item>
+        <item name="fontFamily">@font/space_grotesk</item>
+    </style>
+
 </resources>

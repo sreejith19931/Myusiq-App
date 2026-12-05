@@ -72,7 +72,9 @@ class FolderAdapter(
             onPlayFolderRequested: (FolderItem) -> Unit,
         ) {
             tvFolderName.text = item.folderName
-            tvFolderPath.text = "${item.songCount} Tracks • ${item.absolutePath}"
+            val ctx = tvFolderPath.context
+            val trackInfo = ctx.resources.getQuantityString(R.plurals.number_of_tracks, item.songCount, item.songCount)
+            tvFolderPath.text = "$trackInfo • ${item.absolutePath}"
 
             itemView.setOnClickListener {
                 onFolderClicked(item)

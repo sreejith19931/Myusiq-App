@@ -32,6 +32,9 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
+                android:clipToPadding="false"
+                android:paddingStart="16dp"
+                android:paddingEnd="16dp"
                 android:scrollbars="none">
 
                 <com.google.android.material.chip.ChipGroup
@@ -45,7 +48,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipEnergize"
-                        style="@style/Widget.Material3.Chip.Suggestion"
+                        style="@style/Widget.Myusiq.Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Energize"
@@ -56,7 +59,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipRelax"
-                        style="@style/Widget.Material3.Chip.Suggestion"
+                        style="@style/Widget.Myusiq.Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Relax"
@@ -67,7 +70,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipParty"
-                        style="@style/Widget.Material3.Chip.Suggestion"
+                        style="@style/Widget.Myusiq.Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Party"
@@ -78,7 +81,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipFocus"
-                        style="@style/Widget.Material3.Chip.Suggestion"
+                        style="@style/Widget.Myusiq.Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Focus"
@@ -89,7 +92,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipRomance"
-                        style="@style/Widget.Material3.Chip.Suggestion"
+                        style="@style/Widget.Myusiq.Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/mood_romance"
@@ -100,7 +103,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipDrive"
-                        style="@style/Widget.Material3.Chip.Suggestion"
+                        style="@style/Widget.Myusiq.Chip"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="@string/mood_drive"

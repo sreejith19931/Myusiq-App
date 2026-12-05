@@ -32,7 +32,7 @@
             android:text="/storage/emulated/0/Music"
             android:textAppearance="?attr/textAppearanceLabelSmall"
             android:textColor="?attr/colorOnSurfaceVariant"
-            android:ellipsize="start"
+            android:ellipsize="end"
             android:singleLine="true"
             tools:ignore="HardcodedText" />
     </LinearLayout>

@@ -41,7 +41,7 @@
             android:id="@+id/tvCustomFolderPath"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:ellipsize="start"
+            android:ellipsize="end"
             android:singleLine="true"
             android:text="content://com.android.externalstorage.documents/tree/primary%3AMusic"
             android:textAppearance="?attr/textAppearanceLabelSmall"

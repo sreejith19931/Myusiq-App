@@ -69,6 +69,13 @@ class AlbumDetailsFragment : Fragment(R.layout.fragment_tracks) {
         view.findViewById<View>(R.id.appBarLayout).visibility = View.GONE
         view.findViewById<View>(R.id.btnSort).visibility = View.GONE
         view.findViewById<View>(R.id.btnBatchEdit).visibility = View.GONE
+
+        // Back affordance (hero overlay) — the layout is shared with the Tracks tab,
+        // where this button stays hidden
+        view.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnDetailBack)?.apply {
+            visibility = View.VISIBLE
+            setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
+        }
         
         if (transitionName != null) {
             ivHeaderArt.transitionName = transitionName
@@ -113,7 +120,9 @@ class AlbumDetailsFragment : Fragment(R.layout.fragment_tracks) {
                     viewModel.songsLibrary.collect { allSongs ->
                         currentAlbumSongs = allSongs.filter { AlbumUtils.getGroupingKey(it.album).equals(albumName, ignoreCase = true) }
                         updateAdapterItems()
-                        view.findViewById<TextView>(R.id.tvHeaderSubtitle).text = "${currentAlbumSongs.size} tracks"
+                        view.findViewById<TextView>(R.id.tvHeaderSubtitle).text = resources.getQuantityString(
+                            R.plurals.number_of_tracks, currentAlbumSongs.size, currentAlbumSongs.size
+                        )
 
                         // Load header art from first song
                         currentAlbumSongs.firstOrNull()?.let { song ->
@@ -243,5 +252,11 @@ class AlbumDetailsFragment : Fragment(R.layout.fragment_tracks) {
             )
         }
         trackAdapter.submitList(uiModels)
+        // Keep the A–Z rail consistent with the list size (hidden on tiny lists)
+        val letters = currentAlbumSongs.mapNotNull { s ->
+            val t = s.title.trim(); if (t.isNotEmpty() && t.first().isLetter()) t.first().uppercaseChar() else '#'
+        }.toSet()
+        view?.findViewById<com.music.myusiq.ui.components.AlphabetIndexBar>(R.id.alphabetIndexBar)
+            ?.updateActivePositions(letters.associateWith { 0 })
     }
 }

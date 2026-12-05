@@ -64,14 +64,13 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent" />
 
-    <androidx.mediarouter.app.MediaRouteButton
+    <com.music.myusiq.ui.components.TintedMediaRouteButton
         android:id="@+id/mediaRouteButton"
         android:layout_width="40dp"
         android:layout_height="40dp"
         android:layout_marginEnd="4dp"
         android:contentDescription="@string/cast_to_device"
         android:visibility="gone"
-        app:mediaRouteButtonTint="?attr/colorOnSurfaceVariant"
         app:layout_constraintTop_toTopOf="@id/tvPlayerTitle"
         app:layout_constraintBottom_toBottomOf="@id/tvPlayerTitle"
         app:layout_constraintEnd_toStartOf="@id/btnPlayerHelp" />
@@ -335,7 +334,7 @@
                         android:id="@+id/btnLyricsMinus"
                         style="@style/Widget.Material3.Button.IconButton"
                         android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_height="40dp"
                         android:padding="0dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -365,7 +364,7 @@
                         android:id="@+id/btnLyricsPlus"
                         style="@style/Widget.Material3.Button.IconButton"
                         android:layout_width="32dp"
-                        android:layout_height="32dp"
+                        android:layout_height="40dp"
                         android:padding="0dp"
                         android:insetTop="0dp"
                         android:insetBottom="0dp"
@@ -480,7 +479,7 @@
         android:textStyle="bold"
         android:textColor="?attr/colorOnSurface"
         android:ellipsize="marquee"
-        android:marqueeRepeatLimit="marquee_forever"
+        android:marqueeRepeatLimit="3"
         android:singleLine="true"
         android:focusable="true"
         android:focusableInTouchMode="true"

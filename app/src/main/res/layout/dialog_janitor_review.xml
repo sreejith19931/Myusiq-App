@@ -122,7 +122,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterAll"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Myusiq.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
@@ -130,21 +130,21 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterMissingArt"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Myusiq.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Missing Art" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterUnknownArtist"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Myusiq.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Unknown Artist" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterMessy"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Myusiq.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="Messy Titles" />

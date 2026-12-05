@@ -148,7 +148,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipExcludeVoiceNotes"
-                        style="@style/Widget.Material3.Chip.Filter"
+                        style="@style/Widget.Myusiq.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Exclude Voice Notes"
@@ -156,7 +156,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipExcludeMessaging"
-                        style="@style/Widget.Material3.Chip.Filter"
+                        style="@style/Widget.Myusiq.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Exclude WhatsApp &amp; Telegram"
@@ -164,7 +164,7 @@
 
                     <com.google.android.material.chip.Chip
                         android:id="@+id/chipExcludeRingtones"
-                        style="@style/Widget.Material3.Chip.Filter"
+                        style="@style/Widget.Myusiq.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="Exclude Ringtones"

@@ -29,6 +29,7 @@ import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.material.floatingactionbutton.FloatingActionButton
 import com.bumptech.glide.Glide
@@ -281,7 +282,9 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                     allItems.add(SmartPlaylist(getString(R.string.forgotten_favorites), R.drawable.ic_featured_playlist))
                     allItems.add(SmartPlaylist(getString(R.string.discover), R.drawable.ic_music_note_2))
                     customSmart.forEach { entity ->
-                        allItems.add(SmartPlaylist(entity.name, R.drawable.ic_featured_playlist, entity.id))
+                        // Distinct icon: ic_featured_playlist is already used by
+                        // "Forgotten Favorites" right above this entry
+                        allItems.add(SmartPlaylist(entity.name, R.drawable.ic_party, entity.id))
                     }
 
                     if (playlists.isNotEmpty()) {
@@ -324,6 +327,8 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
             R.id.chipRomance to MoodChip(MoodClassifier.MOOD_ROMANCE, getString(R.string.mood_romance)),
             R.id.chipDrive to MoodChip(MoodClassifier.MOOD_DRIVE, getString(R.string.mood_drive))
         )
+
+        view.findViewById<ChipGroup?>(R.id.moodChipGroup)?.applyAppTypographyToChildren()
 
         moods.forEach { (chipId, chip) ->
             view.findViewById<Chip?>(chipId)?.apply {
@@ -485,7 +490,16 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                     true
                 }
                 else -> {
-                    viewModel.deletePlaylist(playlist.playlist.id)
+                    // Deleting a playlist is destructive and irreversible -
+                    // always confirm first.
+                    MaterialAlertDialogBuilder(requireContext())
+                        .setTitle(playlist.playlist.name)
+                        .setMessage(R.string.delete_playlist_message)
+                        .setNegativeButton(android.R.string.cancel, null)
+                        .setPositiveButton(R.string.delete) { _, _ ->
+                            viewModel.deletePlaylist(playlist.playlist.id)
+                        }
+                        .show()
                     true
                 }
             }
@@ -664,11 +678,14 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                     holder.ivArt.setImageResource(item.iconResId)
                     holder.ivArt.imageTintList = ColorStateList.valueOf(ThemeUtils.getThemeColor(holder.itemView.context, android.R.attr.colorPrimary))
                     holder.ivArt.transitionName = "playlist_art_transition_$position"
-                    holder.itemView.setOnClickListener { onPlaylistClick(item.name, holder.ivArt, position) }
+                    // Pass the SmartPlaylist item itself (not item.name): the
+                    // custom id must reach PlaylistDetailsFragment or custom
+                    // smart playlists would always evaluate to empty.
+                    holder.itemView.setOnClickListener { onPlaylistClick(item, holder.ivArt, position) }
                 } else if (item is PlaylistWithTracks) {
                     holder.tvName.text = item.playlist.name
                     holder.tvCount.visibility = View.VISIBLE
-                    holder.tvCount.text = holder.itemView.context.getString(R.string.tracks_count_format, item.tracks.size)
+                    holder.tvCount.text = holder.itemView.context.resources.getQuantityString(R.plurals.number_of_tracks, item.tracks.size, item.tracks.size)
                     holder.btnOptions.visibility = View.VISIBLE
                     holder.ivArt.transitionName = "playlist_art_transition_${item.playlist.id}"
 

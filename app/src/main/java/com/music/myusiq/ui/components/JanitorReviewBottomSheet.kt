@@ -33,6 +33,7 @@ import com.music.myusiq.R
 import com.music.myusiq.domain.models.JanitorUpdateItem
 import com.music.myusiq.ui.viewmodels.PlaybackViewModel
 import com.music.myusiq.utils.CloudMetadata
+import com.music.myusiq.utils.applyAppTypographyToChildren
 import com.music.myusiq.utils.CloudMetadataResolver
 import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
@@ -317,6 +318,7 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
                                 btnApply.isVisible = true
 
                                 val chipGroupFilter = view.findViewById<com.google.android.material.chip.ChipGroup>(R.id.chipGroupJanitorFilter)
+                                chipGroupFilter.applyAppTypographyToChildren()
                                 val tvNoMatches = view.findViewById<TextView>(R.id.tvNoMatches)
 
                                 if (reviewAdapter == null) {

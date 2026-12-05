@@ -6,6 +6,7 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.graphics.ColorUtils
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
@@ -19,6 +20,7 @@ import kotlinx.coroutines.launch
 import com.music.myusiq.R
 import com.music.myusiq.ui.viewmodels.PlaybackViewModel
 import com.music.myusiq.utils.ThemeUtils
+import com.music.myusiq.utils.applyAppTypography
 
 class SleepTimerBottomSheet : BottomSheetDialogFragment() {
     private val viewModel: PlaybackViewModel by activityViewModels()
@@ -37,6 +39,7 @@ class SleepTimerBottomSheet : BottomSheetDialogFragment() {
         val chip45 = view.findViewById<Chip>(R.id.chip45)
         val chip60 = view.findViewById<Chip>(R.id.chip60)
         chips = listOf(chip15, chip30, chip45, chip60)
+        chips.forEach { it.applyAppTypography() }
         btnTurnOffTimer = view.findViewById(R.id.btnTurnOffTimer)
         btnStopAfterTrack = view.findViewById(R.id.btnStopAfterTrack)
 
@@ -55,16 +58,52 @@ class SleepTimerBottomSheet : BottomSheetDialogFragment() {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch { viewModel.isSleepTimerActive.collectLatest { btnTurnOffTimer.visibility = if (it) View.VISIBLE else View.GONE } }
                 launch { viewModel.stopAfterCurrentTrack.collectLatest { updateStopAfterTrackUI(it) } }
-                launch { viewModel.currentVibrantColor.collectLatest { color ->
-                    val accent = color ?: ThemeUtils.getThemeColor(requireContext(), android.R.attr.colorPrimary)
-                    val tint = ColorStateList.valueOf(accent)
-                    
-                    chips.forEach { it.chipStrokeColor = tint; it.setTextColor(accent) }
-                    btnTurnOffTimer.setTextColor(accent)
-                    updateStopAfterTrackUI(viewModel.stopAfterCurrentTrack.value)
-                }}
+                launch {
+                    // Only the chip of the running countdown looks selected;
+                    // inactive chips stay neutral so the options never read
+                    // as "all selected".
+                    kotlinx.coroutines.flow.combine(
+                        viewModel.sleepTimerMinutes,
+                        viewModel.currentVibrantColor
+                    ) { minutes, color -> minutes to color }.collectLatest { (minutes, color) ->
+                        updateChipStates(minutes, color)
+                    }
+                }
             }
         }
+    }
+
+    private fun updateChipStates(activeMinutes: Int, vibrantColor: Int?) {
+        val context = requireContext()
+        val accent = vibrantColor ?: ThemeUtils.getThemeColor(context, android.R.attr.colorPrimary)
+        val onAccent = readableOnColor(accent)
+        val defaultStroke = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOutlineVariant, Color.GRAY)
+        val defaultText = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurface, Color.GRAY)
+
+        chips.forEachIndexed { index, chip ->
+            val minutes = (index + 1) * 15
+            val isActive = minutes == activeMinutes
+            if (isActive) {
+                chip.chipBackgroundColor = ColorStateList.valueOf(accent)
+                chip.chipStrokeColor = ColorStateList.valueOf(accent)
+                chip.setTextColor(onAccent)
+                chip.chipIconTint = ColorStateList.valueOf(onAccent)
+                chip.isChecked = true
+            } else {
+                chip.chipBackgroundColor = ColorStateList.valueOf(Color.TRANSPARENT)
+                chip.chipStrokeColor = ColorStateList.valueOf(defaultStroke)
+                chip.setTextColor(defaultText)
+                chip.chipIconTint = ColorStateList.valueOf(defaultText)
+                chip.isChecked = false
+            }
+        }
+        btnTurnOffTimer.setTextColor(accent)
+        updateStopAfterTrackUI(viewModel.stopAfterCurrentTrack.value)
+    }
+
+    /** Picks black/white for text placed on the accent color. */
+    private fun readableOnColor(background: Int): Int {
+        return if (ColorUtils.calculateLuminance(background) > 0.5) Color.BLACK else Color.WHITE
     }
 
     private fun updateStopAfterTrackUI(isActive: Boolean) {

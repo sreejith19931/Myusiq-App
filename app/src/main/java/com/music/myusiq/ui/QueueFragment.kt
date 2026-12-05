@@ -117,7 +117,17 @@ class QueueFragment : Fragment(R.layout.fragment_queue) {
         } else {
             // Play the fall-in stagger only when the queue transitions from empty
             // to populated (first bind on opening the screen).
-            if (queueWasEmpty) rvQueue.scheduleLayoutAnimation()
+            if (queueWasEmpty) {
+                rvQueue.scheduleLayoutAnimation()
+                // Open on the current track (with the previous row peeking above),
+                // not at the top of the played history
+                if (currentIndex > 0) {
+                    rvQueue.post {
+                        (rvQueue.layoutManager as? androidx.recyclerview.widget.LinearLayoutManager)
+                            ?.scrollToPositionWithOffset(currentIndex - 1, 0)
+                    }
+                }
+            }
             queueWasEmpty = false
             rvQueue.viewVisibility(isVisible = true)
             tvEmptyQueue.viewVisibility(isVisible = false)

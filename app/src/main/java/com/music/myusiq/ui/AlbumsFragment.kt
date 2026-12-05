@@ -125,6 +125,8 @@ class AlbumsFragment : Fragment(), BackPressHandler {
             }
             true
         }
+        // Start hidden — there is nothing to clear before the user types
+        searchBar?.menu?.findItem(R.id.action_clear)?.isVisible = false
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -370,6 +372,8 @@ class AlbumsFragment : Fragment(), BackPressHandler {
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
                 val query = s.toString()
                 viewModel.applyFilterAndSearch(query)
+                // Clear (✕) only makes sense with something to clear
+                searchBar?.menu?.findItem(R.id.action_clear)?.isVisible = query.isNotEmpty()
                 if (query.isEmpty()) {
                     searchBar?.setText("")
                     searchAlbumsAdapter.updateAlbums(emptyList())

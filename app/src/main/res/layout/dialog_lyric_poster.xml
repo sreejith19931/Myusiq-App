@@ -86,7 +86,7 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipThemeBlur"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Myusiq.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
@@ -94,21 +94,21 @@
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipThemeDark"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Myusiq.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/poster_theme_dark" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipThemeAccent"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Myusiq.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/poster_theme_accent" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipThemeMinimal"
-                style="@style/Widget.Material3.Chip.Filter"
+                style="@style/Widget.Myusiq.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="@string/poster_theme_minimal" />

@@ -12,6 +12,7 @@ import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.TextView
 import android.widget.Toast
+import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
@@ -71,9 +72,17 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
         view.findViewById<TextView>(R.id.tvHeaderTitle).text = playlistName
         view.findViewById<View>(R.id.appBarLayout).visibility = View.GONE
         view.findViewById<View>(R.id.btnSort).visibility = View.GONE
-        
+
+        // Back affordance (hero overlay) — the layout is shared with the Tracks tab,
+        // where this button stays hidden
+        view.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnDetailBack)?.apply {
+            visibility = View.VISIBLE
+            setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
+        }
+
         val fabShuffleAll = view.findViewById<View>(R.id.fabShuffleAll)
-        fabShuffleAll.visibility = View.VISIBLE
+        // Visibility managed by togglePlaylistEmptyState() once the list loads
+        fabShuffleAll.visibility = View.GONE
         fabShuffleAll.setOnClickListener {
             if (currentPlaylistSongs.isNotEmpty()) {
                 viewModel.shuffleAllTracks(currentPlaylistSongs)
@@ -118,10 +127,15 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
         rvTracks.adapter = trackAdapter
         setupDragReorder(rvTracks)
 
-        // Empty-playlist state: message + CTA that jumps to the Tracks tab
+        // Empty-playlist state: message + CTA that jumps to the Tracks tab.
+        // Smart playlists fill themselves from rules, so they get no CTA.
         view.findViewById<View>(R.id.layoutEmptyState)?.let { empty ->
-            empty.findViewById<TextView>(R.id.tvEmptyTitle).text = getString(R.string.empty_playlist_hint)
+            val isSmartPlaylist = moodKey != null || customSmartId != -1L || playlistId == -1L
+            empty.findViewById<TextView>(R.id.tvEmptyTitle).text = getString(
+                if (isSmartPlaylist) R.string.empty_smart_playlist_hint else R.string.empty_playlist_hint
+            )
             empty.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnEmptyAction).apply {
+                isVisible = !isSmartPlaylist
                 text = getString(R.string.add_tracks)
                 setOnClickListener {
                     parentFragmentManager.popBackStack()
@@ -272,14 +286,14 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                         }
                         updateAdapterItems()
                         togglePlaylistEmptyState()
-                        tvSubtitle.text = getString(R.string.tracks_count_format, currentPlaylistSongs.size)
+                        tvSubtitle.text = resources.getQuantityString(R.plurals.number_of_tracks, currentPlaylistSongs.size, currentPlaylistSongs.size)
                         loadHeaderArt(currentPlaylistSongs.firstOrNull(), ivHeaderArt)
                     } else {
                         viewModel.getOrderedPlaylistTracks(playlistId).collectLatest { tracks ->
                             currentPlaylistSongs = tracks.mapNotNull { t -> viewModel.originalTrackList.find { it.id.toString() == t.id } }
                             updateAdapterItems()
                             togglePlaylistEmptyState()
-                            tvSubtitle.text = getString(R.string.tracks_count_format, currentPlaylistSongs.size)
+                            tvSubtitle.text = resources.getQuantityString(R.plurals.number_of_tracks, currentPlaylistSongs.size, currentPlaylistSongs.size)
                             loadHeaderArt(currentPlaylistSongs.firstOrNull(), ivHeaderArt)
                         }
                     }
@@ -295,6 +309,9 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
     private fun togglePlaylistEmptyState() {
         view?.findViewById<View>(R.id.layoutEmptyState)?.visibility =
             if (currentPlaylistSongs.isEmpty()) View.VISIBLE else View.GONE
+        // Nothing to shuffle on an empty playlist
+        view?.findViewById<View>(R.id.fabShuffleAll)?.visibility =
+            if (currentPlaylistSongs.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun updateAdapterItems() {
@@ -311,10 +328,23 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                 progress = if (isActive && (song.duration > 0)) position.toFloat() / song.duration.toFloat() else 0f,
             )
         })
+        // Keep the A–Z rail consistent with the list size (hidden on tiny lists)
+        val letters = currentPlaylistSongs.mapNotNull { s ->
+            val t = s.title.trim(); if (t.isNotEmpty() && t.first().isLetter()) t.first().uppercaseChar() else '#'
+        }.toSet()
+        view?.findViewById<com.music.myusiq.ui.components.AlphabetIndexBar>(R.id.alphabetIndexBar)
+            ?.updateActivePositions(letters.associateWith { 0 })
     }
 
     private fun loadHeaderArt(song: Song?, imageView: ImageView) {
-        if (song == null) { startPostponedEnterTransition(); return }
+        if (song == null) {
+            // Empty playlist: show a placeholder so the header isn't a blank void
+            imageView.setImageResource(R.drawable.ic_playlist)
+            imageView.imageTintList = android.content.res.ColorStateList.valueOf(
+                com.music.myusiq.utils.ThemeUtils.getThemeColor(requireContext(), android.R.attr.colorPrimary)
+            )
+            startPostponedEnterTransition(); return
+        }
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
             val bitmap = try {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -323,7 +353,10 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                 } else null
             } catch (_: Exception) { null }
             withContext(Dispatchers.Main) {
-                if (bitmap != null) imageView.setImageBitmap(bitmap)
+                if (bitmap != null) {
+                    imageView.imageTintList = null
+                    imageView.setImageBitmap(bitmap)
+                }
                 else imageView.setImageResource(R.drawable.ic_playlist)
                 startPostponedEnterTransition()
             }

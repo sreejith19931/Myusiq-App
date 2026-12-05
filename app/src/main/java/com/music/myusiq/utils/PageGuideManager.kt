@@ -20,6 +20,9 @@ object PageGuideManager {
 
     private const val PREFS_NAME = "myusiq_page_guides_prefs"
 
+    /** Pages whose guide already appeared in this process. */
+    private val shownThisSession = mutableSetOf<String>()
+
     fun showGuideIfNeeded(
         context: Context,
         pageKey: String,
@@ -35,12 +38,24 @@ object PageGuideManager {
             return
         }
 
-        if (pageKey == "tracks" && ChangelogManager.isChangelogShowing) {
+        // Avoid dialog marathons: at most one guide per app session. Guides
+        // that lose the slot are simply not marked as seen, so they appear
+        // the next time the page is visited.
+        if (!forceShow && shownThisSession.isNotEmpty()) {
+            return
+        }
+
+        // Wait for the changelog dialog (if open) to close first so the
+        // guides never stack on top of it. Applies to every page, not just
+        // the first one that happens to load.
+        if (ChangelogManager.isChangelogShowing) {
             ChangelogManager.addOnDismissListener {
                 showGuideIfNeeded(context, pageKey, pageTitle, headerIconRes, features, forceShow)
             }
             return
         }
+
+        shownThisSession.add(pageKey)
 
         val inflater = LayoutInflater.from(context)
         val dialogView = inflater.inflate(R.layout.dialog_page_guide, null)

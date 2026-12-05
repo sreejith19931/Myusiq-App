@@ -323,8 +323,11 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
                 val statusMessage = when {
                     !initialScanDone ->
                         getString(R.string.janitor_first_scan, allSongs.size)
+                    // Genuinely clean — say so instead of re-using the
+                    // "first-time scan" teaser, which promised work that
+                    // tapping could not deliver.
                     allFixCandidates.isEmpty() ->
-                        getString(R.string.janitor_first_scan, allSongs.size)
+                        getString(R.string.janitor_clean_hint)
                     toRepair.isNotEmpty() && missingArt.isNotEmpty() ->
                         getString(R.string.janitor_messy_and_art, toRepair.size, missingArt.size)
                     toRepair.isNotEmpty() ->

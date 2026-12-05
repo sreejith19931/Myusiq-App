@@ -35,7 +35,10 @@ class CustomFolderAdapter(
 
         fun bind(item: CustomFolderItem, onRemove: (CustomFolderItem) -> Unit) {
             tvName.text = item.displayName
-            val trackInfo = if (item.trackCount > 0) "${item.trackCount} Tracks • " else ""
+            val trackInfo = if (item.trackCount > 0)
+                tvPath.context.resources.getQuantityString(R.plurals.number_of_tracks, item.trackCount, item.trackCount) + " • "
+            else
+                ""
             tvPath.text = "$trackInfo${item.uriString}"
             btnRemove.setOnClickListener { onRemove(item) }
         }

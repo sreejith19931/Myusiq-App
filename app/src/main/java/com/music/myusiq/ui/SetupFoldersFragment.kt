@@ -23,6 +23,7 @@ import com.music.myusiq.ui.adapters.CustomFolderAdapter
 import com.music.myusiq.ui.adapters.CustomFolderItem
 import com.music.myusiq.ui.adapters.FolderAdapter
 import com.music.myusiq.utils.FolderPreferences
+import com.music.myusiq.utils.applyAppTypography
 import com.music.myusiq.utils.PlatformUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -145,6 +146,10 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
     private fun setupSmartPresets() {
         val prefs = FolderPreferences(requireContext())
 
+        binding.chipExcludeVoiceNotes.applyAppTypography()
+        binding.chipExcludeMessaging.applyAppTypography()
+        binding.chipExcludeRingtones.applyAppTypography()
+
         binding.chipExcludeVoiceNotes.isChecked = prefs.isExcludeVoiceNotesEnabled()
         binding.chipExcludeMessaging.isChecked = prefs.isExcludeMessagingEnabled()
         binding.chipExcludeRingtones.isChecked = prefs.isExcludeRingtonesEnabled()
@@ -226,11 +231,12 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
         val ctx = context ?: return
         val prefs = FolderPreferences(ctx)
 
-        // Initialize setup folders default: deselect all discovered folders by default on initial setup
+        // Mark the setup folder step as initialized. Do NOT seed every
+        // discovered directory into the blacklist: "Scan All Audio" must
+        // include everything by default (users exclude via the toggles), and
+        // in Whitelist Only mode the SAF tree URIs govern scanning - seeding
+        // exclusions would permanently veto the folder the user whitelists.
         if (!prefs.isSetupFoldersInitialized() && folderMap.isNotEmpty()) {
-            folderMap.keys.forEach { path ->
-                prefs.toggleFolderBlacklist(path, isIncluded = false)
-            }
             prefs.setSetupFoldersInitialized(true)
         }
 
@@ -267,6 +273,19 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
         val prefs = FolderPreferences(requireContext())
         prefs.addAllowedFolderUri(uri.toString())
 
+        // The whitelist entry is explicit user intent: drop any blacklist
+        // entries covering this folder (the folder itself or an ancestor of
+        // it - setup's initial "deselect all" seeding would otherwise veto
+        // the chosen folder). Descendant entries stay so the user can still
+        // exclude subfolders of a whitelisted tree.
+        val resolved = AndroidMusicScanner(requireContext()).getAllowedFolderUris()
+        if (resolved.isNotEmpty()) {
+            val bl = prefs.getBlacklistedFolderPaths().filterNot { bl ->
+                resolved.any { r -> bl == r || r.startsWith(bl) }
+            }.toSet()
+            prefs.setBlacklistedFolderPaths(bl)
+        }
+
         updateUI()
         loadDeviceFolders(forceRescan = true)
     }
@@ -296,6 +315,7 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
             binding.cardDiscoveredFolders.visibility = View.GONE
             binding.cardWhitelistFolders.visibility = View.VISIBLE
 
+            val resolvedFolderUris = AndroidMusicScanner(requireContext()).getAllowedFolderUris()
             val customItems = selectedFolders.map { uri ->
                 val folderName = if (DocumentsContract.isTreeUri(uri)) {
                     val documentId = DocumentsContract.getTreeDocumentId(uri)
@@ -303,7 +323,12 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
                 } else {
                     uri.lastPathSegment ?: "Custom Folder"
                 }
-                CustomFolderItem(uriString = uri.toString(), displayName = folderName)
+                // Show a human-readable path under the name instead of the raw
+                // content:// URI the picker returns.
+                val resolvedPath = resolvedFolderUris.firstOrNull { p ->
+                    p == folderName.lowercase() || p.endsWith("/${folderName.lowercase()}")
+                }
+                CustomFolderItem(uriString = resolvedPath ?: uri.toString(), displayName = folderName)
             }
 
             customFolderAdapter.submitList(customItems)

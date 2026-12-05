@@ -6,7 +6,8 @@
     android:layout_height="match_parent"
     android:background="@android:color/black"
     android:clickable="true"
-    android:focusable="true">
+    android:focusable="true"
+    android:fitsSystemWindows="true">
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btnExitDriving"
@@ -95,6 +96,7 @@
         android:textStyle="bold"
         android:ellipsize="marquee"
         android:singleLine="true"
+        android:marqueeRepeatLimit="3"
         app:layout_constraintBottom_toTopOf="@+id/tvDrivingArtist"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

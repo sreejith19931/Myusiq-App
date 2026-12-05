@@ -92,6 +92,12 @@ class JanitorScanUseCase(
                             if (isTrackProcessed(song) && !isMessyOrUnknownTrack(song) && hasArtNow) {
                                 return@withPermit
                             }
+                            // Track whether this track ends up in the review
+                            // list; the Janitor screen promised it would be
+                            // reviewed (it was listed as messy or missing
+                            // artwork), so it must never silently vanish.
+                            val resultsBefore = results.size
+                            var matchDismissed = false
                             kotlinx.coroutines.withTimeoutOrNull(30000L) {
                                 // 1. Sanitize metadata using song properties
                                 val sanitizedSong = metadataSanitizerUseCase.sanitize(
@@ -124,8 +130,9 @@ class JanitorScanUseCase(
 
                                 val bestMatch: SuggestedMetadataItem? = suggestions.maxByOrNull { it.confidenceScore }
                                 val isHighConfidence = bestMatch != null && bestMatch.confidenceScore >= 0.85f
+                                matchDismissed = bestMatch != null && dismissed.contains(dismissKey(song.id.toString(), bestMatch))
 
-                                if (bestMatch != null && !dismissed.contains(dismissKey(song.id.toString(), bestMatch))) {
+                                if (bestMatch != null && !matchDismissed) {
                                     val isComplete = bestMatch.suggestedTitle.isNotBlank() && bestMatch.suggestedArtist.isNotBlank() && bestMatch.suggestedAlbum.isNotBlank()
 
                                     val artworkUri: Uri? = if (!bestMatch.suggestedArtUri.isNullOrBlank()) {
@@ -180,6 +187,16 @@ class JanitorScanUseCase(
                                     results.add(item)
                                 }
                             } ?: run {
+                                addFallbackItem(song, context, albumArtworkMap, results)
+                            }
+                            // No online match at all (fast network response
+                            // with zero suggestions)? Still surface the track
+                            // as a manual-search item — otherwise the review
+                            // sheet reports "all pristine" even though the
+                            // scan was started because this track needed help.
+                            // A match the user previously dismissed stays
+                            // silenced.
+                            if (results.size == resultsBefore && !matchDismissed) {
                                 addFallbackItem(song, context, albumArtworkMap, results)
                             }
                         } catch (e: Exception) {

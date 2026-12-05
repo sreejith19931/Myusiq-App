@@ -48,6 +48,9 @@ class AlphabetIndexBar @JvmOverloads constructor(
     fun updateActivePositions(map: Map<Char, Int>) {
         activePositions.clear()
         activePositions.putAll(map)
+        // Fast-scrolling is pointless on tiny lists (empty playlist, 1-track
+        // album) — hide the rail there instead of floating it over empty space
+        visibility = if (map.size < 6) android.view.View.GONE else android.view.View.VISIBLE
         invalidate()
     }
 
