@@ -2,6 +2,17 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.8.1] - 2026-12-05
+
+### Added
+- **Parametric EQ quick shapes**: one-tap Bass Boost, Vocal Clarity, Bright, and Warm presets, each with an automatic headroom preamp so boosts stay clean.
+- **Live response curve**: the Parametric EQ card now draws the combined frequency response of your bands (20 Hz-20 kHz), updating as you drag sliders, so you can see the effect before you hear it.
+- **Manual preamp slider** (-12 to +12 dB) in the Parametric EQ card.
+
+### Improved
+- Band rows are easier to use: labeled Gain and Q sliders with live values, and a frequency dropdown offering the standard octave series (31 Hz-16 kHz) alongside free entry.
+- Consistent decimal formatting in the EQ regardless of device language, singular/plural-aware band summary, and a proper "Remove band" label for screen readers.
+
 ## [1.8.0] - 2026-12-04
 
 ### Added
