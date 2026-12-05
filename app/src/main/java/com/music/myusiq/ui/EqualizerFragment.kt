@@ -45,6 +45,158 @@ class EqualizerFragment : Fragment(R.layout.fragment_equalizer) {
 
     private val profiles = arrayOf("Device Speaker", "Wired Headphones", "Bluetooth Audio")
 
+    private val peqImportLauncher = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri == null) return@registerForActivityResult
+        val ctx = context ?: return@registerForActivityResult
+        val bands = try {
+            val csv = requireContext().contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+            if (csv.isNullOrBlank()) null else com.music.myusiq.audio.ParametricEqStore.parseAutoEqCsv(csv)
+        } catch (_: Exception) {
+            null
+        }
+        if (bands == null || bands.first.isEmpty()) {
+            android.widget.Toast.makeText(ctx, R.string.peq_import_fail, android.widget.Toast.LENGTH_SHORT).show()
+            return@registerForActivityResult
+        }
+        com.music.myusiq.audio.ParametricEqStore.setBands(ctx, bands.first, bands.second)
+        view?.findViewById<MaterialSwitch>(R.id.switchPeq)?.isChecked = true
+        com.music.myusiq.audio.ParametricEqStore.setEnabled(ctx, true)
+        rebuildPeqBands()
+        android.widget.Toast.makeText(
+            ctx,
+            getString(R.string.peq_import_ok, bands.first.size, formatDb(bands.second)),
+            android.widget.Toast.LENGTH_SHORT
+        ).show()
+    }
+
+    private fun formatDb(value: Double): String = String.format("%.1f", value)
+
+    private fun rebuildPeqBands() {
+        val container = view?.findViewById<LinearLayout>(R.id.llPeqBands) ?: return
+        val ctx = context ?: return
+        container.removeAllViews()
+        val bands = com.music.myusiq.audio.ParametricEqStore.bands
+        bands.forEachIndexed { index, band ->
+            container.addView(buildPeqBandRow(ctx, index, band))
+        }
+        updatePeqSummary()
+    }
+
+    private fun updatePeqSummary() {
+        val tv = view?.findViewById<TextView>(R.id.tvPeqSummary) ?: return
+        val bands = com.music.myusiq.audio.ParametricEqStore.bands
+        tv.text = if (bands.isEmpty()) {
+            getString(R.string.peq_summary_empty)
+        } else {
+            getString(R.string.peq_summary, bands.size, formatDb(com.music.myusiq.audio.ParametricEqStore.preampDb))
+        }
+    }
+
+    private fun dp(value: Int): Int =
+        (value * resources.displayMetrics.density).toInt()
+
+    @SuppressLint("SetTextI18n")
+    private fun buildPeqBandRow(ctx: Context, index: Int, band: com.music.myusiq.audio.ParametricEqStore.Band): View {
+        val row = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(0, dp(8), 0, dp(8))
+        }
+
+        val header = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+
+        val freqInput = android.widget.EditText(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(dp(96), LinearLayout.LayoutParams.WRAP_CONTENT)
+            hint = getString(R.string.peq_band_freq_hint)
+            inputType = android.text.InputType.TYPE_CLASS_NUMBER or android.text.InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(if (band.freqHz == band.freqHz.toLong().toDouble()) band.freqHz.toLong().toString() else "%.1f".format(band.freqHz))
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        }
+        header.addView(freqInput)
+
+        val gainText = TextView(ctx).apply {
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(12) }
+            text = "%+.1f dB".format(band.gainDb)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+        }
+        header.addView(gainText)
+
+        val delete = androidx.appcompat.widget.AppCompatImageButton(ctx).apply {
+            setImageResource(R.drawable.ic_remove)
+            setBackgroundResource(android.R.color.transparent)
+            importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
+            contentDescription = getString(R.string.peq_clear)
+            layoutParams = LinearLayout.LayoutParams(dp(36), dp(36))
+        }
+        header.addView(delete)
+        row.addView(header)
+
+        var currentBand = band
+
+        fun commit() {
+            val freq = freqInput.text?.toString()?.toDoubleOrNull() ?: currentBand.freqHz
+            com.music.myusiq.audio.ParametricEqStore.bands.toMutableList().apply {
+                if (index < size) this[index] = currentBand.copy(freqHz = freq.coerceIn(10.0, 24000.0))
+                com.music.myusiq.audio.ParametricEqStore.setBands(ctx, this)
+            }
+            updatePeqSummary()
+        }
+
+        val gainSlider = com.google.android.material.slider.Slider(ctx).apply {
+            valueFrom = -12f
+            valueTo = 12f
+            stepSize = 0.5f
+            value = band.gainDb.toFloat()
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            addOnChangeListener { _, value, fromUser ->
+                if (!fromUser) return@addOnChangeListener
+                gainText.text = "%+.1f dB".format(value)
+                currentBand = currentBand.copy(gainDb = value.toDouble())
+                com.music.myusiq.audio.ParametricEqStore.bands.toMutableList().apply {
+                    if (index < size) this[index] = currentBand
+                    com.music.myusiq.audio.ParametricEqStore.setBands(ctx, this)
+                }
+                updatePeqSummary()
+            }
+        }
+        row.addView(gainSlider)
+
+        val qSlider = com.google.android.material.slider.Slider(ctx).apply {
+            valueFrom = 0.2f
+            valueTo = 16f
+            stepSize = 0.1f
+            value = band.q.toFloat()
+            layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT)
+            addOnChangeListener { _, value, fromUser ->
+                if (!fromUser) return@addOnChangeListener
+                currentBand = currentBand.copy(q = value.toDouble())
+                // Q changes don't update the label text; commit via shared store
+                com.music.myusiq.audio.ParametricEqStore.bands.toMutableList().apply {
+                    if (index < size) this[index] = currentBand
+                    com.music.myusiq.audio.ParametricEqStore.setBands(ctx, this)
+                }
+            }
+        }
+        row.addView(qSlider)
+
+        freqInput.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) commit()
+        }
+
+        delete.setOnClickListener {
+            val list = com.music.myusiq.audio.ParametricEqStore.bands.toMutableList()
+            if (index < list.size) list.removeAt(index)
+            com.music.myusiq.audio.ParametricEqStore.setBands(ctx, list)
+            rebuildPeqBands()
+        }
+
+        return row
+    }
+
     @SuppressLint("ClickableViewAccessibility")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
@@ -222,6 +374,34 @@ class EqualizerFragment : Fragment(R.layout.fragment_equalizer) {
                 android.widget.Toast.makeText(context, "Export failed: ${e.message}", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
+
+        // ---- Parametric EQ ----
+        val switchPeq = view.findViewById<MaterialSwitch>(R.id.switchPeq)
+        switchPeq.isChecked = com.music.myusiq.audio.ParametricEqStore.enabled
+        switchPeq.setOnCheckedChangeListener { _, isChecked ->
+            com.music.myusiq.audio.ParametricEqStore.setEnabled(requireContext(), isChecked)
+            updatePeqSummary()
+        }
+        view.findViewById<MaterialButton>(R.id.btnPeqImport)?.setOnClickListener {
+            peqImportLauncher.launch(arrayOf("text/*", "text/csv", "application/csv", "text/plain"))
+        }
+        view.findViewById<MaterialButton>(R.id.btnPeqAddBand)?.setOnClickListener {
+            val bands = com.music.myusiq.audio.ParametricEqStore.bands
+            if (bands.size >= 16) {
+                android.widget.Toast.makeText(requireContext(), R.string.peq_band_limit, android.widget.Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            val newBand = com.music.myusiq.audio.ParametricEqStore.Band(1000.0, 0.0, 1.4)
+            com.music.myusiq.audio.ParametricEqStore.setBands(requireContext(), bands + newBand)
+            rebuildPeqBands()
+        }
+        view.findViewById<MaterialButton>(R.id.btnPeqClear)?.setOnClickListener {
+            com.music.myusiq.audio.ParametricEqStore.setBands(requireContext(), emptyList(), 0.0)
+            com.music.myusiq.audio.ParametricEqStore.setEnabled(requireContext(), false)
+            switchPeq.isChecked = false
+            rebuildPeqBands()
+        }
+        rebuildPeqBands()
 
         context?.let { ctx ->
             com.music.myusiq.utils.PageGuideManager.showGuideIfNeeded(

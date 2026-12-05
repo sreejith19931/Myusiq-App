@@ -15,6 +15,39 @@ import com.music.myusiq.R
 class AudioSettingsFragment : Fragment(R.layout.fragment_settings_audio) {
     private val viewModel: PlaybackViewModel by activityViewModels()
 
+    override fun onResume() {
+        super.onResume()
+        // Returning from the Last.fm browser approval: exchange the pending
+        // request token for a session key.
+        val root = view ?: return
+        val prefs = requireContext().getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        if (com.music.myusiq.utils.ScrobbleManager.pendingLastFmToken(requireContext()) != null) {
+            val connected = java.util.concurrent.CompletableFuture.supplyAsync {
+                com.music.myusiq.utils.ScrobbleManager.completeLastFmAuth(requireContext())
+            }.get()
+            if (connected) {
+                updateLastFmStatus(root, prefs)
+                root.findViewById<MaterialSwitch>(R.id.switchScrobbleLf).isChecked = true
+            } else {
+                android.widget.Toast.makeText(
+                    requireContext(), R.string.scrobble_lf_login_fail, android.widget.Toast.LENGTH_LONG
+                ).show()
+            }
+        } else {
+            updateLastFmStatus(root, prefs)
+        }
+    }
+
+    private fun updateLastFmStatus(root: View, prefs: android.content.SharedPreferences) {
+        val status = root.findViewById<TextView>(R.id.tvLfStatus)
+        val session = com.music.myusiq.utils.ScrobbleManager.lastFmSessionKey(requireContext())
+        status.text = if (session.isNotBlank()) {
+            getString(R.string.scrobble_lf_logged, com.music.myusiq.utils.ScrobbleManager.lastFmUsername(requireContext()))
+        } else {
+            getString(R.string.scrobble_lf_not_connected)
+        }
+    }
+
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         
@@ -143,5 +176,104 @@ class AudioSettingsFragment : Fragment(R.layout.fragment_settings_audio) {
                 .setPositiveButton(R.string.got_it) { dialog, _ -> dialog.dismiss() }
                 .show()
         }
+
+        // ---- Scrobbling ----
+        val switchLb = view.findViewById<MaterialSwitch>(R.id.switchScrobbleLb)
+        val panelLb = view.findViewById<View>(R.id.panelListenBrainz)
+        val etLbToken = view.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etListenBrainzToken)
+        val tvLbStatus = view.findViewById<TextView>(R.id.tvLbStatus)
+
+        switchLb.isChecked = com.music.myusiq.utils.ScrobbleManager.isListenBrainzEnabled(requireContext())
+        etLbToken.setText(com.music.myusiq.utils.ScrobbleManager.listenBrainzToken(requireContext()))
+        panelLb.visibility = if (switchLb.isChecked) View.VISIBLE else View.GONE
+
+        switchLb.setOnCheckedChangeListener { _, isChecked ->
+            sharedPreferences.edit { putBoolean("scrobble_lb_enabled", isChecked) }
+            panelLb.visibility = if (isChecked) View.VISIBLE else View.GONE
+        }
+
+        etLbToken.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) {
+                val token = etLbToken.text?.toString()?.trim().orEmpty()
+                val changed = token != com.music.myusiq.utils.ScrobbleManager.listenBrainzToken(requireContext())
+                sharedPreferences.edit { putString("scrobble_lb_token", token) }
+                if (changed && token.isNotBlank()) validateListenBrainzToken(etLbToken, tvLbStatus)
+                if (!changed && token.isBlank()) tvLbStatus.text = ""
+            }
+        }
+
+        etLbToken.setOnEditorActionListener { _, _, _ ->
+            sharedPreferences.edit { putString("scrobble_lb_token", etLbToken.text?.toString()?.trim().orEmpty()) }
+            validateListenBrainzToken(etLbToken, tvLbStatus)
+            false
+        }
+
+        val switchLf = view.findViewById<MaterialSwitch>(R.id.switchScrobbleLf)
+        val panelLf = view.findViewById<View>(R.id.panelLastFm)
+        val etLfKey = view.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etLastFmApiKey)
+        val etLfSecret = view.findViewById<com.google.android.material.textfield.TextInputEditText>(R.id.etLastFmSecret)
+
+        switchLf.isChecked = com.music.myusiq.utils.ScrobbleManager.isLastFmEnabled(requireContext()) &&
+            com.music.myusiq.utils.ScrobbleManager.lastFmSessionKey(requireContext()).isNotBlank()
+        etLfKey.setText(com.music.myusiq.utils.ScrobbleManager.lastFmApiKey(requireContext()))
+        etLfSecret.setText(com.music.myusiq.utils.ScrobbleManager.lastFmSecret(requireContext()))
+        panelLf.visibility = if (switchLf.isChecked) View.VISIBLE else View.GONE
+
+        switchLf.setOnCheckedChangeListener { _, isChecked ->
+            sharedPreferences.edit { putBoolean("scrobble_lf_enabled", isChecked) }
+            panelLf.visibility = if (isChecked) View.VISIBLE else View.GONE
+        }
+
+        etLfKey.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) sharedPreferences.edit { putString("scrobble_lf_api_key", etLfKey.text?.toString()?.trim().orEmpty()) }
+        }
+        etLfSecret.setOnFocusChangeListener { _, hasFocus ->
+            if (!hasFocus) sharedPreferences.edit { putString("scrobble_lf_secret", etLfSecret.text?.toString()?.trim().orEmpty()) }
+        }
+
+        view.findViewById<View>(R.id.btnLastFmLogin).setOnClickListener {
+            val apiKey = etLfKey.text?.toString()?.trim().orEmpty()
+            val secret = etLfSecret.text?.toString()?.trim().orEmpty()
+            if (apiKey.isBlank() || secret.isBlank()) {
+                android.widget.Toast.makeText(requireContext(), R.string.scrobble_lf_needs_keys, android.widget.Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            sharedPreferences.edit {
+                putString("scrobble_lf_api_key", apiKey)
+                putString("scrobble_lf_secret", secret)
+            }
+            val authUri = java.util.concurrent.CompletableFuture.supplyAsync {
+                com.music.myusiq.utils.ScrobbleManager.beginLastFmAuth(requireContext())
+            }.get()
+            if (authUri != null) {
+                try {
+                    startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, authUri))
+                } catch (_: Exception) {
+                    android.widget.Toast.makeText(requireContext(), R.string.scrobble_lf_login_fail, android.widget.Toast.LENGTH_LONG).show()
+                }
+            } else {
+                android.widget.Toast.makeText(requireContext(), R.string.scrobble_lf_login_fail, android.widget.Toast.LENGTH_LONG).show()
+            }
+        }
+
+        updateLastFmStatus(view, sharedPreferences)
+    }
+
+    private fun validateListenBrainzToken(
+        etToken: com.google.android.material.textfield.TextInputEditText,
+        tvStatus: TextView,
+    ) {
+        val token = etToken.text?.toString()?.trim().orEmpty()
+        if (token.isBlank()) return
+        tvStatus.setText(R.string.scrobble_lb_fail)
+        java.util.concurrent.CompletableFuture.supplyAsync {
+            com.music.myusiq.utils.ScrobbleManager.validateListenBrainzToken(token)
+        }.thenAccept { ok ->
+            val activity = this.activity ?: return@thenAccept
+            activity.runOnUiThread {
+                tvStatus.setText(if (ok) R.string.scrobble_lb_ok else R.string.scrobble_lb_fail)
+            }
+        }
     }
 }
+

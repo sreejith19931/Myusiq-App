@@ -61,7 +61,15 @@
             android:launchMode="singleTask"
             android:configChanges="screenLayout|smallestScreenSize"
             android:windowSoftInputMode="adjustNothing"
-            android:theme="@style/Theme_Myusiq"/>
+            android:theme="@style/Theme_Myusiq">
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="myusiq" android:host="action" />
+            </intent-filter>
+            <meta-data android:name="android.app.shortcuts" android:resource="@xml/shortcuts" />
+        </activity>
 
         <provider
             android:name="androidx.core.content.FileProvider"
@@ -83,6 +91,17 @@
                 android:resource="@xml/widget_info_standard" />
         </receiver>
 
+        <!-- 4×2 variant of the standard widget -->
+        <receiver android:name="com.music.myusiq.service.MyusiqWidgetProvider$MyusiqWidgetProvider4x2"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_standard_4x2" />
+        </receiver>
+
         <receiver android:name="com.music.myusiq.service.MyusiqSolidWidgetProvider"
             android:exported="true"
             tools:ignore="ExportedReceiver">
@@ -91,6 +110,17 @@
             </intent-filter>
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info_solid" />
+        </receiver>
+
+        <!-- 2×2 variant of the solid widget -->
+        <receiver android:name="com.music.myusiq.service.MyusiqSolidWidgetProvider$MyusiqSolidWidgetProvider2x2"
+            android:exported="true"
+            tools:ignore="ExportedReceiver">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider"
+                android:resource="@xml/widget_info_solid_2x2" />
         </receiver>
 
         <!-- Exported by design: headset/media-button routing (Media3) -->

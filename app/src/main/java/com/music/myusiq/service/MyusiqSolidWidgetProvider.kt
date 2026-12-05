@@ -26,7 +26,11 @@ import com.music.myusiq.R
 import com.music.myusiq.domain.models.Song
 import java.io.File
 
-class MyusiqSolidWidgetProvider : AppWidgetProvider() {
+open class MyusiqSolidWidgetProvider : AppWidgetProvider() {
+
+    /** 2×2 registered variant — same rendering pipeline, compact square default. */
+    class MyusiqSolidWidgetProvider2x2 : MyusiqSolidWidgetProvider()
+
 
     private fun startServiceSafely(context: Context, intent: Intent) {
         try {
@@ -64,7 +68,7 @@ class MyusiqSolidWidgetProvider : AppWidgetProvider() {
     }
 
     companion object {
-        fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, song: Song? = null, isPlaying: Boolean = false, currentPos: Long = 0) {
+        fun updateAppWidget(context: Context, appWidgetManager: AppWidgetManager, appWidgetId: Int, song: Song? = null, isPlaying: Boolean = false, currentPos: Long = 0, shuffleOn: Boolean = false) {
             val standardViews = RemoteViews(context.packageName, R.layout.layout_widget_solid)
             val expandedViews = RemoteViews(context.packageName, R.layout.layout_widget_solid_expanded)
 
@@ -83,12 +87,12 @@ class MyusiqSolidWidgetProvider : AppWidgetProvider() {
             }
 
             // Setup common intents
-            setupIntents(context, standardViews)
-            setupIntents(context, expandedViews)
+            setupIntents(context, standardViews, shuffleOn)
+            setupIntents(context, expandedViews, shuffleOn)
 
             if (song != null) {
-                updateViewsWithSong(context, standardViews, song, isPlaying, currentPos)
-                updateViewsWithSong(context, expandedViews, song, isPlaying, currentPos)
+                updateViewsWithSong(context, standardViews, song, isPlaying, currentPos, shuffleOn)
+                updateViewsWithSong(context, expandedViews, song, isPlaying, currentPos, shuffleOn)
                 
                 // Update text immediately
                 appWidgetManager.updateAppWidget(appWidgetId, views)
@@ -101,7 +105,9 @@ class MyusiqSolidWidgetProvider : AppWidgetProvider() {
             }
         }
 
-        private fun setupIntents(context: Context, views: RemoteViews) {
+        private fun setupIntents(context: Context, views: RemoteViews, shuffleOn: Boolean = false) {
+            val shuffleIntent = Intent(context, PlaybackService::class.java).apply { action = "SHUFFLE" }
+            views.setOnClickPendingIntent(R.id.widgetBtnShuffle, PendingIntent.getForegroundService(context, 203, shuffleIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
             val playIntent = Intent(context, PlaybackService::class.java).apply { action = "TOGGLE_PLAY_PAUSE" }
             views.setOnClickPendingIntent(R.id.widgetBtnPlayPause, PendingIntent.getForegroundService(context, 200, playIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
 
@@ -111,11 +117,14 @@ class MyusiqSolidWidgetProvider : AppWidgetProvider() {
             val prevIntent = Intent(context, PlaybackService::class.java).apply { action = "PREV" }
             views.setOnClickPendingIntent(R.id.widgetBtnPrev, PendingIntent.getForegroundService(context, 202, prevIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
 
+            // Active shuffle gets a highlighted tint; inactive keeps the plain icon
+            views.setInt(R.id.widgetBtnShuffle, "setColorFilter", if (shuffleOn) 0xFFD08770.toInt() else 0xFFFFFFFF.toInt())
+
             val appIntent = Intent(context, MainActivity::class.java)
             views.setOnClickPendingIntent(R.id.widgetRoot, PendingIntent.getActivity(context, 23, appIntent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE))
         }
 
-        private fun updateViewsWithSong(context: Context, views: RemoteViews, song: Song, isPlaying: Boolean, currentPos: Long) {
+        private fun updateViewsWithSong(context: Context, views: RemoteViews, song: Song, isPlaying: Boolean, currentPos: Long, shuffleOn: Boolean = false) {
             views.setTextViewText(R.id.widgetTitle, song.title)
             views.setTextViewText(R.id.widgetArtist, song.artist)
             views.setImageViewResource(R.id.widgetBtnPlayPause, if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
@@ -213,11 +222,16 @@ class MyusiqSolidWidgetProvider : AppWidgetProvider() {
                 .into(target)
         }
 
-        fun updateAllWidgets(context: Context, song: Song?, isPlaying: Boolean, currentPos: Long = 0) {
+        fun updateAllWidgets(context: Context, song: Song?, isPlaying: Boolean, currentPos: Long = 0, shuffleOn: Boolean = false) {
+            // Cover the base provider AND the 2×2 variant by scanning installed
+            // providers of this package routed by class name.
             val appWidgetManager = AppWidgetManager.getInstance(context)
-            val ids = appWidgetManager.getAppWidgetIds(ComponentName(context, MyusiqSolidWidgetProvider::class.java))
-            for (id in ids) {
-                updateAppWidget(context, appWidgetManager, id, song, isPlaying, currentPos)
+            for (info in appWidgetManager.getInstalledProviders()) {
+                if (info.provider.packageName != context.packageName) continue
+                if (!info.provider.className.startsWith("com.music.myusiq.service.MyusiqSolid")) continue
+                for (id in appWidgetManager.getAppWidgetIds(info.provider)) {
+                    updateAppWidget(context, appWidgetManager, id, song, isPlaying, currentPos, shuffleOn)
+                }
             }
         }
     }

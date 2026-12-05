@@ -29,6 +29,17 @@ class MusicRepository(
         }
         
         val overrides = songDao.getAllOverrides().associateBy { PlatformUtils.normalizePath(it.path).lowercase() }
+
+        // A whitelist entry is explicit user intent, so a stale/auto-seeded
+        // blacklist entry that covers the allowed folder itself (an ancestor
+        // directory, e.g. setup's initial "deselect all" seeding) must not
+        // veto it. Descendant blacklist entries still apply.
+        val effectiveBlacklist = blacklistedPaths.filterNot { bl ->
+            // Only blacklist entries that are the allowed folder itself or an
+            // ancestor of it are vetoed; descendant entries (subfolders) stay
+            // effective so users can still exclude parts of a whitelisted tree.
+            effectiveAllowedPaths.any { allowed -> bl == allowed || allowed.startsWith(bl) }
+        }.toSet()
         
         rawSongs.asSequence().filter { raw ->
             val normPath = PlatformUtils.normalizePath(raw.path)
@@ -41,9 +52,11 @@ class MusicRepository(
             val isAllowed = effectiveAllowedPaths.isEmpty() || effectiveAllowedPaths.any { normPathLower.startsWith(it) }
             if (!isAllowed) return@filter false
             
-            // Check blacklist
+            // Check blacklist: substring match so keyword entries from the
+            // exclusion chips ("whatsapp audio", "voice recorder", ...) also
+            // apply, not just absolute directory paths.
             val parentFolder = normPath.substringBeforeLast('/', "").lowercase()
-            if (blacklistedPaths.contains(parentFolder)) return@filter false
+            if (effectiveBlacklist.any { parentFolder.contains(it) }) return@filter false
             
             true
         }.map { raw ->
@@ -90,9 +103,13 @@ class MusicRepository(
             }
         }
 
+        val effectiveBlacklist = blacklistedPaths.filterNot { bl ->
+            effectiveAllowedPaths.any { allowed -> bl == allowed || allowed.startsWith(bl) }
+        }.toSet()
+
         folderMap.map { (path, count) ->
             val isAllowed = effectiveAllowedPaths.isEmpty() || effectiveAllowedPaths.any { path.lowercase().startsWith(it.lowercase()) }
-            val isBlacklisted = blacklistedPaths.contains(path)
+            val isBlacklisted = effectiveBlacklist.any { path.lowercase().contains(it) }
             FolderItem(path, count, isAllowed && !isBlacklisted)
         }.sortedBy { it.folderName.lowercase() }
     }

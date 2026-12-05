@@ -250,12 +250,15 @@ class AnimationHelper(
         btnPlayPause.elevation = offset * 6 * density
         progressPlayer.alpha = (1f - (offset / 0.15f)).coerceIn(0f, 1f)
         
-        if (offset < 0.01f || offset > 0.99f) {
+        if (offset > 0.99f) {
             if (!tvFullTrackTitle.isSelected) {
                 tvFullTrackTitle.isSelected = true
                 tvFullTrackTitle.ellipsize = TextUtils.TruncateAt.MARQUEE
             }
         } else {
+            // Collapsed mini bar: keep the title centered with END ellipsis so it
+            // stays horizontally aligned with the artist line (a scrolling
+            // marquee title would drift left of the artist's center).
             if (tvFullTrackTitle.isSelected) {
                 tvFullTrackTitle.isSelected = false
                 tvFullTrackTitle.ellipsize = TextUtils.TruncateAt.END
@@ -275,8 +278,14 @@ class AnimationHelper(
         val scrimView = root.findViewById<View>(R.id.playerScrim)
         
         if (isBlurredModeCached) {
-            blurredBg?.alpha = offset
-            scrimView?.alpha = offset * 0.75f 
+            // Keep a dimmed blurred-art layer visible on the collapsed mini bar
+            // so the bar carries the same background as the full player instead
+            // of the flat surface color. The floor alpha keeps bar content
+            // readable; it crossfades into the full-strength background as the
+            // sheet expands.
+            val miniFloor = 0.45f
+            blurredBg?.alpha = miniFloor + (1f - miniFloor) * offset
+            scrimView?.alpha = offset * 0.75f
             bgView?.alpha = 1.0f // Keep solid background fully opaque but hidden behind blurred art
         } else {
             blurredBg?.alpha = 0f

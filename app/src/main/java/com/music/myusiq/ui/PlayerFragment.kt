@@ -326,6 +326,8 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         tvLyricOverlay = view.findViewById(R.id.tvLyricOverlay)
         tvMinimalistLyric = view.findViewById(R.id.tvMinimalistLyric)
         layoutLyricsControls = view.findViewById(R.id.layoutLyricsControls)
+        // Player starts on the album-art face, so the lyric tools pill is hidden.
+        layoutLyricsControls.isVisible = false
         layoutLyricsLoading = view.findViewById(R.id.layoutLyricsLoading)
         layoutLyricsError = view.findViewById(R.id.layoutLyricsError)
         tvLyricsError = view.findViewById(R.id.tvLyricsError)
@@ -575,11 +577,10 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
                         if (useBlurred) {
                             animationHelper.cancelBackgroundAnimation()
                             updateBlurredBackground(viewModel.currentPlayingSong.value)
-                            // If we are already expanded, ensure alpha is updated
-                            val mainActivity = activity as? MainActivity
-                            if (mainActivity != null && !mainActivity.isPlayerCollapsed()) {
-                                setTransitionAlpha(1.0f)
-                            }
+                            // Always re-sync the transition alphas so the collapsed
+                            // mini bar picks up the dimmed blurred floor immediately
+                            // (not just when the sheet is already expanded).
+                            setTransitionAlpha(animationHelper.getCurrentAlphaOffset())
                         } else {
                             ivBlurredBackground.alpha = 0f
                             if (animationHelper.getCurrentAlphaOffset() > 0.9f) bgView?.alpha = 1f
@@ -624,6 +625,10 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
                 launch { viewModel.currentPlayingSong.collectLatest { song -> updateSongUI(song) } }
                 launch { viewModel.isPlaying.collectLatest { isPlaying -> 
                     btnPlayPause.setIconResource(if (isPlaying) R.drawable.ic_pause else R.drawable.ic_play)
+                    // TalkBack: announce the actual state instead of the
+                    // static "Play Music" label.
+                    btnPlayPause.contentDescription = if (isPlaying)
+                        getString(R.string.cd_pause) else getString(R.string.cd_play)
                 } }
                 launch { viewModel.currentPosition.collectLatest { pos -> 
                     tvCurrentTime.text = formatTime(pos)
@@ -661,15 +666,18 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
                     isLyricFocusBlurCached = it
                     lyricsAdapter.notifyDataSetChanged()
                 } }
-                launch { themeManager.themeModeFlow.collectLatest { 
-                    // Re-apply palette when theme mode changes to update adaptive colors
-                    ivFullAlbumArt.drawable?.let { drawable ->
-                        if (drawable is BitmapDrawable) {
-                            Palette.from(drawable.bitmap).generate { palette ->
-                                palette?.let { applyPaletteToPlayer(it) }
-                            }
-                        }
-                    }
+                launch { themeManager.themeModeFlow.collectLatest {
+                    // Re-apply palette when theme mode changes so adaptive colors
+                    // (blended background, mini-player bar tint, text contrast)
+                    // are recomputed for the new theme immediately.
+                    // Force an artwork reload: at fragment (re)creation the album
+                    // art view is not populated yet, so palette extraction from
+                    // the current drawable would be skipped and the mini-player
+                    // would keep the previous theme's blended color until the
+                    // next track.
+                    android.util.Log.d("PF_DBG", "themeMode collector: mode=$it, song=${viewModel.currentPlayingSong.value?.id}")
+                    lastAnimatedSongId = -1L
+                    updateSongUI(viewModel.currentPlayingSong.value)
                 } }
             }
         }
@@ -685,6 +693,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
     }
 
     private fun updateSongUI(song: Song?) {
+        android.util.Log.d("PF_DBG", "updateSongUI: song=${song?.id} lastAnimated=$lastAnimatedSongId")
         if (song == null) {
             tvFullTrackTitle.text = getString(R.string.no_track_playing)
             tvFullArtistName.text = getString(R.string.unknown_artist)
@@ -703,7 +712,10 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         
         tvFullTrackTitle.text = song.title
         tvFullArtistName.text = song.artist
-        tvFullTrackTitle.isSelected = true
+        // Marquee only while the full player is expanded: in the collapsed mini
+        // bar a scrolling title drifts left and breaks the horizontal alignment
+        // with the artist line below it (which stays centered).
+        tvFullTrackTitle.isSelected = animationHelper.getCurrentAlphaOffset() > 0.99f
 
         val ctx = context
         if (ctx != null) {
@@ -854,6 +866,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         rvSelection.adapter = adapter
 
         val cgPosterThemes = dialogView.findViewById<com.google.android.material.chip.ChipGroup>(R.id.cgPosterThemes)
+        cgPosterThemes?.applyAppTypographyToChildren()
         cgPosterThemes?.setOnCheckedStateChangeListener { _, checkedIds ->
             when (checkedIds.firstOrNull()) {
                 R.id.chipThemeBlur -> {
@@ -935,6 +948,18 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         val context = context ?: return
         
         viewLifecycleOwner.lifecycleScope.launch {
+            // Ignore stale palette callbacks: after a theme switch the old fragment
+            // can briefly outlive the relaunch and its in-flight artwork load would
+            // otherwise bake the previous theme's blended colors over the new ones.
+            if (!isAdded) return@launch
+            val currentMode = themeManager.themeModeFlow.first()
+            val contextIsDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES
+            val staleContext = when (currentMode) {
+                "dark" -> !contextIsDark
+                "light" -> contextIsDark
+                else -> false
+            }
+            if (staleContext) return@launch
             if (!themeManager.useAlbumArtThemingFlow.first()) {
                 viewModel.currentVibrantColor.value = null
                 viewModel.currentBgColor.value = null
@@ -945,6 +970,8 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
                 val bgView = view?.findViewById<View>(R.id.playerPageBackground)
                 bgView?.setBackgroundColor(baseColor)
                 startLivingBackground(null) // Resets to base theme color
+                (activity as? MainActivity)?.refreshMiniPlayerTint()
+                setTransitionAlpha(animationHelper.getCurrentAlphaOffset())
                 return@launch
             }
 
@@ -964,6 +991,14 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
             
             viewModel.currentVibrantColor.value = vibrant
             viewModel.currentBgColor.value = blendedBg
+            // Re-tint the mini-player directly: the collector in MainActivity can
+            // miss this emission when the activity is mid-relaunch (theme change).
+            (activity as? MainActivity)?.refreshMiniPlayerTint()
+            // Repaint the player's page background: in collapsed state only
+            // setTransitionAlpha(0) paints currentBgColor behind the peek strip,
+            // and nothing re-runs it after a palette recompute — the strip keeps
+            // the old theme's color until the sheet is cycled.
+            setTransitionAlpha(animationHelper.getCurrentAlphaOffset())
             
             // Detect optimal text color based on the blended background's luminance
             val onBg = if (ColorUtils.calculateLuminance(blendedBg) > 0.5) Color.BLACK else Color.WHITE
@@ -1045,6 +1080,11 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
             // Help Question Icon & Audio Quality Badge Colors Sync
             val btnHelp = view?.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnPlayerHelp)
             btnHelp?.setIconTint(ColorStateList.valueOf(accent))
+
+            // Cast icon follows the accent like every other player button;
+            // the stock MediaRouteButton only tints at construction.
+            (view?.findViewById<com.music.myusiq.ui.components.TintedMediaRouteButton>(R.id.mediaRouteButton))
+                ?.setIndicatorTint(ColorStateList.valueOf(accent))
 
             val tvQualityText = view?.findViewById<TextView>(R.id.tvAudioQualityText)
             val ivQualityIcon = view?.findViewById<ImageView>(R.id.ivAudioQualityIcon)
@@ -1151,6 +1191,11 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         if (!isAdded) return
         val useOverlay = useLyricOverlayCached
         val useMinimalist = useMinimalistCached
+
+        // The lyric tools / tap-sync offset pill belongs on the lyrics face
+        // only: on the album-art face it floats over the artwork and follows
+        // every track change, reading as stuck UI.
+        layoutLyricsControls.isVisible = showingLyrics
 
         if (showingLyrics) {
             // Showing Lyrics Card
@@ -1912,12 +1957,17 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
             viewModel.currentVibrantColor.value = null
             viewModel.currentBgColor.value = null
             viewModel.currentOnBgColor.value = null
+            (activity as? MainActivity)?.refreshMiniPlayerTint()
+            setTransitionAlpha(animationHelper.getCurrentAlphaOffset())
             
             val themeBg = ThemeUtils.getThemeColor(context, android.R.attr.colorBackground)
             view?.findViewById<View>(R.id.playerPageBackground)?.setBackgroundColor(themeBg)
             
-            // Clear blurred background
-            ivBlurredBackground.alpha = 0f
+            // Clear blurred background (respecting the collapsed mini-bar floor
+            // so the dimmed blurred art stays visible after a theme/style change)
+            ivBlurredBackground.alpha = if (isBlurredModeCached) {
+                0.45f + 0.55f * animationHelper.getCurrentAlphaOffset()
+            } else 0f
             
             if (!isBlurredModeCached) {
                 startLivingBackground(null)

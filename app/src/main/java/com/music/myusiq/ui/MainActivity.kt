@@ -1,6 +1,7 @@
 package com.music.myusiq.ui
 
 import android.annotation.SuppressLint
+import android.content.Intent
 import android.content.SharedPreferences
 import android.content.res.ColorStateList
 import android.content.res.Configuration
@@ -22,6 +23,8 @@ import android.view.GestureDetector
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewOutlineProvider
+import android.graphics.Outline
 import android.view.ViewGroup
 import android.view.animation.AnticipateInterpolator
 import android.widget.ImageView
@@ -41,6 +44,7 @@ import com.google.android.material.color.DynamicColors
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
+import androidx.core.net.toUri
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
@@ -193,6 +197,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         themeSettingsManager = ThemeSettingsManager(this)
         themeManager = ThemeManager(this)
         permissionManager = PermissionManager(this)
+        handleShortcutIntent(intent)
 
         lifecycleScope.launch {
             combine(
@@ -273,11 +278,80 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
     }
 
+    /**
+     * Re-applies the adaptive mini-player tint from the current palette.
+     * Used after theme changes: the currentBgColor collector can miss an
+     * emission that happens while the activity is being relaunched by a
+     * night-mode change, leaving the bar in the previous theme's color.
+     */
+    fun refreshMiniPlayerTint() {
+        if (!::miniPlayerBar.isInitialized) return
+        val themeSurface = ThemeUtils.getThemeColor(this, com.google.android.material.R.attr.colorSurface)
+        val tint = viewModel.currentBgColor.value ?: themeSurface
+        miniPlayerBar.background?.mutate()?.setTint(tint)
+    }
+
+    override fun onStart() {
+        super.onStart()
+        refreshMiniPlayerTint()
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleShortcutIntent(intent)
+    }
+
+    /** App shortcuts (long-press icon): myusiq://action/shuffle_all and myusiq://action/play */
+    private fun handleShortcutIntent(intent: Intent?) {
+        val data = intent?.data ?: return
+        if (data.scheme != "myusiq" || data.host != "action") return
+        when (data.lastPathSegment) {
+            "shuffle_all" -> {
+                // Library may still be loading — wait briefly, then start the mix
+                lifecycleScope.launch {
+                    var waited = 0
+                    while (viewModel.originalTrackList.isEmpty() && waited < 15) {
+                        delay(200)
+                        waited++
+                    }
+                    if (viewModel.originalTrackList.isNotEmpty()) {
+                        viewModel.shuffleAllTracks(viewModel.originalTrackList)
+                    }
+                }
+            }
+            "play" -> viewModel.togglePlayPause()
+        }
+    }
+
     private fun setupUI() {
         miniPlayerBar = findViewById(R.id.miniPlayerBar)
         bottomNavigationView = findViewById(R.id.bottomNavigationView)
         navigationRail = findViewById(R.id.navigationRail)
         swipablePlayerSheet = findViewById(R.id.swipablePlayerSheet)
+        // Clip the sheet (and everything painted inside it — the player page
+        // background included) to a rounded-TOP outline so the mini bar's top
+        // corners stay rounded; the player's square background otherwise pokes
+        // into the corner notches above the bar's own rounded drawable.
+        val sheetRadius = 28 * resources.displayMetrics.density
+        val topRoundedOutline = object : ViewOutlineProvider() {
+            override fun getOutline(view: View, outline: Outline) {
+                val path = android.graphics.Path().apply {
+                    addRoundRect(
+                        android.graphics.RectF(0f, 0f, view.width.toFloat(), view.height.toFloat()),
+                        floatArrayOf(sheetRadius, sheetRadius, sheetRadius, sheetRadius, 0f, 0f, 0f, 0f),
+                        android.graphics.Path.Direction.CW
+                    )
+                }
+                outline.setConvexPath(path)
+            }
+        }
+        swipablePlayerSheet.outlineProvider = topRoundedOutline
+        swipablePlayerSheet.clipToOutline = true
+        findViewById<View>(R.id.playerSheetContentContainer).let {
+            it.outlineProvider = topRoundedOutline
+            it.clipToOutline = true
+        }
         fullPlayerContainer = findViewById(R.id.fullPlayerFragmentContainer)
         layoutExitConfirm = findViewById(R.id.layoutExitConfirm)
         bottomSheetBehavior = BottomSheetBehavior.from(swipablePlayerSheet)
@@ -492,7 +566,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     val themePrimary = ThemeUtils.getThemeColor(this@MainActivity, androidx.appcompat.R.attr.colorPrimary)
                     
                     val adaptiveColor = color ?: themeSurface
-                    
+
                     miniPlayerBar.background?.mutate()?.setTint(adaptiveColor)
                     
                     findViewById<View>(R.id.rootContainer).setBackgroundColor(themeSurface)

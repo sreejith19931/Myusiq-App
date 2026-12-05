@@ -69,6 +69,17 @@
         android:orientation="horizontal">
 
         <ImageButton
+            android:id="@+id/widgetBtnShuffle"
+            android:layout_width="32dp"
+            android:layout_height="32dp"
+            android:background="@drawable/bg_widget_button_control"
+            android:src="@drawable/ic_shuffle"
+            app:tint="#FFFFFF"
+            android:contentDescription="@string/shuffle_all"
+            android:scaleType="centerInside"
+            android:padding="6dp" />
+
+        <ImageButton
             android:id="@+id/widgetBtnPrev"
             android:layout_width="32dp"
             android:layout_height="32dp"

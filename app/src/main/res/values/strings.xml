@@ -1,6 +1,10 @@
 <resources>
     <string name="app_name">Myusiq</string>
+    <string name="shortcut_play">Play / Pause</string>
+    <string name="shortcut_shuffle">Shuffle all</string>
     <string name="play_music">Play Music</string>
+    <string name="cd_play">Play</string>
+    <string name="cd_pause">Pause</string>
     <string name="prev">Prev</string>
     <string name="next">Next</string>
     <plurals name="number_of_albums">
@@ -14,6 +18,10 @@
     <plurals name="number_of_playlists">
         <item quantity="one">%d Playlist</item>
         <item quantity="other">%d Playlists</item>
+    </plurals>
+    <plurals name="number_of_tracks">
+        <item quantity="one">%d Track</item>
+        <item quantity="other">%d Tracks</item>
     </plurals>
     <string name="add_to_playlist">Add to Playlist</string>
     <string name="playlists">Playlists</string>
@@ -57,11 +65,14 @@
     <string name="preview_selection">Preview selection</string>
     <string name="no_songs_found">No tracks found</string>
     <string name="empty_playlist_hint">This playlist is empty. Add some tracks to get started.</string>
+    <string name="empty_smart_playlist_hint">No tracks match this playlist’s rules yet. Adjust the rules or enjoy your other mixes.</string>
     <string name="add_tracks">Add Tracks</string>
     <string name="refresh">Refresh</string>
     <string name="rescan_library">Rescan Library</string>
     <string name="widget_standard_description">Glass-style player with music controls</string>
     <string name="widget_solid_description">Material You styled player with music controls</string>
+    <string name="widget_solid_description_2x2">Material You player, compact square (2×2)</string>
+    <string name="widget_standard_description_4x2">Glass-style player with album art and progress (4×2)</string>
     <string name="selected">Selected</string>
 
     <!-- Setup Screen -->
@@ -144,6 +155,16 @@
     <string name="reverb_room">Room</string>
     <string name="reverb_hall">Hall</string>
     <string name="reverb_plate">Plate</string>
+    <string name="peq_title">Parametric EQ</string>
+    <string name="peq_summary_empty">Off · no bands configured</string>
+    <string name="peq_summary">%1$d bands · preamp %2$s dB</string>
+    <string name="peq_import">Import AutoEQ CSV</string>
+    <string name="peq_add_band">Add band</string>
+    <string name="peq_clear">Reset</string>
+    <string name="peq_band_freq_hint">Hz</string>
+    <string name="peq_import_ok">Imported %1$d bands (preamp %2$s dB)</string>
+    <string name="peq_import_fail">Could not read an AutoEQ parametric CSV</string>
+    <string name="peq_band_limit">Up to 16 bands supported</string>
     <string name="smooth_fade_in">Smooth Audio Fade-In</string>
     <string name="smooth_fade_in_desc">Ramps volume gently when skipping</string>
     <string name="auto_ducking">Auto Audio Ducking</string>
@@ -326,6 +347,20 @@
     <string name="show_audio_quality_badge">Audio Quality &amp; Hi-Res Badge</string>
     <string name="show_audio_quality_badge_desc">Display format, bitrate, sample rate, and Hi-Res badges below track title</string>
     <string name="replaygain_title">Volume Normalization (ReplayGain)</string>
+    <string name="scrobble_lb_title">Scrobble to ListenBrainz</string>
+    <string name="scrobble_lb_desc">Open-source listening history. Connect with your user token from listenbrainz.org</string>
+    <string name="scrobble_lb_token_hint">ListenBrainz user token</string>
+    <string name="scrobble_lf_title">Scrobble to Last.fm</string>
+    <string name="scrobble_lf_desc">Log in once with your own API key to build your Last.fm library</string>
+    <string name="scrobble_lf_api_hint">Last.fm API key</string>
+    <string name="scrobble_lf_secret_hint">Last.fm shared secret</string>
+    <string name="scrobble_lf_login">Log in via browser</string>
+    <string name="scrobble_lb_ok">Token verified — listening history will sync</string>
+    <string name="scrobble_lb_fail">Could not verify token — check it and your connection</string>
+    <string name="scrobble_lf_logged">Connected as %1$s</string>
+    <string name="scrobble_lf_not_connected">Not connected — enter your API key and log in</string>
+    <string name="scrobble_lf_needs_keys">Enter your API key and shared secret first</string>
+    <string name="scrobble_lf_login_fail">Login did not complete — approve the request in the browser and try again</string>
     <string name="replaygain_desc">Automatically balance track loudness using ID3/FLAC ReplayGain tags</string>
     <string name="glassmorphism_player">Glassmorphism Player Controls</string>
     <string name="glassmorphism_player_desc">Frosted translucent playback control deck</string>
@@ -352,6 +387,7 @@
     <string name="first_run_restore_message">If you exported a Myusiq backup before (playlists, favorites and settings), you can bring it back now. You can also do this later in Settings → Backup &amp; Maintenance.</string>
     <string name="create_smart_playlist">New Smart Playlist</string>
     <string name="delete_smart_playlist_message">Delete this smart playlist? The rules will be removed; your library is not touched.</string>
+    <string name="delete_playlist_message">Delete this playlist? Your tracks and the playlist order will be removed; your library is not touched.</string>
     <string name="cd_more_options">More options</string>
     <string name="playlist_name_required">Please enter a name</string>
     <string name="smart_name_hint">Playlist name</string>

@@ -22,6 +22,7 @@ class MainApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         appContext = applicationContext
+        com.music.myusiq.audio.ParametricEqStore.load(this)
 
         val themeSettingsManager = ThemeSettingsManager(this)
 

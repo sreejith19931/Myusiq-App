@@ -645,9 +645,12 @@ class PlaybackService : MediaLibraryService() {
             musicScanner = AndroidMusicScanner(this),
         )
         
+        // Parametric EQ DSP chain (fed from ParametricEqStore; no-op unless enabled).
+        // Each sink gets its own processor instance; the shared store keeps them in sync.
         val renderersFactory = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(context: Context, enableFloatOutput: Boolean, enableAudioTrackPlaybackParams: Boolean): AudioSink {
                 return DefaultAudioSink.Builder(context)
+                    .setAudioProcessors(arrayOf(com.music.myusiq.audio.ParametricEqProcessor()))
                     .build()
             }
         }
@@ -772,6 +775,7 @@ class PlaybackService : MediaLibraryService() {
                                         createBrowsableMediaItem("ARTISTS", "Artists", MediaMetadata.MEDIA_TYPE_FOLDER_ARTISTS, subtitle = "${distinctArtists.size} artists"),
                                         createBrowsableMediaItem("ALBUMS", "Albums", MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS, subtitle = "${distinctAlbums.size} albums"),
                                         createBrowsableMediaItem("PLAYLISTS", "Playlists", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, subtitle = "${playlists.size} playlists"),
+                                        createBrowsableMediaItem("FAVORITES", "Favorites", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, subtitle = "Your hearted tracks"),
                                         createBrowsableMediaItem("RECENTLY_PLAYED", "Recently Played", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, subtitle = "Recent play history"),
                                         createBrowsableMediaItem("FOLDERS", "Folders", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, subtitle = "${distinctFolders.size} directories"),
                                         createBrowsableMediaItem("AUDIO_PRESETS", "Audio Presets", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, subtitle = "EQ: $activeEqPreset • Sound Profiles")
@@ -865,6 +869,12 @@ class PlaybackService : MediaLibraryService() {
                                     )
                                 }
                             }
+                            "FAVORITES" -> {
+                                val favTracks = musicRepository.getFavoriteTracks().firstOrNull() ?: emptyList()
+                                favTracks.mapNotNull { track ->
+                                    allSongs.find { it.id.toString() == track.id }?.toMediaItem(parentId = "FAVORITES")
+                                }
+                            }
                             "RECENTLY_PLAYED" -> {
                                 val recentInfo = songHistoryDao.getLastPlayedTimestamps().sortedByDescending { it.lastPlayed }
                                 val recentSongs = recentInfo.mapNotNull { info ->
@@ -873,6 +883,13 @@ class PlaybackService : MediaLibraryService() {
                                 recentSongs.map { it.toMediaItem(parentId = "RECENTLY_PLAYED") }
                             }
                             "FOLDERS" -> {
+                                val folderListExtras = Bundle().apply {
+                                    putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", 2)
+                                    putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1)
+                                }
+                                resultParams = params?.let {
+                                    LibraryParams.Builder().setExtras(Bundle(it.extras).apply { putAll(folderListExtras) }).build()
+                                } ?: LibraryParams.Builder().setExtras(folderListExtras).build()
                                 allSongs.groupBy { song ->
                                     File(song.path).parentFile?.absolutePath ?: "Unknown"
                                 }.map { (folderPath, folderSongs) ->
@@ -944,6 +961,7 @@ class PlaybackService : MediaLibraryService() {
                             "ALBUMS" -> createBrowsableMediaItem("ALBUMS", "Albums", MediaMetadata.MEDIA_TYPE_FOLDER_ALBUMS)
                             "PLAYLISTS" -> createBrowsableMediaItem("PLAYLISTS", "Playlists", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS)
                             "RECENTLY_PLAYED" -> createBrowsableMediaItem("RECENTLY_PLAYED", "Recently Played", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, subtitle = "Recent play history")
+                            "FAVORITES" -> createBrowsableMediaItem("FAVORITES", "Favorites", MediaMetadata.MEDIA_TYPE_FOLDER_PLAYLISTS, subtitle = "Your hearted tracks")
                             "FOLDERS" -> createBrowsableMediaItem("FOLDERS", "Folders", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED)
                             "AUDIO_PRESETS" -> createBrowsableMediaItem("AUDIO_PRESETS", "Audio Presets", MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, subtitle = "Equalizer & Sound Profiles")
                             else -> {
@@ -1033,7 +1051,8 @@ class PlaybackService : MediaLibraryService() {
                                 !id.equals("SHUFFLE_ALL", ignoreCase = true) && 
                                 !id.equals("ROOT", ignoreCase = true) && 
                                 !id.equals("TRACKS", ignoreCase = true) && 
-                                !id.equals("RECENTLY_PLAYED", ignoreCase = true)
+                                !id.equals("RECENTLY_PLAYED", ignoreCase = true) &&
+                                !id.equals("FAVORITES", ignoreCase = true)
                             ) {
                                 resolvedItems.add(item)
                                 continue
@@ -1074,6 +1093,12 @@ class PlaybackService : MediaLibraryService() {
                                     serviceScope.launch(Dispatchers.Main) {
                                         if (success) {
                                             Toast.makeText(applicationContext, getString(R.string.eq_set_to, presetName), Toast.LENGTH_SHORT).show()
+                                            // Auto clients cache the "✓ Active" subtitle — push the change
+                                            try {
+                                                // The callback parameter shadows the service field —
+                                                // qualify to reach the MediaLibrarySession
+                                                this@PlaybackService.mediaSession?.notifyChildrenChanged("AUDIO_PRESETS", 0, null)
+                                            } catch (_: Exception) { }
                                         }
                                     }
                                     val currentItem = withContext(Dispatchers.Main) { exoPlayer.currentMediaItem }
@@ -1089,6 +1114,12 @@ class PlaybackService : MediaLibraryService() {
                                         allSongs.find { it.id.toString() == info.songId }
                                     }
                                     resolvedItems.addAll(recentSongs.map { it.toMediaItem(parentId = "RECENTLY_PLAYED") })
+                                }
+                                id.equals("FAVORITES", ignoreCase = true) || parentId.equals("FAVORITES", ignoreCase = true) -> {
+                                    val favTracks = musicRepository.getFavoriteTracks().firstOrNull() ?: emptyList()
+                                    resolvedItems.addAll(favTracks.mapNotNull { track ->
+                                        allSongs.find { it.id.toString() == track.id }?.toMediaItem(parentId = "FAVORITES")
+                                    })
                                 }
                                 id.startsWith("ARTIST_", ignoreCase = true) || parentId?.startsWith("ARTIST_", ignoreCase = true) == true -> {
                                     val pId = if (id.startsWith("ARTIST_", ignoreCase = true)) id else parentId!!
@@ -1903,19 +1934,23 @@ class PlaybackService : MediaLibraryService() {
 
         // Explicitly start foreground for widget/wear actions to avoid ForegroundServiceDidNotStartInTimeException
         // when the service is started via Context.startForegroundService() but playback is paused.
+        // Use the SAME notification id as Media3's DefaultMediaNotificationProvider (1001) so this
+        // placeholder is REPLACED by the real media notification instead of lingering forever as a
+        // stale "Syncing..." entry next to it.
         if (action == "TOGGLE_PLAY_PAUSE" || action == "NEXT" || action == "PREV" || action == "UPDATE_WIDGET" || action == "SHUFFLE" || action == "REPEAT" || action == ACTION_WEAR_COMMAND) {
+            val currentItem = try { exoPlayer.currentMediaItem } catch (_: Exception) { null }
             val notification = NotificationCompat.Builder(this, "PLAYBACK_CHANNEL")
                 .setSmallIcon(R.drawable.ic_music_note_2)
-                .setContentTitle(getString(R.string.app_name))
-                .setContentText("Syncing...")
+                .setContentTitle(currentItem?.mediaMetadata?.title?.toString() ?: getString(R.string.app_name))
+                .setContentText(currentItem?.mediaMetadata?.artist?.toString() ?: "")
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .setSilent(true)
                 .build()
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                startForeground(1, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
+                startForeground(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK)
             } else {
-                startForeground(1, notification)
+                startForeground(DefaultMediaNotificationProvider.DEFAULT_NOTIFICATION_ID, notification)
             }
         }
 
@@ -1956,8 +1991,9 @@ class PlaybackService : MediaLibraryService() {
             }
         }
         
-        MyusiqWidgetProvider.updateAllWidgets(applicationContext, song, isPlaying, position)
-        MyusiqSolidWidgetProvider.updateAllWidgets(applicationContext, song, isPlaying, position)
+        val shuffleOn = sessionPlayer.shuffleModeEnabled
+        MyusiqWidgetProvider.updateAllWidgets(applicationContext, song, isPlaying, position, shuffleOn)
+        MyusiqSolidWidgetProvider.updateAllWidgets(applicationContext, song, isPlaying, position, shuffleOn)
         syncStateToWearables()
     }
 
@@ -2016,7 +2052,26 @@ class PlaybackService : MediaLibraryService() {
             // Player access MUST be on main thread
             val item = withContext(Dispatchers.Main) { exoPlayer.currentMediaItem }
             val duration = withContext(Dispatchers.Main) { exoPlayer.duration }
-            
+
+            // "Now playing" submission for connected scrobbling services
+            val scrobbleMeta = item?.mediaMetadata?.let { md ->
+                val title = md.title?.toString().orEmpty()
+                val artist = md.artist?.toString().orEmpty()
+                if (title.isNotBlank() && artist.isNotBlank()) {
+                    com.music.myusiq.utils.ScrobbleManager.ScrobbleMeta(
+                        title = title,
+                        artist = artist,
+                        album = md.albumTitle?.toString().orEmpty(),
+                        durationMs = if (duration > 0) duration else 0L,
+                    )
+                } else null
+            }
+            if (scrobbleMeta != null) {
+                withContext(Dispatchers.IO) {
+                    com.music.myusiq.utils.ScrobbleManager.submitNowPlaying(applicationContext, scrobbleMeta)
+                }
+            }
+
             withContext(Dispatchers.IO) {
                 val currentSong = item?.mediaId?.let { musicRepository.getTrackByIdSync(it) }
                 if (currentSong != null) {
@@ -2028,6 +2083,27 @@ class PlaybackService : MediaLibraryService() {
                         durationMs = if (duration > 0) duration else 0L,
                         timestamp = System.currentTimeMillis()
                     ))
+                }
+            }
+
+            // Scrobble once the audioscrobbler threshold is met: half the
+            // track or 4 minutes, whichever is shorter. Skips/pauses before
+            // the threshold leave the loop (cancelled on transition).
+            if (scrobbleMeta != null &&
+                com.music.myusiq.utils.ScrobbleManager.anyProviderEnabled(applicationContext)
+            ) {
+                val thresholdMs = if (duration > 0) minOf(240_000L, duration / 2) else 240_000L
+                while (trackingJob?.isActive == true) {
+                    delay(2_000)
+                    val position = withContext(Dispatchers.Main) {
+                        if (exoPlayer.isPlaying) exoPlayer.currentPosition else -1L
+                    }
+                    if (position >= thresholdMs) {
+                        withContext(Dispatchers.IO) {
+                            com.music.myusiq.utils.ScrobbleManager.submitScrobble(applicationContext, scrobbleMeta)
+                        }
+                        break
+                    }
                 }
             }
         }

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Play / Pause resumes playback straight from the service -->
+    <shortcut
+        android:shortcutId="play_pause"
+        android:enabled="true"
+        android:icon="@drawable/ic_play"
+        android:shortcutShortLabel="@string/shortcut_play"
+        android:shortcutLongLabel="@string/shortcut_play"
+        android:shortcutDisabledMessage="@string/shortcut_play">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.music.myusiq"
+            android:targetClass="com.music.myusiq.ui.MainActivity"
+            android:data="myusiq://action/play" />
+    </shortcut>
+
+    <!-- Shuffle All starts a random mix of the whole library -->
+    <shortcut
+        android:shortcutId="shuffle_all"
+        android:enabled="true"
+        android:icon="@drawable/ic_shuffle"
+        android:shortcutShortLabel="@string/shortcut_shuffle"
+        android:shortcutLongLabel="@string/shortcut_shuffle"
+        android:shortcutDisabledMessage="@string/shortcut_shuffle">
+        <intent
+            android:action="android.intent.action.VIEW"
+            android:targetPackage="com.music.myusiq"
+            android:targetClass="com.music.myusiq.ui.MainActivity"
+            android:data="myusiq://action/shuffle_all" />
+    </shortcut>
+</shortcuts>
