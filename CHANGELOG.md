@@ -2,9 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [1.8.0] - 2026-12-04
 
-### Added & Fixed
+### Added
+- **Scrobbling to ListenBrainz & Last.fm**: connect ListenBrainz with a user token (with live validation) or log into Last.fm with your own API key via the in-app browser flow. Now-playing updates fire at track start and the listen is submitted once you've played half the track (or 4 minutes), so skips never scrobble. New Scrobbling section in Playback & Audio settings.
+- **Parametric EQ with AutoEQ import**: a true parametric equalizer (up to 16 peaking bands, adjustable frequency/gain/Q, global preamp) processed inside the playback engine, independent of the 10-band hardware EQ. Import AutoEQ CSV profiles from autoeq.app in one tap. Off by default; find it in the Equalizer screen.
+- **New widget sizes**: the Material You widget is now available as a compact 2×2 and the glass widget as a 4×2, in addition to the existing 3×1 — all sizes keep the palette tinting and shuffle state.
+- **Shuffle on every widget**: both widget families gained a shuffle button that toggles shuffle directly and lights up amber when active.
+- **App shortcuts**: long-press the app icon for Play/Pause and Shuffle All.
+- **Mini bar follows the blurred background**: when the player page uses the blurred-art background, the collapsed mini bar now shows the same artwork, dimmed, instead of a flat color.
+
+### Fixed
+- "Shuffle All" shuffles once instead of engaging persistent shuffle (and no longer double-shuffles)
+- The stale "Syncing…" notification is gone — the media notification now carries the real track title and artist from the start
+- The queue opens scrolled to the currently playing track
+- Track lists stop mid-word marquee scrolling (clean ellipsis instead), the played track in the queue is legible again, folder subtitles no longer truncate the track count, and mood chips show their icons
+- Album & playlist pages: working back button, placeholder art on empty headers, no floating shuffle button or index rail on empty lists
+- Albums search shows the clear button only when there is a query
+- Android Auto: a FAVORITES node in the browse tree, folder content styling, and the EQ preset list refreshes after applying a preset
+- Dozens of accessibility fixes: decorative images hidden from screen readers, larger touch targets, and labeled controls
+
+### Added & Fixed (carried from pre-release development)
 - **Player Flip Polish**: Tapping the artwork to flip to lyrics no longer breaks if you tap during the animation, the flip dips slightly for depth, the album-art face now matches the lyrics card's rounded corners (both orientations), and TalkBack users get a labeled "Show lyrics / Show album art" action with state announcements.
 - **Lyrics Reading Comfort**: Scrolling away from the active line now parks auto-scroll until you scroll back near it (no more yank-back every line change).
 - **Karaoke Sweep Rewritten**: The highlight walks wrapped (multi-line) lyric lines in reading order - line 1 fills first, then line 2 - instead of lighting every visual line together; the boundary glides continuously between characters and the glow follows the sweep instead of pre-lighting the rest of the line. Position jitter at line boundaries no longer flashes the sweep back for a frame, and the glow correctly follows the lyric focus-blur setting again.
