@@ -382,6 +382,10 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     private val _sleepTimerTimeLeft = MutableStateFlow("")
     val sleepTimerTimeLeft: StateFlow<String> = _sleepTimerTimeLeft.asStateFlow()
 
+    /** Minutes of the currently running countdown sleep timer (0 = none). */
+    private val _sleepTimerMinutes = MutableStateFlow(0)
+    val sleepTimerMinutes: StateFlow<Int> = _sleepTimerMinutes.asStateFlow()
+
     private val _isSleepTimerActive = MutableStateFlow(false)
     val isSleepTimerActive: StateFlow<Boolean> = _isSleepTimerActive.asStateFlow()
 
@@ -1428,7 +1432,12 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     fun shuffleAllTracks(list: List<Song>) {
         if (list.isEmpty()) return
-        setShuffleEnabled(true)
+        // One-time random mix: shuffle the queue manually and play it in that
+        // order. Do NOT also enable the player's persistent shuffle mode —
+        // that would randomize the order a second time (Media3 keeps its own
+        // shuffle order separate from the timeline) and leave the shuffle
+        // button activated after a one-off "Shuffle All".
+        setShuffleEnabled(false)
         val rand = list.shuffled()
         playSong(rand, 0, true)
         expandPlayer()
@@ -1683,6 +1692,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }
         
         _isSleepTimerActive.value = true
+        _sleepTimerMinutes.value = min
         sleepTimerJob = viewModelScope.launch {
             var s = min * 60
             var fadeTriggered = false
@@ -1698,13 +1708,18 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 s--
             }
             _isSleepTimerActive.value = false
-            togglePlayPause()
+            _sleepTimerMinutes.value = 0
+            _sleepTimerTimeLeft.value = ""
+            // Sleep timer must stop playback, never start it: if the user
+            // already paused (or playback never started), leave it paused.
+            mediaController?.let { if (it.isPlaying) it.pause() }
         }
     }
 
     fun cancelSleepTimer() { 
         sleepTimerJob?.cancel()
         _isSleepTimerActive.value = false
+        _sleepTimerMinutes.value = 0
         _sleepTimerTimeLeft.value = ""
         mediaController?.sendCustomCommand(SessionCommand("CANCEL_SLEEP_FADE", Bundle.EMPTY), Bundle.EMPTY)
     }
