@@ -1,0 +1,17 @@
+{
+    "name": "Myusiq — Offline Music Player for Android",
+    "short_name": "Myusiq",
+    "description": "Free, open-source offline music player for Android with a studio equalizer, tap-to-sync lyrics, Material You theming, and zero ads or tracking.",
+    "start_url": "/",
+    "display": "standalone",
+    "background_color": "#090D16",
+    "theme_color": "#090D16",
+    "icons": [
+        {
+            "src": "/images/app_logo.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "any"
+        }
+    ]
+}

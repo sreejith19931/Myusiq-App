@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Myusiq | Modern Offline Music Player for Android</title>
     <meta name="description" content="Myusiq is a free, open-source offline music player for Android with a 10-band studio equalizer, tap-to-sync lyrics, Material You theming, Wear OS support, and zero ads or tracking.">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
     <link rel="canonical" href="https://myusiq.vercel.app/">
+    <link rel="manifest" href="manifest.webmanifest">
 
     <link rel="icon" type="image/svg+xml" href="images/app_logo.svg">
     <link rel="apple-touch-icon" href="images/app_logo.png">
@@ -20,7 +22,10 @@
     <meta property="og:image:alt" content="Myusiq — Modern Offline Music Player for Android">
     <meta property="og:url" content="https://myusiq.vercel.app">
     <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Myusiq | Modern Offline Music Player for Android">
+    <meta name="twitter:description" content="Studio-grade audio, Material You theming, 100% offline, privacy-first, ad-free.">
     <meta name="twitter:image" content="https://myusiq.vercel.app/images/og_banner.png">
+    <meta name="twitter:image:alt" content="Myusiq — Modern Offline Music Player for Android">
 
     <script type="application/ld+json">
     {
@@ -44,6 +49,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;700&family=Syne:wght@700;800&display=swap" rel="stylesheet">
 </head>
 <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+
     <!-- Top Scroll Reading Progress Bar -->
     <div id="scroll-progress-bar"></div>
 
@@ -94,6 +101,7 @@
     </nav>
 
     <!-- Hero Section -->
+    <main id="main">
     <header class="hero">
         <div class="container hero-grid reveal active">
             <div class="hero-text">
@@ -115,18 +123,18 @@
                     </button>
                     <div id="theme-widget" class="theme-widget" style="display: none; margin-top: 16px;">
                         <p style="margin-bottom: 12px; font-weight: 500; font-family: 'Space Grotesk', sans-serif;">Select Theme Palette</p>
-                        <div class="color-dot active" style="background: #A78BFA;" onclick="changeTheme('#A78BFA', '#2E1065', this)"></div>
-                        <div class="color-dot" style="background: #38BDF8;" onclick="changeTheme('#38BDF8', '#0F172A', this)"></div>
-                        <div class="color-dot" style="background: #43A047;" onclick="changeTheme('#43A047', '#1B5E20', this)"></div>
-                        <div class="color-dot" style="background: #E53935;" onclick="changeTheme('#E53935', '#B71C1C', this)"></div>
-                        <div class="color-dot" style="background: #FB8C00;" onclick="changeTheme('#FB8C00', '#E65100', this)"></div>
+                        <div class="color-dot active" role="button" tabindex="0" aria-label="Purple Ambient theme" style="background: #A78BFA;" onclick="changeTheme('#A78BFA', '#2E1065', this)" onkeydown="activateThemeOnEnter(event, '#A78BFA', '#2E1065', this)"></div>
+                        <div class="color-dot" role="button" tabindex="0" aria-label="Sky Pulse theme" style="background: #38BDF8;" onclick="changeTheme('#38BDF8', '#0F172A', this)" onkeydown="activateThemeOnEnter(event, '#38BDF8', '#0F172A', this)"></div>
+                        <div class="color-dot" role="button" tabindex="0" aria-label="Emerald Myusiq theme" style="background: #43A047;" onclick="changeTheme('#43A047', '#1B5E20', this)" onkeydown="activateThemeOnEnter(event, '#43A047', '#1B5E20', this)"></div>
+                        <div class="color-dot" role="button" tabindex="0" aria-label="Crimson Flame theme" style="background: #E53935;" onclick="changeTheme('#E53935', '#B71C1C', this)" onkeydown="activateThemeOnEnter(event, '#E53935', '#B71C1C', this)"></div>
+                        <div class="color-dot" role="button" tabindex="0" aria-label="Sunset Gold theme" style="background: #FB8C00;" onclick="changeTheme('#FB8C00', '#E65100', this)" onkeydown="activateThemeOnEnter(event, '#FB8C00', '#E65100', this)"></div>
                     </div>
                 </div>
             </div>
 
             <!-- Hero Phone Mockup with 3D Tilt & Audio Wave Canvas -->
             <div class="hero-visual">
-                <canvas id="scroll-audio-canvas"></canvas>
+                <canvas id="scroll-audio-canvas" aria-hidden="true"></canvas>
                 <div class="phone-3d-wrapper">
                     <div class="phone-glow" aria-hidden="true"></div>
                     <div class="phone-frame">
@@ -454,11 +462,13 @@
         </div>
     </section>
 
+    </main>
+
     <!-- Lightbox Modal -->
-    <div id="lightbox-modal" onclick="closeLightbox()">
+    <div id="lightbox-modal" role="dialog" aria-modal="true" aria-label="Screenshot viewer" onclick="closeLightbox()">
         <span class="lightbox-close">&times;</span>
-        <img id="lightbox-img" src="" alt="Full Screen Screenshot">
-        <p id="lightbox-caption" class="lightbox-caption" role="caption"></p>
+        <img id="lightbox-img" src="" alt="Full Screen Screenshot" onclick="event.stopPropagation()">
+        <p id="lightbox-caption" class="lightbox-caption" role="caption" onclick="event.stopPropagation()"></p>
     </div>
 
     <!-- Footer -->

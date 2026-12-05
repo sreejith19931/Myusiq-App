@@ -86,6 +86,17 @@ const defaultThemes = [
 ];
 
 let isPickerOpen = false;
+// Once the visitor picks a sandbox palette, keep it: the scroll-driven section
+// theming must not silently override their explicit choice on the next scroll.
+let sandboxThemeActive = false;
+
+// Keyboard support for the theme palette dots (Enter / Space activates).
+function activateThemeOnEnter(event, primary, container, el) {
+    if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        changeTheme(primary, container, el);
+    }
+}
 
 function toggleThemePicker() {
     const widget = document.getElementById('theme-widget');
@@ -102,7 +113,8 @@ function toggleThemePicker() {
         widget.style.display = 'none';
         btn.innerHTML = '🎨 Test Dynamic Themes';
         btn.style.borderColor = 'var(--outline)';
-        // Reset to default theme
+        // Reset to default theme and hand color control back to scroll morphing
+        sandboxThemeActive = false;
         changeTheme(defaultThemes[0].primary, defaultThemes[0].container, document.querySelector('.color-dot'));
     }
 }
@@ -110,6 +122,9 @@ function toggleThemePicker() {
 function changeTheme(primary, container, el) {
     document.documentElement.style.setProperty('--primary', primary);
     document.documentElement.style.setProperty('--primary-container', container);
+    // An explicit palette choice (user click or restored preference) wins over
+    // scroll-driven section themes until the sandbox is reset.
+    if (el !== null && el !== undefined) sandboxThemeActive = true;
 
     document.querySelectorAll('.color-dot').forEach(dot => dot.classList.remove('active'));
     if (el) el.classList.add('active');
@@ -265,6 +280,7 @@ function applyEqPreset(preset) {
 
     const vals = presets[preset] || presets.flat;
     const sliders = document.querySelectorAll('.eq-slider');
+    if (!sliders.length) return;
     sliders.forEach((s, idx) => {
         s.value = vals[idx];
     });
@@ -331,6 +347,7 @@ function openLightbox(imgSrc, captionText) {
     const modalCaption = document.getElementById('lightbox-caption');
     if (!modal || !modalImg) return;
 
+    lightboxReturnFocus = document.activeElement;
     modalImg.src = imgSrc;
     if (modalCaption) modalCaption.innerText = captionText || '';
     modal.style.display = 'flex';
@@ -338,11 +355,17 @@ function openLightbox(imgSrc, captionText) {
     modalImg.focus?.();
 }
 
+let lightboxReturnFocus = null;
+
 function closeLightbox() {
     const modal = document.getElementById('lightbox-modal');
     if (!modal) return;
     modal.style.display = 'none';
     document.body.style.overflow = 'auto';
+    if (lightboxReturnFocus && typeof lightboxReturnFocus.focus === 'function') {
+        lightboxReturnFocus.focus();
+        lightboxReturnFocus = null;
+    }
 }
 
 // --- 5. Advanced Scroll Animations, Parallax, Audio Canvas & Theme Morphing ---
@@ -404,7 +427,7 @@ function initScrollThemeMorphing() {
             if (el) {
                 const rect = el.getBoundingClientRect();
                 if (rect.top <= viewportMid && rect.bottom >= viewportMid) {
-                    if (!isPickerOpen) {
+                    if (!isPickerOpen && !sandboxThemeActive) {
                         document.documentElement.style.setProperty('--primary', theme.primary);
                         document.documentElement.style.setProperty('--primary-container', theme.container);
                         document.documentElement.style.setProperty('--glow-primary', theme.glow);
@@ -492,7 +515,17 @@ function initScrollAudioWaveCanvas() {
         }
     }
 
-    function drawWave() {
+    function drawWave(now) {
+        // Skip work when the hero canvas is scrolled out of view; the
+        // IntersectionObserver restarts the loop when it returns.
+        if (!heroVisible) return;
+        // Cap to ~60fps without busy-waiting: skip frames arriving too early
+        if (now !== undefined && now - lastFrameTime < 12) {
+            requestAnimationFrame(drawWave);
+            return;
+        }
+        lastFrameTime = now;
+
         ctx.clearRect(0, 0, canvas.width, canvas.height);
 
         const currentScrollY = window.scrollY;
@@ -514,6 +547,22 @@ function initScrollAudioWaveCanvas() {
         return;
     }
 
+    // Pause the animation loop while the hero is off-screen so the page
+    // doesn't burn battery on an invisible effect.
+    let heroVisible = true;
+    if ('IntersectionObserver' in window) {
+        heroVisible = false;
+        new IntersectionObserver((entries) => {
+            const wasVisible = heroVisible;
+            heroVisible = entries[0].isIntersecting;
+            if (heroVisible && !wasVisible) {
+                lastFrameTime = performance.now();
+                requestAnimationFrame(drawWave);
+            }
+        }).observe(canvas);
+    }
+
+    let lastFrameTime = 0;
     drawWave();
 }
 
