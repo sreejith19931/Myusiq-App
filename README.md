@@ -90,12 +90,15 @@
 
 ---
 
-## 🚀 Key Capabilities (`v1.7.0`)
+## 🚀 Key Capabilities (`v1.8.1`)
 
+* 📡 **Scrobbling to ListenBrainz & Last.fm**: connect once (ListenBrainz token or your own Last.fm API key) — now-playing fires at track start and listens submit after half the track, so skips never scrobble.
+* 🎛️ **Parametric EQ**: up to 16 peaking bands (frequency/gain/Q) with global preamp, AutoEQ CSV import from autoeq.app, one-tap quick-shape presets (Bass Boost, Vocal Clarity, Bright, Warm), and a live frequency-response curve.
 * ✂️ **Interactive Touch Waveform Audio Trimmer**: Direct touch waveform dragging for precise start/end trim points, zoom-in/out (`1x` to `16x`) controls, real-time selected clip duration counter, and live playback progress line.
 * 🔔 **Audio Trimmer Ringtone & Quick Share**: Immediate 1-tap options after trimming to set audio as default ringtone, notification sound, or share via FileProvider.
 * 🧹 **Library Janitor Quick Filters & Search**: Horizontal filter chips (*All, Missing Art, Unknown Artist, Messy Titles*) inside the spacious full-page Library Janitor review bottom sheet.
-* 🎚️ **Studio Equalizer Preset Export**: 1-tap export of 10-band frequency gains, bass boost, and virtualizer settings to shareable JSON preset files.
+* 🎚️ **Studio 10-Band Equalizer & Preset Export**: 1-tap export of 10-band frequency gains, bass boost, and virtualizer settings to shareable JSON preset files.
+* 📱 **New Widget Sizes & App Shortcuts**: compact 2×2 Material You and 4×2 glass widgets with shuffle on every size; long-press shortcuts for Play/Pause and Shuffle All.
 * 🎨 **Material You Expressive Theming**: UI accent colors breathe and extract dynamic swatches live from your active track's album art.
 * 🎤 **Tap-to-Sync Lyric Creator**: Interactive timestamp editor to stamp LRC timestamps `[mm:ss.xx]` line-by-line during track playback and embed directly into ID3 tags.
 * ⚡ **60fps Visualizer Studio**: Hardware-accelerated visualizer suite featuring 4 audio-reactive modes (*Spectrum Analyzer, Circular Pulse Ring, Liquid Waveform, Particle Field*).
@@ -133,7 +136,7 @@ Need help, have feature requests, or want to discuss Myusiq? Join our official c
 ### Option 1: Direct APK Download (Recommended)
 Download the latest signed release APK from GitHub Releases:
 
-👉 **[Download Myusiq-v1.7.0.apk](https://github.com/sreejith19931/Myusiq-App/releases/download/v1.7.0/Myusiq-v1.7.0.apk)**
+👉 **[Download Myusiq-v1.8.1.apk](https://github.com/sreejith19931/Myusiq-App/releases/download/v1.8.1/Myusiq-v1.8.1.apk)**
 
 ---
 
