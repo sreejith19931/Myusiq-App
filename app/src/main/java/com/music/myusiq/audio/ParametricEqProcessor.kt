@@ -4,6 +4,8 @@ import androidx.media3.common.C
 import androidx.media3.common.audio.AudioProcessor
 import androidx.media3.common.audio.AudioProcessor.AudioFormat
 import androidx.media3.common.audio.AudioProcessor.UnhandledAudioFormatException
+import androidx.media3.common.util.UnstableApi
+import androidx.annotation.OptIn
 import java.nio.ByteBuffer
 import kotlin.math.PI
 import kotlin.math.cos
@@ -19,6 +21,7 @@ import kotlin.math.sin
  * The band configuration lives in [ParametricEqStore] so the UI can edit it
  * live; this instance just follows the store's config version.
  */
+@OptIn(UnstableApi::class)
 class ParametricEqProcessor : AudioProcessor {
 
     private var inputEnded = false

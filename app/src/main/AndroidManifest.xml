@@ -57,7 +57,7 @@
         </activity>
         <activity
             android:name="com.music.myusiq.ui.MainActivity"
-            android:exported="false"
+            android:exported="true"
             android:launchMode="singleTask"
             android:configChanges="screenLayout|smallestScreenSize"
             android:windowSoftInputMode="adjustNothing"

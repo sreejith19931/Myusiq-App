@@ -44,8 +44,45 @@ object ScrobbleManager {
 
     // ---- prefs helpers ----
 
-    private fun prefs(context: Context) =
-        context.applicationContext.getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+    // Scrobble credentials live in a dedicated prefs file that is excluded
+    // from cloud backup / device transfer (see data_extraction_rules.xml), so
+    // tokens and session keys never leave the device unencrypted.
+    private const val PREFS_NAME = "scrobble_prefs"
+    private const val LEGACY_PREFS_NAME = "app_prefs"
+    private val migrated = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun prefs(context: Context): android.content.SharedPreferences {
+        val sp = context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        if (migrated.compareAndSet(false, true)) {
+            migrateLegacySecrets(context, sp)
+        }
+        return sp
+    }
+
+    /** One-time move of scrobble keys out of the backed-up app_prefs file. */
+    private fun migrateLegacySecrets(context: Context, target: android.content.SharedPreferences) {
+        val legacy = context.applicationContext.getSharedPreferences(LEGACY_PREFS_NAME, Context.MODE_PRIVATE)
+        val keys = listOf(
+            "scrobble_lb_enabled", "scrobble_lb_token", "scrobble_lf_enabled",
+            "scrobble_lf_api_key", "scrobble_lf_secret", "scrobble_lf_session_key",
+            "scrobble_lf_pending_token", "scrobble_lf_username",
+        )
+        val edit = target.edit()
+        var moved = false
+        for (key in keys) {
+            // Never overwrite values the new file already holds (e.g. the UI
+            // wrote a token before this migration first ran).
+            if (target.contains(key)) continue
+            when (val value = legacy.all[key]) {
+                is Boolean -> { edit.putBoolean(key, value); moved = true }
+                is String -> { edit.putString(key, value); moved = true }
+            }
+        }
+        if (moved) {
+            edit.apply()
+            legacy.edit().apply { keys.forEach { remove(it) } }.apply()
+        }
+    }
 
     fun isListenBrainzEnabled(context: Context) = prefs(context).getBoolean("scrobble_lb_enabled", false)
     fun listenBrainzToken(context: Context) = prefs(context).getString("scrobble_lb_token", "") ?: ""

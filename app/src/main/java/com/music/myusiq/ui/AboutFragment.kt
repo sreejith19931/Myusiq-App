@@ -18,7 +18,7 @@ import java.util.Locale
 
 class AboutFragment : Fragment(R.layout.fragment_about) {
 
-    @SuppressLint("SetTextI18n")
+    @SuppressLint("SetTextI18n", "UnsafeImplicitIntentLaunch")
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
 

@@ -1,5 +1,6 @@
 package com.music.myusiq.ui
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.Bundle
 import android.view.View
@@ -15,12 +16,13 @@ import com.music.myusiq.R
 class AudioSettingsFragment : Fragment(R.layout.fragment_settings_audio) {
     private val viewModel: PlaybackViewModel by activityViewModels()
 
+    @SuppressLint("UnsafeImplicitIntentLaunch")
     override fun onResume() {
         super.onResume()
         // Returning from the Last.fm browser approval: exchange the pending
         // request token for a session key.
         val root = view ?: return
-        val prefs = requireContext().getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val prefs = requireContext().getSharedPreferences("scrobble_prefs", Context.MODE_PRIVATE)
         if (com.music.myusiq.utils.ScrobbleManager.pendingLastFmToken(requireContext()) != null) {
             val connected = java.util.concurrent.CompletableFuture.supplyAsync {
                 com.music.myusiq.utils.ScrobbleManager.completeLastFmAuth(requireContext())
@@ -59,7 +61,7 @@ class AudioSettingsFragment : Fragment(R.layout.fragment_settings_audio) {
             setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
         }
 
-        val sharedPreferences = requireContext().getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+        val sharedPreferences = requireContext().getSharedPreferences("scrobble_prefs", Context.MODE_PRIVATE)
 
         // Equalizer
         view.findViewById<View>(R.id.rowSettingsEqualizer).setOnClickListener {
