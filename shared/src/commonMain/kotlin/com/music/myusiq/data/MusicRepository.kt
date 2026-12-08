@@ -82,7 +82,14 @@ class MusicRepository(
     suspend fun getFolderItems(): List<FolderItem> = withContext(Dispatchers.Default) {
         // Always scan all raw songs so deselected/blacklisted folders remain visible on the folders page
         val songs = musicScanner.scanAllSongs()
+        // Defensive lowercase: the Android scanner already normalizes its
+        // blacklist output, but keep this consistent with getSongs() so the
+        // repository is correct regardless of the scanner implementation
+        // (stored entries keep discovered-path casing, e.g. "Music" vs "music").
         val blacklistedPaths = musicScanner.getBlacklistedFolderPaths()
+            .asSequence()
+            .map { it.trimEnd('/').lowercase() }
+            .toSet()
         val allowedPaths = musicScanner.getAllowedFolderUris()
 
         val effectiveAllowedPaths = if (allowedPaths.isNotEmpty() && songs.none { song ->
