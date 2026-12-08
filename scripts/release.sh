@@ -185,9 +185,12 @@ TITLE=$(python - "$VERSION" "$NOTES_MD" <<'EOF'
 import io, sys, re
 version = sys.argv[1]
 body = io.open(sys.argv[2], encoding='utf-8').read()
-m = re.search(r'^\*?\*?(.+?)\*?\*?[:：]', body.strip().lstrip('#').strip(), re.M)
-title = m.group(1).strip().strip('*') if m else 'Myusiq v' + version
-print('Myusiq v%s — %s' % (version, title[:80]))
+title = 'Myusiq v%s' % version
+# Prefer an optional first line of the notes: "Title: ..."
+m = re.match(r'^Title:\s*(.+)$', body.strip(), re.M)
+if m:
+    title = 'Myusiq v%s — %s' % (version, m.group(1).strip())
+print(title[:100])
 EOF
 )
 
