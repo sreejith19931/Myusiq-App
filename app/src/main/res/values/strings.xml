@@ -51,7 +51,6 @@
     <string name="toggle_view">Toggle grid/list view</string>
     <string name="no_albums_found">No albums found</string>
     <string name="no_folders_found">No folders found</string>
-    <string name="tracks_count_format">%1$d tracks</string>
     <string name="album_or_playlist_art">Album or Playlist Art</string>
     <string name="audio_crossfade">Audio Crossfade</string>
     <string name="crossfade_desc">Smooth overlap between tracks (%1$ds)</string>
@@ -165,10 +164,8 @@
     <string name="peq_clear">Reset</string>
     <string name="peq_remove_band">Remove band</string>
     <string name="peq_band_freq_hint">Hz</string>
-    <string name="peq_freq_label">Frequency</string>
     <string name="peq_gain_label">Gain</string>
     <string name="peq_q_label">Q</string>
-    <string name="peq_q_hint">Wide ← Q → Tight</string>
     <string name="peq_preamp_label">Preamp</string>
     <string name="peq_presets_title">Quick shapes</string>
     <string name="peq_preset_bass">Bass Boost</string>
@@ -335,7 +332,6 @@
     <string name="rescan_and_fix_all">Rescan &amp; Fix All Tracks</string>
     <string name="about_myusiq">About Myusiq</string>
     <string name="version_format">Version %s</string>
-    <string name="check_for_updates">Check for Updates</string>
     <string name="report_bug">Report a Bug / Issue</string>
 
     <!-- Poster Themes -->
