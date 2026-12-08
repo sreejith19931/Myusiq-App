@@ -1,0 +1,37 @@
+name: Bug report
+description: Something in Myusiq is broken or behaving unexpectedly
+labels: [bug]
+body:
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened?
+      description: Also tell us what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Tap …
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Myusiq version
+      placeholder: 1.8.2 (Settings → About)
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device & Android version
+      placeholder: e.g. POCO F7, Android 15
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: Optional — adb logcat output helps a lot for playback issues.

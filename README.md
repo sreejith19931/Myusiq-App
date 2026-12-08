@@ -131,6 +131,24 @@ Need help, have feature requests, or want to discuss Myusiq? Join our official c
 
 ---
 
+## 🛠️ Building from Source
+
+The source code is this entire repository. To build Myusiq yourself:
+
+```bash
+git clone https://github.com/sreejith19931/Myusiq-App.git
+cd Myusiq-App
+./gradlew :app:assembleDebug   # debug APK, no signing needed
+```
+
+…or open the project in Android Studio (JDK 17 required, bundled with recent versions). The resulting APK lands in `app/build/outputs/apk/debug/`.
+
+For a **release** build you need your own signing key: create a `keystore.properties` file in the project root with `storeFile`, `storePassword`, `keyAlias`, `keyPassword`, then run `./gradlew :app:assembleRelease`. See `keystore.properties.example` and [CONTRIBUTING.md](CONTRIBUTING.md).
+
+CI on this repo runs `assembleDebug` + Android Lint on every push — the lint report is downloadable from the run's artifacts.
+
+---
+
 ## 📦 Download & Installation
 
 ### Option 1: Direct APK Download (Recommended)
