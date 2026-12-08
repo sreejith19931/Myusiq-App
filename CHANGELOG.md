@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [1.8.2] - 2026-12-08
+
+### Fixed
+- **Privacy**: scrobble credentials (ListenBrainz token, Last.fm API key / secret / session key) are no longer included in Android cloud backups or device transfers — they stay on your device only. Existing users are migrated automatically.
+- App shortcuts ("Play/Pause", "Shuffle All") and `myusiq://` deep links now resolve reliably on all launch paths.
+- Internal correctness sweep: resolved 37 Android Lint errors and removed dead resources — no behavior changes.
+
 ## [1.8.1] - 2026-12-05
 
 ### Added
