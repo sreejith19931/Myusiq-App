@@ -57,7 +57,7 @@ MAJOR=$(echo "$VERSION" | cut -d. -f1)
 MINOR=$(echo "$VERSION" | cut -d. -f2)
 PATCH=$(echo "$VERSION" | cut -d. -f3)
 VERSION_CODE=$((MAJOR * 10000 + MINOR * 100 + PATCH))
-BUILD_TOOLS="$ANDROID_HOME/build-tools/37.0.0"
+BUILD_TOOLS="${ANDROID_HOME:-}/build-tools/37.0.0"
 [ -d "$BUILD_TOOLS" ] || BUILD_TOOLS="/c/Users/Sreejith/AppData/Local/Android/Sdk/build-tools/37.0.0"
 
 say() { printf '\n\033[1;36m==>\033[0m %s\n' "$*"; }
