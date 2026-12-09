@@ -40,6 +40,13 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
     private var discoveredFoldersList = listOf<FolderItem>()
     private var cachedFolderMap: Map<String, Int>? = null
 
+    // Scan-all selection snapshot. The default is NOTHING selected: users opt
+    // folders in by toggling them on. The blacklist is only written when the
+    // setup flow commits (syncFolderSelectionToPrefs), so merely visiting
+    // this step never changes the running library.
+    private val scanAllSelection = mutableSetOf<String>()
+    private var scanSelectionInitialized = false
+
     private val openDocumentTreeLauncher = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree(),
     ) { uri ->
@@ -100,8 +107,11 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
     private fun setupRecyclerViews() {
         folderAdapter = FolderAdapter(
             onToggleFolder = { folder, isChecked ->
-                val prefs = FolderPreferences(requireContext())
-                prefs.toggleFolderBlacklist(folder.absolutePath, isChecked)
+                if (isChecked) {
+                    scanAllSelection.add(folder.absolutePath)
+                } else {
+                    scanAllSelection.remove(folder.absolutePath)
+                }
                 refreshFolderInclusions()
             },
             onFolderClicked = { _ -> },
@@ -231,23 +241,31 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
         val ctx = context ?: return
         val prefs = FolderPreferences(ctx)
 
-        // Mark the setup folder step as initialized. Do NOT seed every
-        // discovered directory into the blacklist: "Scan All Audio" must
-        // include everything by default (users exclude via the toggles), and
-        // in Whitelist Only mode the SAF tree URIs govern scanning - seeding
-        // exclusions would permanently veto the folder the user whitelists.
-        if (!prefs.isSetupFoldersInitialized() && folderMap.isNotEmpty()) {
-            prefs.setSetupFoldersInitialized(true)
-        }
-
         val scanner = AndroidMusicScanner(ctx)
         val blacklistedPaths = scanner.getBlacklistedFolderPaths()
         val allowedPaths = scanner.getAllowedFolderUris()
 
+        // Initialize the selection snapshot once. Users with any prior folder
+        // configuration keep their effective state (included = not excluded);
+        // fresh or untouched installs start with everything DESELECTED - the
+        // user opts folders in. Do NOT seed the blacklist here: merely
+        // visiting this step must not change the running library.
+        if (!scanSelectionInitialized) {
+            scanSelectionInitialized = true
+            if (prefs.hasAnyFolderConfiguration()) {
+                scanAllSelection.addAll(
+                    folderMap.keys.filter { path ->
+                        val isAllowed = allowedPaths.isEmpty() ||
+                            allowedPaths.any { path.lowercase().startsWith(it.lowercase()) }
+                        val isBlacklisted = blacklistedPaths.any { path.lowercase().contains(it.lowercase()) }
+                        isAllowed && !isBlacklisted
+                    },
+                )
+            }
+        }
+
         val items = folderMap.map { (path, count) ->
-            val isAllowed = allowedPaths.isEmpty() || allowedPaths.any { path.lowercase().startsWith(it.lowercase()) }
-            val isBlacklisted = blacklistedPaths.any { path.lowercase().contains(it.lowercase()) }
-            FolderItem(path, count, isAllowed && !isBlacklisted)
+            FolderItem(path, count, scanAllSelection.any { it.equals(path, ignoreCase = true) })
         }.sortedBy { it.folderName.lowercase() }
 
         discoveredFoldersList = items
@@ -375,14 +393,47 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
         return if (isWhitelistMode) {
             selectedFolders.isNotEmpty() || prefs.getAllowedFolderUris().isNotEmpty()
         } else {
-            if (discoveredFoldersList.isNotEmpty()) {
-                discoveredFoldersList.any { it.isIncluded }
-            } else {
-                val blacklistedPaths = AndroidMusicScanner(requireContext()).getBlacklistedFolderPaths()
-                cachedFolderMap?.let { map ->
-                    map.keys.any { path -> !blacklistedPaths.any { path.lowercase().contains(it.lowercase()) } }
-                } ?: false
+            // Allow continuing when nothing was discovered (no library yet);
+            // otherwise at least one folder must be opted in.
+            discoveredFoldersList.isEmpty() || scanAllSelection.isNotEmpty()
+        }
+    }
+
+    /**
+     * Persist the scan-all selection snapshot to the blacklist. Existing
+     * entries that don't cover a folder the user explicitly included are
+     * preserved (smart-filter chips, stale paths); every discovered folder
+     * left deselected is excluded. Called when the setup flow moves past the
+     * folder step, never on merely viewing it.
+     */
+    fun syncFolderSelectionToPrefs() {
+        if (!scanSelectionInitialized) return
+        val discovered = cachedFolderMap?.keys ?: return
+        val prefs = FolderPreferences(requireContext())
+        val selectedLower = scanAllSelection.map { it.lowercase() }
+
+        // Drop existing entries that cover an explicitly included folder
+        // (user intent overrides ancestor-level exclusions).
+        val kept = prefs.getBlacklistedFolderPaths().filterNot { entry ->
+            val entryLower = entry.lowercase()
+            selectedLower.any { sel -> sel.startsWith(entryLower) }
+        }.toMutableSet()
+
+        // Exclude every discovered folder the user left deselected, unless a
+        // kept entry already covers it or the user included something inside
+        // it (a deselected parent must not veto an included child).
+        discovered.forEach { path ->
+            val isDeselected = selectedLower.none { it == path.lowercase() }
+            if (isDeselected) {
+                val hasIncludedDescendant = selectedLower.any { sel -> sel.startsWith("$path/") }
+                val alreadyCovered = kept.any { entry -> path.lowercase().contains(entry.lowercase()) }
+                if (!hasIncludedDescendant && !alreadyCovered) {
+                    kept.add(path)
+                }
             }
         }
+
+        prefs.setBlacklistedFolderPaths(kept)
+        prefs.setScanAllCommitted()
     }
 }

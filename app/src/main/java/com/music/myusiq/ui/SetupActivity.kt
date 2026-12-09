@@ -232,6 +232,8 @@ class SetupActivity : AppCompatActivity() {
             2 -> {
                 val hasFolders = currentFoldersFragment?.hasSelectedFolders() ?: true
                 if (hasFolders) {
+                    // Commit the folder selection before moving on.
+                    currentFoldersFragment?.syncFolderSelectionToPrefs()
                     binding.viewPagerSetup.currentItem = 3
                 } else {
                     Toast.makeText(this, "Please select at least one folder to continue", Toast.LENGTH_SHORT).show()
@@ -316,6 +318,7 @@ class SetupActivity : AppCompatActivity() {
             }
             
             val folderPreferences = FolderPreferences(applicationContext)
+            currentFoldersFragment?.syncFolderSelectionToPrefs()
             selectedFolders.forEach { uri ->
                 folderPreferences.addAllowedFolderUri(uri.toString())
             }

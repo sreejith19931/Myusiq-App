@@ -14,6 +14,7 @@ class FolderPreferences(context: Context) {
         private const val KEY_EXCLUDE_MESSAGING = "exclude_messaging"
         private const val KEY_EXCLUDE_RINGTONES = "exclude_ringtones"
         private const val KEY_SETUP_FOLDERS_INITIALIZED = "setup_folders_initialized"
+        private const val KEY_SCANALL_COMMITTED = "scanall_selection_committed"
 
         const val SCAN_MODE_ALL = "SCAN_ALL"
         const val SCAN_MODE_WHITELIST = "WHITELIST_ONLY"
@@ -29,6 +30,28 @@ class FolderPreferences(context: Context) {
 
     fun getScanMode(): String {
         return prefs.getString(KEY_SCAN_MODE, SCAN_MODE_ALL) ?: SCAN_MODE_ALL
+    }
+
+    /** True once a scan-all selection snapshot has been committed to prefs. */
+    fun isScanAllCommitted(): Boolean {
+        return prefs.getBoolean(KEY_SCANALL_COMMITTED, false)
+    }
+
+    fun setScanAllCommitted() {
+        prefs.edit { putBoolean(KEY_SCANALL_COMMITTED, true) }
+    }
+
+    /**
+     * True when the user has ever configured folder inclusion: an explicit
+     * scan-mode choice, whitelist entries, blacklist exclusions, or a
+     * committed scan-all selection. Untouched installs return false, which
+     * drives the "everything deselected" setup default.
+     */
+    fun hasAnyFolderConfiguration(): Boolean {
+        return prefs.contains(KEY_SCAN_MODE) ||
+            getAllowedFolderUris().isNotEmpty() ||
+            getBlacklistedFolderPaths().isNotEmpty() ||
+            isScanAllCommitted()
     }
 
     fun setScanMode(mode: String) {

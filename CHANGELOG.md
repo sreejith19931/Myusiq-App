@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- **Setup folders now start deselected**: every discovered folder toggle is off by default in "Scan All Audio" — you opt folders in instead of unchecking the whole device. The selection is committed as exclusions only when you move past the folder step; simply visiting setup never changes your library. Users with an existing configuration keep their current state.
+
 ## [1.8.2] - 2026-12-08
 
 ### Fixed

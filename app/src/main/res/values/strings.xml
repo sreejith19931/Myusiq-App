@@ -80,7 +80,7 @@
     <string name="setup_desc">Complete these quick steps to get started.</string>
     <string name="all_permissions_desc">Grant access to media files, playback notifications, audio visualizer, and Bluetooth devices so Myusiq can function fully.</string>
     <string name="grant_access">Grant Access</string>
-    <string name="folder_selection_optional_desc">Myusiq automatically scans all music on your device by default. Select specific subfolders below only if you wish to restrict scanning.</string>
+    <string name="folder_selection_optional_desc">Choose the folders to include in your library. Everything starts deselected — switch on the folders you want to scan.</string>
     <string name="choose_directory">Choose Subfolder</string>
     <string name="light">Light</string>
     <string name="dark">Dark</string>
