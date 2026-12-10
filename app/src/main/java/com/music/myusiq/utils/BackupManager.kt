@@ -1,251 +1,296 @@
 package com.music.myusiq.utils
 
 import android.content.Context
+import android.content.SharedPreferences
+import com.music.myusiq.DatabaseProvider
+import com.music.myusiq.domain.models.Playlist
+import com.music.myusiq.domain.models.PlaylistTrackCrossRef
+import com.music.myusiq.utils.backup.BackupCodec
+import com.music.myusiq.utils.backup.BackupCrypto
+import com.music.myusiq.utils.backup.BackupMapper
+import com.music.myusiq.utils.backup.BackupPayload
+import com.music.myusiq.utils.backup.BackupPlaylist
+import com.music.myusiq.utils.backup.BackupPlaylistTrack
+import com.music.myusiq.utils.backup.BackupPref
+import com.music.myusiq.utils.backup.NotABackupException
+import com.music.myusiq.utils.backup.WrongPasswordException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import org.json.JSONArray
-import org.json.JSONObject
 import java.io.InputStream
 import java.io.OutputStream
-import java.security.SecureRandom
-import javax.crypto.Cipher
-import javax.crypto.SecretKeyFactory
-import javax.crypto.spec.IvParameterSpec
-import javax.crypto.spec.PBEKeySpec
-import javax.crypto.spec.SecretKeySpec
-import com.music.myusiq.domain.models.*
-import com.music.myusiq.data.dao.SongDao
-import com.music.myusiq.DatabaseProvider
 
+/**
+ * Reads and writes Myusiq backup files.
+ *
+ * A backup holds every piece of user data the app keeps: playlists and their
+ * manual order, favorites, play history, tag edits, custom lyrics, smart
+ * playlists, mood profiles and the app preferences (EQ, playback, folders).
+ */
 object BackupManager {
 
-    private fun encrypt(data: String, password: String): ByteArray {
-        val salt = ByteArray(16).apply { SecureRandom().nextBytes(this) }
-        val iv = ByteArray(16).apply { SecureRandom().nextBytes(this) }
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val spec = PBEKeySpec(password.toCharArray(), salt, 65536, 256)
-        val tmp = factory.generateSecret(spec)
-        val secretKey = SecretKeySpec(tmp.encoded, "AES")
+    /** REPLACE clears the current user data first; MERGE adds to it. */
+    enum class RestoreMode { REPLACE, MERGE }
 
-        val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
-        cipher.init(Cipher.ENCRYPT_MODE, secretKey, IvParameterSpec(iv))
-        val encrypted = cipher.doFinal(data.toByteArray(Charsets.UTF_8))
+    sealed interface RestoreResult {
+        data class Success(
+            val playlists: Int,
+            val favorites: Int,
+            val historyEntries: Int,
+            val mode: RestoreMode,
+        ) : RestoreResult
 
-        val output = ByteArray(16 + 16 + encrypted.size)
-        System.arraycopy(salt, 0, output, 0, 16)
-        System.arraycopy(iv, 0, output, 16, 16)
-        System.arraycopy(encrypted, 0, output, 32, encrypted.size)
-        return output
+        /** The file is encrypted and no password was given. */
+        data object PasswordRequired : RestoreResult
+
+        /** The password did not open the file. */
+        data object WrongPassword : RestoreResult
+
+        /** The file is not a Myusiq backup. */
+        data object NotABackup : RestoreResult
+
+        data class Failed(val message: String) : RestoreResult
     }
 
-    private fun decrypt(bytes: ByteArray, password: String): String {
-        val salt = bytes.copyOfRange(0, 16)
-        val iv = bytes.copyOfRange(16, 32)
-        val encrypted = bytes.copyOfRange(32, bytes.size)
+    private const val PREFS_APP = "app_prefs"
+    private const val PREFS_FOLDERS = "music_player_folders"
+    private const val STRING_SET_SEPARATOR = "\n"
 
-        val factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256")
-        val spec = PBEKeySpec(password.toCharArray(), salt, 65536, 256)
-        val tmp = factory.generateSecret(spec)
-        val secretKey = SecretKeySpec(tmp.encoded, "AES")
+    // ---------------------------------------------------------------- export
 
-        val cipher = Cipher.getInstance("AES/CBC/PKCS5Padding")
-        cipher.init(Cipher.DECRYPT_MODE, secretKey, IvParameterSpec(iv))
-        val decrypted = cipher.doFinal(encrypted)
-        return String(decrypted, Charsets.UTF_8)
+    suspend fun exportBackup(
+        context: Context,
+        outputStream: OutputStream,
+        password: String? = null,
+    ): Boolean = withContext(Dispatchers.IO) {
+        try {
+            val json = BackupCodec.encode(collect(context.applicationContext))
+            val bytes = json.toByteArray(Charsets.UTF_8)
+            val body = if (password.isNullOrEmpty()) bytes else BackupCrypto.encrypt(bytes, password)
+            outputStream.use { it.write(body) }
+            true
+        } catch (e: Exception) {
+            e.printStackTrace()
+            false
+        }
     }
 
-    suspend fun exportBackup(context: Context, outputStream: OutputStream, password: String? = null): Boolean {
-        return withContext(Dispatchers.IO) {
-            try {
-                val db = DatabaseProvider.getDatabase(context)
-                val backup = JSONObject()
+    private suspend fun collect(context: Context): BackupPayload {
+        val db = DatabaseProvider.getDatabase(context)
+        val playlistDao = db.playlistDao()
 
-                // 1. Playlists
-                val playlistDao = db.playlistDao()
-                val playlistsWithTracks = playlistDao.getAllPlaylistsWithTracksSync()
-                val playlistsArray = JSONArray()
-                playlistsWithTracks.forEach { pwt ->
-                    val pObj = JSONObject()
-                    pObj.put("id", pwt.playlist.id)
-                    pObj.put("name", pwt.playlist.name)
-                    val tracksArray = JSONArray()
-                    pwt.tracks.forEach { t -> tracksArray.put(t.id) }
-                    pObj.put("tracks", tracksArray)
-                    playlistsArray.put(pObj)
-                }
-                backup.put("playlists", playlistsArray)
+        val crossRefs = playlistDao.getAllCrossRefsSync().groupBy { it.playlistId }
+        val playlists = playlistDao.getAllPlaylistsWithTracksSync().map { pwt ->
+            BackupPlaylist(
+                name = pwt.playlist.name,
+                createdAt = pwt.playlist.createdAt,
+                tracks = crossRefs[pwt.playlist.id]
+                    .orEmpty()
+                    .sortedBy { it.position }
+                    .map { BackupPlaylistTrack(trackId = it.trackId, position = it.position) },
+            )
+        }
 
-                // 2. Library Tracks (for Favorites status)
-                val libTracks = playlistDao.getAllLibraryTracksSync()
-                val libArray = JSONArray()
-                libTracks.forEach { t ->
-                    val tObj = JSONObject()
-                    tObj.put("id", t.id)
-                    tObj.put("title", t.title)
-                    tObj.put("artist", t.artist)
-                    tObj.put("isFavorite", t.isFavorite)
-                    libArray.put(tObj)
-                }
-                backup.put("library_tracks", libArray)
+        return BackupPayload(
+            formatVersion = BackupPayload.FORMAT_VERSION,
+            appVersion = appVersion(context),
+            createdAt = System.currentTimeMillis(),
+            playlists = playlists,
+            tracks = playlistDao.getFavoriteTracksSync().map(BackupMapper::track),
+            history = db.songHistoryDao().getAllHistorySync().map(BackupMapper::history),
+            overrides = db.songDao().getAllOverrides().map(BackupMapper::override),
+            lyrics = db.songDao().getAllLyricsOverridesSync().map(BackupMapper::lyrics),
+            smartPlaylists = db.customSmartPlaylistDao().getAllSync().map(BackupMapper::smartPlaylist),
+            moodProfiles = db.moodDao().getAllMoodProfiles().map(BackupMapper::moodProfile),
+            playlistProfiles = db.moodDao().getAllPlaylistProfiles().map(BackupMapper::playlistProfile),
+            prefs = readPrefs(context, PREFS_APP),
+            folders = readPrefs(context, PREFS_FOLDERS),
+        )
+    }
 
-                // 3. Song History
-                val history = db.songHistoryDao().getAllHistorySync()
-                val historyArray = JSONArray()
-                history.forEach { h ->
-                    val hObj = JSONObject()
-                    hObj.put("songId", h.songId)
-                    hObj.put("title", h.title)
-                    hObj.put("artist", h.artist)
-                    hObj.put("durationMs", h.durationMs)
-                    hObj.put("timestamp", h.timestamp)
-                    historyArray.put(hObj)
-                }
-                backup.put("history", historyArray)
+    // --------------------------------------------------------------- restore
 
-                // 4. Overrides & Lyrics
-                val songDao = db.songDao()
-                val overrides = songDao.getAllOverrides()
-                val overridesArray = JSONArray()
-                overrides.forEach { o ->
-                    val oObj = JSONObject()
-                    oObj.put("path", o.path)
-                    oObj.put("title", o.title)
-                    oObj.put("artist", o.artist)
-                    oObj.put("album", o.album)
-                    overridesArray.put(oObj)
-                }
-                backup.put("overrides", overridesArray)
+    suspend fun restoreBackup(
+        context: Context,
+        inputStream: InputStream,
+        password: String? = null,
+        mode: RestoreMode = RestoreMode.REPLACE,
+    ): RestoreResult = withContext(Dispatchers.IO) {
+        try {
+            val bytes = inputStream.use { it.readBytes() }
+            if (bytes.isEmpty()) return@withContext RestoreResult.NotABackup
 
-                val lyrics = songDao.getAllLyricsOverridesSync()
-                val lyricsArray = JSONArray()
-                lyrics.forEach { l ->
-                    val lObj = JSONObject()
-                    lObj.put("songPath", l.songPath)
-                    lObj.put("rawLyrics", l.rawLyrics)
-                    lyricsArray.put(lObj)
-                }
-                backup.put("lyrics", lyricsArray)
+            val text = readText(bytes, password) ?: return@withContext when {
+                BackupCrypto.isEncrypted(bytes) -> RestoreResult.PasswordRequired
+                else -> RestoreResult.NotABackup
+            }
 
-                val jsonString = backup.toString(2)
-                if (!password.isNullOrEmpty()) {
-                    val encryptedBytes = encrypt(jsonString, password)
-                    outputStream.write(encryptedBytes)
-                } else {
-                    outputStream.write(jsonString.toByteArray())
-                }
-                outputStream.close()
-                true
-            } catch (e: Exception) {
-                e.printStackTrace()
-                false
+            val payload = BackupCodec.decode(text)
+            apply(context.applicationContext, payload, mode)
+        } catch (e: WrongPasswordException) {
+            RestoreResult.WrongPassword
+        } catch (e: NotABackupException) {
+            RestoreResult.NotABackup
+        } catch (e: Exception) {
+            e.printStackTrace()
+            RestoreResult.Failed(e.message ?: e.javaClass.simpleName)
+        }
+    }
+
+    /** Returns the JSON body as text, or null when a password must be given. */
+    private fun readText(bytes: ByteArray, password: String?): String? {
+        val hasPassword = !password.isNullOrEmpty()
+        if (BackupCrypto.isEncrypted(bytes)) {
+            if (!hasPassword) return null
+            return String(BackupCrypto.decrypt(bytes, password!!), Charsets.UTF_8)
+        }
+        if (!hasPassword) return String(bytes, Charsets.UTF_8)
+
+        // A password was given but the file has no tag: either an encrypted
+        // file from 1.8.2 or older, or a plain file.
+        return try {
+            String(BackupCrypto.decryptLegacy(bytes, password!!), Charsets.UTF_8)
+        } catch (e: WrongPasswordException) {
+            String(bytes, Charsets.UTF_8)
+        }
+    }
+
+    private suspend fun apply(
+        context: Context,
+        payload: BackupPayload,
+        mode: RestoreMode,
+    ): RestoreResult {
+        val db = DatabaseProvider.getDatabase(context)
+        val playlistDao = db.playlistDao()
+        val songDao = db.songDao()
+        val historyDao = db.songHistoryDao()
+        val smartDao = db.customSmartPlaylistDao()
+        val moodDao = db.moodDao()
+
+        val favorites = payload.tracks.orEmpty().mapNotNull(BackupMapper::track)
+        val history = payload.history.orEmpty().mapNotNull(BackupMapper::history)
+        val overrides = payload.overrides.orEmpty().mapNotNull(BackupMapper::override)
+        val lyrics = payload.lyrics.orEmpty().mapNotNull(BackupMapper::lyrics)
+        val smart = payload.smartPlaylists.orEmpty().mapNotNull(BackupMapper::smartPlaylist)
+
+        var playlistCount = 0
+
+        if (mode == RestoreMode.REPLACE) {
+            playlistDao.deleteAllCrossRefs()
+            playlistDao.deleteAllPlaylists()
+            playlistDao.clearAllFavorites()
+            historyDao.deleteAllHistory()
+            songDao.deleteAllOverrides()
+            songDao.deleteAllLyricsOverrides()
+            smartDao.deleteAll()
+            moodDao.clearMoodProfiles()
+            moodDao.clearPlaylistProfiles()
+        } else {
+            smart.forEach { entry ->
+                val existing = smartDao.getAllSync().any { it.name.equals(entry.name, ignoreCase = true) }
+                if (existing) return@forEach
+                smartDao.insert(entry.copy(id = 0))
+            }
+        }
+
+        if (favorites.isNotEmpty()) playlistDao.insertLibraryTracks(favorites)
+
+        // Only the favorite flag matters here; a scan owns the other columns.
+        payload.tracks.orEmpty().filter { it.isFavorite }.forEach { track ->
+            track.id?.let { playlistDao.updateFavoriteStatus(it, true) }
+        }
+
+        if (history.isNotEmpty()) {
+            historyDao.insertHistory(history.map { it.copy(id = 0) })
+        }
+        if (overrides.isNotEmpty()) songDao.insertSongOverrides(overrides)
+        if (lyrics.isNotEmpty()) songDao.insertLyricsOverrides(lyrics)
+
+        if (mode == RestoreMode.REPLACE) {
+            if (smart.isNotEmpty()) smart.forEach { smartDao.insert(it.copy(id = 0)) }
+            payload.moodProfiles.orEmpty().mapNotNull(BackupMapper::moodProfile)
+                .forEach { moodDao.upsertMoodProfile(it) }
+            payload.playlistProfiles.orEmpty().mapNotNull(BackupMapper::playlistProfile)
+                .forEach { moodDao.upsertPlaylistProfile(it) }
+        }
+
+        payload.playlists.orEmpty().forEach { entry ->
+            val name = entry.name?.takeIf { it.isNotBlank() } ?: return@forEach
+            val newId = playlistDao.createPlaylist(
+                Playlist(id = 0, name = name, createdAt = entry.createdAt.takeIf { it > 0 } ?: System.currentTimeMillis()),
+            )
+            val refs = entry.tracks.orEmpty().mapNotNull { track ->
+                val id = track.trackId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                PlaylistTrackCrossRef(playlistId = newId, trackId = id, position = track.position)
+            }
+            if (refs.isNotEmpty()) playlistDao.insertPlaylistTrackCrossRefs(refs)
+            playlistCount++
+        }
+
+        if (mode == RestoreMode.REPLACE) {
+            applyPrefs(context, PREFS_APP, payload.prefs.orEmpty())
+            applyPrefs(context, PREFS_FOLDERS, payload.folders.orEmpty())
+        }
+
+        return RestoreResult.Success(
+            playlists = playlistCount,
+            favorites = payload.tracks.orEmpty().count { it.isFavorite },
+            historyEntries = history.size,
+            mode = mode,
+        )
+    }
+
+    // ----------------------------------------------------------------- prefs
+
+    private fun readPrefs(context: Context, name: String): List<BackupPref> {
+        val prefs = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+        return prefs.all.mapNotNull { (key, value) ->
+            when (value) {
+                is Boolean -> BackupPref(key, BackupPref.TYPE_BOOLEAN, value.toString())
+                is Int -> BackupPref(key, BackupPref.TYPE_INT, value.toString())
+                is Long -> BackupPref(key, BackupPref.TYPE_LONG, value.toString())
+                is Float -> BackupPref(key, BackupPref.TYPE_FLOAT, value.toString())
+                is String -> BackupPref(key, BackupPref.TYPE_STRING, value)
+                is Set<*> -> BackupPref(
+                    key,
+                    BackupPref.TYPE_STRING_SET,
+                    value.filterIsInstance<String>().joinToString(STRING_SET_SEPARATOR),
+                )
+                else -> null
             }
         }
     }
 
-    suspend fun importBackup(context: Context, inputStream: InputStream, password: String? = null): Boolean {
-        return withContext(Dispatchers.IO) {
+    private fun applyPrefs(context: Context, name: String, entries: List<BackupPref>) {
+        if (entries.isEmpty()) return
+        val prefs: SharedPreferences = context.getSharedPreferences(name, Context.MODE_PRIVATE)
+        val editor = prefs.edit()
+        entries.forEach { entry ->
+            val key = entry.key?.takeIf { it.isNotBlank() } ?: return@forEach
+            val value = entry.value ?: return@forEach
             try {
-                val db = DatabaseProvider.getDatabase(context)
-                val bytes = inputStream.readBytes()
-                val content = if (!password.isNullOrEmpty()) {
-                    try {
-                        decrypt(bytes, password)
-                    } catch (e: Exception) {
-                        // Fallback to unencrypted text if decryption fails
-                        String(bytes, Charsets.UTF_8)
-                    }
-                } else {
-                    String(bytes, Charsets.UTF_8)
+                when (entry.type) {
+                    BackupPref.TYPE_BOOLEAN -> editor.putBoolean(key, value.toBooleanStrictOrNull() ?: return@forEach)
+                    BackupPref.TYPE_INT -> editor.putInt(key, value.toIntOrNull() ?: return@forEach)
+                    BackupPref.TYPE_LONG -> editor.putLong(key, value.toLongOrNull() ?: return@forEach)
+                    BackupPref.TYPE_FLOAT -> editor.putFloat(key, value.toFloatOrNull() ?: return@forEach)
+                    BackupPref.TYPE_STRING -> editor.putString(key, value)
+                    BackupPref.TYPE_STRING_SET -> editor.putStringSet(
+                        key,
+                        value.split(STRING_SET_SEPARATOR).filter { it.isNotEmpty() }.toSet(),
+                    )
+                    else -> Unit
                 }
-
-                val backup = JSONObject(content)
-
-                // 1. Restore Library Tracks (Favorites)
-                if (backup.has("library_tracks")) {
-                    val libArray = backup.getJSONArray("library_tracks")
-                    val tracks = mutableListOf<TrackEntity>()
-                    for (i in 0 until libArray.length()) {
-                        val tObj = libArray.getJSONObject(i)
-                        tracks.add(
-                            TrackEntity(
-                                id = tObj.getString("id"),
-                                title = tObj.getString("title"),
-                                artist = tObj.getString("artist"),
-                                isFavorite = tObj.getBoolean("isFavorite"),
-                            ),
-                        )
-                    }
-                    db.playlistDao().insertLibraryTracks(tracks)
-                }
-
-                // 2. Restore History
-                if (backup.has("history")) {
-                    val historyArray = backup.getJSONArray("history")
-                    val historyList = mutableListOf<SongHistory>()
-                    for (i in 0 until historyArray.length()) {
-                        val hObj = historyArray.getJSONObject(i)
-                        historyList.add(SongHistory(
-                            songId = hObj.getString("songId"),
-                            title = hObj.getString("title"),
-                            artist = hObj.getString("artist"),
-                            durationMs = hObj.getLong("durationMs"),
-                            timestamp = hObj.getLong("timestamp")
-                        ))
-                    }
-                    db.songHistoryDao().insertHistory(historyList)
-                }
-
-                // 3. Restore Overrides & Lyrics
-                if (backup.has("overrides")) {
-                    val overridesArray = backup.getJSONArray("overrides")
-                    val overridesList = mutableListOf<SongOverride>()
-                    for (i in 0 until overridesArray.length()) {
-                        val oObj = overridesArray.getJSONObject(i)
-                        overridesList.add(SongOverride(
-                            path = oObj.getString("path"),
-                            title = oObj.getString("title"),
-                            artist = oObj.getString("artist"),
-                            album = oObj.getString("album")
-                        ))
-                    }
-                    db.songDao().insertSongOverrides(overridesList)
-                }
-
-                if (backup.has("lyrics")) {
-                    val lyricsArray = backup.getJSONArray("lyrics")
-                    val lyricsList = mutableListOf<LyricsOverride>()
-                    for (i in 0 until lyricsArray.length()) {
-                        val lObj = lyricsArray.getJSONObject(i)
-                        lyricsList.add(LyricsOverride(
-                            songPath = lObj.getString("songPath"),
-                            rawLyrics = lObj.getString("rawLyrics")
-                        ))
-                    }
-                    db.songDao().insertLyricsOverrides(lyricsList)
-                }
-
-                // 4. Restore Playlists
-                if (backup.has("playlists")) {
-                    val playlistsArray = backup.getJSONArray("playlists")
-                    for (i in 0 until playlistsArray.length()) {
-                        val pObj = playlistsArray.getJSONObject(i)
-                        val playlist = Playlist(name = pObj.getString("name"))
-                        val newPlaylistId = db.playlistDao().createPlaylist(playlist)
-                        
-                        val tracksArray = pObj.getJSONArray("tracks")
-                        val refs = mutableListOf<PlaylistTrackCrossRef>()
-                        for (j in 0 until tracksArray.length()) {
-                            refs.add(PlaylistTrackCrossRef(newPlaylistId, tracksArray.getString(j)))
-                        }
-                        db.playlistDao().insertPlaylistTrackCrossRefs(refs)
-                    }
-                }
-
-                true
             } catch (e: Exception) {
+                // A key that changed type must not stop the rest of the restore.
                 e.printStackTrace()
-                false
             }
         }
+        editor.apply()
+    }
+
+    private fun appVersion(context: Context): String = try {
+        context.packageManager.getPackageInfo(context.packageName, 0).versionName ?: ""
+    } catch (e: Exception) {
+        ""
     }
 }

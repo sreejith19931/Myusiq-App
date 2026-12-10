@@ -44,4 +44,7 @@ interface SongDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertLyricsOverrides(lyrics: List<LyricsOverride>)
+
+    @Query("DELETE FROM song_overrides")
+    suspend fun deleteAllOverrides()
 }

@@ -17,6 +17,12 @@ interface CustomSmartPlaylistDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insert(playlist: CustomSmartPlaylist): Long
 
+    @Query("SELECT * FROM custom_smart_playlists")
+    suspend fun getAllSync(): List<CustomSmartPlaylist>
+
+    @Query("DELETE FROM custom_smart_playlists")
+    suspend fun deleteAll()
+
     @Query("DELETE FROM custom_smart_playlists WHERE id = :id")
     suspend fun deleteById(id: Long)
 }

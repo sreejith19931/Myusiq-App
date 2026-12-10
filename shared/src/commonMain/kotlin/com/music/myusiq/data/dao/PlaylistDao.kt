@@ -80,9 +80,25 @@ interface PlaylistDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertLibraryTracks(tracks: List<TrackEntity>)
 
+    @Query("SELECT * FROM library_tracks WHERE isFavorite = 1")
+    suspend fun getFavoriteTracksSync(): List<TrackEntity>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertPlaylists(playlists: List<Playlist>): List<Long>
 
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun insertPlaylistTrackCrossRefs(refs: List<PlaylistTrackCrossRef>)
+
+    // --- Backup / restore support ---
+    @Query("SELECT * FROM playlist_track_cross_ref")
+    suspend fun getAllCrossRefsSync(): List<PlaylistTrackCrossRef>
+
+    @Query("DELETE FROM playlists")
+    suspend fun deleteAllPlaylists()
+
+    @Query("DELETE FROM playlist_track_cross_ref")
+    suspend fun deleteAllCrossRefs()
+
+    @Query("UPDATE library_tracks SET isFavorite = 0 WHERE isFavorite = 1")
+    suspend fun clearAllFavorites()
 }

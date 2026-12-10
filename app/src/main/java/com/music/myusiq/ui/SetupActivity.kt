@@ -34,9 +34,13 @@ class SetupActivity : AppCompatActivity() {
             lifecycleScope.launch {
                 val stream = runCatching { contentResolver.openInputStream(it) }.getOrNull()
                     ?: return@launch
-                val ok = com.music.myusiq.utils.BackupManager.importBackup(this@SetupActivity, stream)
-                val resId = if (ok) R.string.restore_successful else R.string.restore_failed
-                Toast.makeText(this@SetupActivity, resId, Toast.LENGTH_LONG).show()
+                // Fresh install: nothing to keep, so the backup replaces the empty state.
+                val result = BackupManager.restoreBackup(
+                    this@SetupActivity,
+                    stream,
+                    mode = BackupManager.RestoreMode.REPLACE,
+                )
+                Toast.makeText(this@SetupActivity, BackupMessages.of(this@SetupActivity, result), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -129,7 +133,7 @@ class SetupActivity : AppCompatActivity() {
             .setMessage(R.string.first_run_restore_message)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.restore_data) { _, _ ->
-                setupRestoreLauncher.launch(arrayOf("application/json"))
+                setupRestoreLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
             }
             .show()
     }

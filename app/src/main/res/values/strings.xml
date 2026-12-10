@@ -235,6 +235,15 @@
     <string name="backup_failed">Backup failed</string>
     <string name="restore_successful">Restore successful! Restart app to apply.</string>
     <string name="restore_failed">Restore failed</string>
+    <string name="restore_mode_title">How should restore work?</string>
+    <string name="restore_mode_message">Replace removes your current playlists, favorites and history first. Merge keeps them and adds the backup on top.</string>
+    <string name="restore_mode_replace">Replace current data</string>
+    <string name="restore_mode_merge">Merge with current data</string>
+    <string name="restore_wrong_password">Wrong password for this backup file.</string>
+    <string name="restore_password_required">This backup is locked with a password and cannot be opened here.</string>
+    <string name="restore_not_a_backup">This file is not a Myusiq backup.</string>
+    <string name="restore_failed_with_reason">Restore failed: %1$s</string>
+    <string name="restore_successful_count">Restored %1$d playlists, %2$d favorites and %3$d history entries.</string>
     <string name="playback_history_cleared">Playback history cleared</string>
     <string name="clear_history_title">Clear History?</string>
     <string name="clear_history_message">This will reset all play counts and your listening history. This cannot be undone.</string>

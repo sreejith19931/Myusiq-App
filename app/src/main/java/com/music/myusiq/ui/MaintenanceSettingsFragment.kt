@@ -16,6 +16,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import com.music.myusiq.ui.viewmodels.PlaybackViewModel
 import com.music.myusiq.utils.BackupManager
+import com.music.myusiq.utils.BackupMessages
 import com.music.myusiq.R
 
 class MaintenanceSettingsFragment : Fragment(R.layout.fragment_settings_maintenance) {
@@ -34,15 +35,22 @@ class MaintenanceSettingsFragment : Fragment(R.layout.fragment_settings_maintena
         }
     }
 
+    private var pendingRestoreMode = BackupManager.RestoreMode.REPLACE
+
     private val restoreBackupLauncher = registerForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         uri?.let {
             lifecycleScope.launch {
                 val inputStream = requireContext().contentResolver.openInputStream(it)
-                if (inputStream != null) {
-                    val success = BackupManager.importBackup(requireContext(), inputStream)
-                    val resId = if (success) R.string.restore_successful else R.string.restore_failed
-                    Toast.makeText(requireContext(), resId, Toast.LENGTH_LONG).show()
+                if (inputStream == null) {
+                    Toast.makeText(requireContext(), R.string.restore_failed, Toast.LENGTH_LONG).show()
+                    return@launch
                 }
+                val result = BackupManager.restoreBackup(
+                    requireContext(),
+                    inputStream,
+                    mode = pendingRestoreMode,
+                )
+                Toast.makeText(requireContext(), BackupMessages.of(requireContext(), result), Toast.LENGTH_LONG).show()
             }
         }
     }
@@ -63,7 +71,7 @@ class MaintenanceSettingsFragment : Fragment(R.layout.fragment_settings_maintena
         }
 
         view.findViewById<View>(R.id.rowRestoreData).setOnClickListener {
-            restoreBackupLauncher.launch(arrayOf("application/json"))
+            showRestoreModeDialog()
         }
 
         view.findViewById<View>(R.id.rowClearHistory).setOnClickListener {
@@ -90,6 +98,21 @@ class MaintenanceSettingsFragment : Fragment(R.layout.fragment_settings_maintena
         }
 
         view.findViewById<View>(R.id.rowResetApp).setOnClickListener { showResetConfirmationDialog() }
+    }
+
+    private fun showRestoreModeDialog() {
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.restore_mode_title)
+            .setMessage(R.string.restore_mode_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.restore_mode_replace) { _, _ -> startRestore(BackupManager.RestoreMode.REPLACE) }
+            .setNeutralButton(R.string.restore_mode_merge) { _, _ -> startRestore(BackupManager.RestoreMode.MERGE) }
+            .show()
+    }
+
+    private fun startRestore(mode: BackupManager.RestoreMode) {
+        pendingRestoreMode = mode
+        restoreBackupLauncher.launch(arrayOf("application/json", "application/octet-stream", "*/*"))
     }
 
     private fun showLanguagePicker() {
