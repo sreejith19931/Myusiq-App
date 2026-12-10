@@ -57,7 +57,13 @@ class AlbumDetailsFragment : Fragment(R.layout.fragment_tracks) {
         super.onViewCreated(view, savedInstanceState)
         postponeEnterTransition()
         
-        val albumName = arguments?.getString(ARG_ALBUM_NAME) ?: return
+        // Always end the postponed transition, even with no album argument,
+        // so the screen cannot stay blank (fix list item UI 26).
+        val albumName = arguments?.getString(ARG_ALBUM_NAME)
+        if (albumName.isNullOrBlank()) {
+            startPostponedEnterTransition()
+            return
+        }
         val transitionName = arguments?.getString("transition_name")
 
         val ivHeaderArt = view.findViewById<ImageView>(R.id.ivHeaderArt)
@@ -188,52 +194,8 @@ class AlbumDetailsFragment : Fragment(R.layout.fragment_tracks) {
     }
 
     private fun showAddToPlaylistDialog(song: Song) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val playlists = viewModel.allPlaylists.first()
-            val names = mutableListOf<String>()
-            names.add("+ Create New Playlist")
-            names.addAll(playlists.map { it.name })
-            
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Add to Playlist")
-                .setItems(names.toTypedArray()) { _, which ->
-                    if (which == 0) {
-                        showCreatePlaylistDialog(song)
-                    } else {
-                        viewModel.addTrackToPlaylist(song.id.toString(), playlists[which - 1].id)
-                        Toast.makeText(requireContext(), "Added to ${playlists[which - 1].name}", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
-        }
-    }
-
-    private fun showCreatePlaylistDialog(song: Song? = null) {
-        val et = TextInputEditText(requireContext())
-        val layout = FrameLayout(requireContext())
-        layout.setPadding(45, 20, 45, 0)
-        layout.addView(et)
-        et.hint = "Playlist Name"
-        
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("New Playlist")
-            .setView(layout)
-            .setPositiveButton("Create") { _, _ ->
-                val name = et.text?.toString().orEmpty()
-                if (name.isNotBlank()) {
-                    viewModel.createNewPlaylist(name)
-                    if (song != null) {
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            delay(500)
-                            val p = viewModel.allPlaylists.first().find { it.name == name }
-                            p?.let { viewModel.addTrackToPlaylist(song.id.toString(), it.id) }
-                        }
-                    }
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+        // Shared with the Tracks tab (fix list item UI 25).
+        PlaylistPicker.show(this, viewModel, song)
     }
 
     private fun updateAdapterItems() {
@@ -252,6 +214,13 @@ class AlbumDetailsFragment : Fragment(R.layout.fragment_tracks) {
             )
         }
         trackAdapter.submitList(uiModels)
+
+        // A rescan can leave an album with no tracks (fix list item UI 26).
+        view?.findViewById<View>(R.id.layoutEmptyState)?.visibility =
+            if (uiModels.isEmpty()) View.VISIBLE else View.GONE
+        view?.findViewById<TextView>(R.id.tvEmptyTitle)?.setText(R.string.no_tracks_in_album)
+        view?.findViewById<View>(R.id.btnEmptyAction)?.visibility = View.GONE
+
         // Keep the A–Z rail consistent with the list size (hidden on tiny lists)
         val letters = currentAlbumSongs.mapNotNull { s ->
             val t = s.title.trim(); if (t.isNotEmpty() && t.first().isLetter()) t.first().uppercaseChar() else '#'

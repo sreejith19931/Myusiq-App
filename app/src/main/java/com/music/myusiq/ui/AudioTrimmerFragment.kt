@@ -230,107 +230,214 @@ class AudioTrimmerFragment : Fragment(R.layout.fragment_audio_trimmer) {
         lp.setMargins(margin, margin / 2, margin, 0)
         editText.layoutParams = lp
         editText.setText(defaultName)
-        editText.hint = "File Name"
+        editText.hint = getString(R.string.trim_file_name_hint)
         container.addView(editText)
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Save Trimmed Audio")
-            .setMessage("Enter a name and choose how to save.")
+            .setTitle(R.string.trim_save_title)
+            .setMessage(R.string.trim_save_message)
             .setView(container)
             .setNeutralButton(R.string.cancel, null)
-            .setNegativeButton("Replace Current") { _, _ ->
+            .setNegativeButton(R.string.trim_replace_current) { _, _ ->
                 executeTrim(song, startMs, endMs, replace = true, newName = originalFile.nameWithoutExtension, fadeIn, fadeOut)
             }
-            .setPositiveButton("Save as New") { _, _ ->
+            .setPositiveButton(R.string.trim_save_new) { _, _ ->
                 val enteredName = editText.text?.toString()?.ifBlank { defaultName } ?: defaultName
                 executeTrim(song, startMs, endMs, replace = false, newName = enteredName, fadeIn, fadeOut)
             }
             .show()
     }
 
+    // --- UI 10: one plain sentence per cause, plus a way forward -------------
+
+    /** A folder chosen in the "Choose another folder" step, or null for Music/Trimmed. */
+    private var outputTreeUri: android.net.Uri? = null
+    private var retryTrim: (() -> Unit)? = null
+
+    private val folderPicker = registerForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.OpenDocumentTree()
+    ) { uri ->
+        if (uri != null) {
+            outputTreeUri = uri
+            try {
+                requireContext().contentResolver.takePersistableUriPermission(
+                    uri,
+                    android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                        android.content.Intent.FLAG_GRANT_WRITE_URI_PERMISSION,
+                )
+            } catch (_: Exception) {
+                // A folder that cannot be persisted still works for this save.
+            }
+        }
+        val run = retryTrim
+        retryTrim = null
+        run?.invoke()
+    }
+
+    private fun showTrimError(
+        e: Exception,
+        song: Song,
+        startMs: Int,
+        endMs: Int,
+        replace: Boolean,
+        newName: String,
+        fadeIn: Boolean,
+        fadeOut: Boolean,
+    ) {
+        if (!isAdded) return
+        val reason = when {
+            isNoSpace(e) -> R.string.trim_error_no_space
+            isNoPermission(e) -> R.string.trim_error_no_permission
+            isFileInUse(e) -> R.string.trim_error_file_in_use
+            else -> R.string.trim_error_unknown
+        }
+        val run: () -> Unit = {
+            executeTrim(song, startMs, endMs, replace, newName, fadeIn, fadeOut)
+        }
+        val builder = MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.trim_error_title)
+            .setMessage(reason)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.trim_retry) { _, _ -> run() }
+        if (!replace) {
+            builder.setNeutralButton(R.string.trim_choose_folder) { _, _ ->
+                retryTrim = run
+                folderPicker.launch(null)
+            }
+        }
+        builder.show()
+    }
+
+    private fun isNoSpace(e: Exception): Boolean {
+        val text = (e.message ?: "").lowercase()
+        return text.contains("enospc") || text.contains("no space") || text.contains("space left")
+    }
+
+    private fun isNoPermission(e: Exception): Boolean {
+        val text = (e.message ?: "").lowercase()
+        return e is SecurityException || text.contains("eacces") || text.contains("eperm") ||
+            text.contains("permission denied") || text.contains("read-only")
+    }
+
+    private fun isFileInUse(e: Exception): Boolean {
+        val text = (e.message ?: "").lowercase()
+        return text.contains("ebusy") || text.contains("in use") || text.contains("being used")
+    }
+
+    /** Copies the trimmed temp file to Music/Trimmed, or into the chosen folder. */
+    private fun publishTrimmedCopy(temp: File, newName: String, ext: String): File? {
+        val safeName = newName.trim().ifBlank { "Trimmed" }
+        val tree = outputTreeUri
+        if (tree != null) {
+            val resolver = requireContext().contentResolver
+            val doc = android.provider.DocumentsContract.createDocument(
+                resolver, tree, "audio/*", "$safeName.$ext"
+            )
+            if (doc == null) throw java.io.IOException("permission denied: cannot create $safeName.$ext")
+            resolver.openOutputStream(doc)?.use { out ->
+                temp.inputStream().use { input -> input.copyTo(out) }
+            } ?: throw java.io.IOException("permission denied: cannot write $safeName.$ext")
+            return null
+        }
+        val musicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
+        val trimmedDir = File(musicDir, "Trimmed")
+        if (!trimmedDir.exists() && !trimmedDir.mkdirs()) {
+            throw java.io.IOException("permission denied: cannot create ${trimmedDir.absolutePath}")
+        }
+        val dest = File(trimmedDir, "$safeName.$ext")
+        temp.inputStream().use { input -> dest.outputStream().use { out -> input.copyTo(out) } }
+        return dest
+    }
+
     private fun executeTrim(song: Song, startMs: Int, endMs: Int, replace: Boolean, newName: String, fadeIn: Boolean, fadeOut: Boolean) {
         viewLifecycleOwner.lifecycleScope.launch(Dispatchers.IO) {
+            var temp: File? = null
             try {
                 val originalFile = File(song.path)
                 if (!originalFile.exists()) {
                     withContext(Dispatchers.Main) {
-                        Toast.makeText(requireContext(), "Original file not found!", Toast.LENGTH_SHORT).show()
+                        if (isAdded) Toast.makeText(requireContext(), R.string.trim_original_missing, Toast.LENGTH_LONG).show()
                     }
                     return@launch
                 }
 
-                val outputFile = if (replace) {
-                    File(requireContext().cacheDir, "trimmed_temp_${System.currentTimeMillis()}.${originalFile.extension}")
-                } else {
-                    val musicDir = Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_MUSIC)
-                    val trimmedDir = File(musicDir, "Trimmed")
-                    if (!trimmedDir.exists()) trimmedDir.mkdirs()
-                    File(trimmedDir, "$newName.${originalFile.extension}")
+                val ext = if (originalFile.extension.isNotBlank()) originalFile.extension else "mp3"
+                val tempFile = File(requireContext().cacheDir, "trim_${System.currentTimeMillis()}.$ext")
+                temp = tempFile
+
+                val success = AudioTrimmerUtil.trimAudio(
+                    originalFile.absolutePath, tempFile.absolutePath, startMs, endMs, fadeIn, fadeOut
+                )
+                if (!success || tempFile.length() <= 0L) {
+                    throw java.io.IOException("trim failed: output is empty")
                 }
 
-                val success = AudioTrimmerUtil.trimAudio(originalFile.absolutePath, outputFile.absolutePath, startMs, endMs, fadeIn, fadeOut)
-
-                if (!success) {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(requireContext(), "Trimming failed!", Toast.LENGTH_SHORT).show()
-                    }
-                    return@launch
-                }
-
+                var publishedFile: File? = null
                 if (replace) {
                     val uri = ContentUris.withAppendedId(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, song.id)
                     try {
                         requireContext().contentResolver.openOutputStream(uri, "rwt")?.use { output ->
-                            outputFile.inputStream().use { input ->
-                                input.copyTo(output)
-                            }
+                            tempFile.inputStream().use { input -> input.copyTo(output) }
                         }
-                        outputFile.delete()
+                        tempFile.delete()
                     } catch (e: SecurityException) {
                         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
                             val pendingIntent = MediaStore.createWriteRequest(requireContext().contentResolver, listOf(uri))
                             withContext(Dispatchers.Main) {
-                                Toast.makeText(requireContext(), "Permission needed to replace file. Try again after granting.", Toast.LENGTH_LONG).show()
-                                viewModel.requestEdit(pendingIntent)
+                                if (isAdded) {
+                                    Toast.makeText(requireContext(), R.string.trim_error_no_permission, Toast.LENGTH_LONG).show()
+                                    viewModel.requestEdit(pendingIntent)
+                                }
                             }
                         }
                         return@launch
                     }
+                } else {
+                    publishedFile = publishTrimmedCopy(tempFile, newName, ext)
+                    tempFile.delete()
                 }
 
                 withContext(Dispatchers.Main) {
-                    val msg = if (replace) "replaced current track" else "saved as new track in Music/Trimmed"
-                    val fadeInfo = if (fadeIn || fadeOut) " (Applied fades)" else ""
-                    Toast.makeText(requireContext(), "Trimmed audio $msg$fadeInfo!", Toast.LENGTH_SHORT).show()
-                    
-                    val pathToScan = if (replace) song.path else outputFile.absolutePath
-                    MediaScannerConnection.scanFile(requireContext(), arrayOf(pathToScan), null) { _, _ ->
+                    if (!isAdded) return@withContext
+                    val pathToScan = if (replace) song.path else publishedFile?.absolutePath
+                    if (pathToScan != null) {
+                        MediaScannerConnection.scanFile(requireContext(), arrayOf(pathToScan), null) { _, _ ->
+                            viewModel.loadSongs(force = true)
+                        }
+                    } else {
                         viewModel.loadSongs(force = true)
                     }
-                    
                     if (replace) {
+                        Toast.makeText(requireContext(), R.string.trim_success_message, Toast.LENGTH_SHORT).show()
                         requireActivity().onBackPressedDispatcher.onBackPressed()
                     } else {
-                        showTrimSuccessDialog(outputFile)
+                        showTrimSuccessDialog(publishedFile)
                     }
                 }
             } catch (e: Exception) {
+                temp?.delete()
                 withContext(Dispatchers.Main) {
-                    Toast.makeText(requireContext(), "Error: ${e.message}", Toast.LENGTH_LONG).show()
+                    showTrimError(e, song, startMs, endMs, replace, newName, fadeIn, fadeOut)
                 }
             }
         }
     }
 
-    private fun showTrimSuccessDialog(outputFile: File) {
+    private fun showTrimSuccessDialog(outputFile: File?) {
         val ctx = context ?: return
-        MaterialAlertDialogBuilder(ctx)
-            .setTitle("Trim Successful!")
-            .setMessage("Your trimmed audio has been successfully saved.")
-            .setPositiveButton("Done") { _, _ ->
+        val builder = MaterialAlertDialogBuilder(ctx)
+            .setTitle(R.string.trim_success_title)
+            .setMessage(R.string.trim_success_message)
+            .setPositiveButton(R.string.done) { _, _ ->
                 requireActivity().onBackPressedDispatcher.onBackPressed()
             }
-            .setNeutralButton("Share") { _, _ ->
+        // A file saved through a chosen folder has no local path to share.
+        if (outputFile == null) {
+            builder.show()
+            return
+        }
+        builder
+            .setNeutralButton(R.string.trim_share) { _, _ ->
                 try {
                     val uri = androidx.core.content.FileProvider.getUriForFile(ctx, "${ctx.packageName}.fileprovider", outputFile)
                     val shareIntent = android.content.Intent(android.content.Intent.ACTION_SEND).apply {
@@ -338,12 +445,12 @@ class AudioTrimmerFragment : Fragment(R.layout.fragment_audio_trimmer) {
                         putExtra(android.content.Intent.EXTRA_STREAM, uri)
                         addFlags(android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION)
                     }
-                    ctx.startActivity(android.content.Intent.createChooser(shareIntent, "Share Trimmed Audio"))
+                    ctx.startActivity(android.content.Intent.createChooser(shareIntent, ctx.getString(R.string.trim_share_title)))
                 } catch (e: Exception) {
-                    Toast.makeText(ctx, "Sharing failed: ${e.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(ctx, R.string.trim_share_failed, Toast.LENGTH_SHORT).show()
                 }
             }
-            .setNegativeButton("Set as Ringtone") { _, _ ->
+            .setNegativeButton(R.string.trim_set_ringtone) { _, _ ->
                 try {
                     val values = android.content.ContentValues().apply {
                         put(MediaStore.Audio.Media.DATA, outputFile.absolutePath)
@@ -357,10 +464,10 @@ class AudioTrimmerFragment : Fragment(R.layout.fragment_audio_trimmer) {
                     val uri = ctx.contentResolver.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, values)
                     if (uri != null) {
                         android.media.RingtoneManager.setActualDefaultRingtoneUri(ctx, android.media.RingtoneManager.TYPE_RINGTONE, uri)
-                        Toast.makeText(ctx, "Successfully set as default ringtone!", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(ctx, R.string.trim_ringtone_ok, Toast.LENGTH_SHORT).show()
                     }
                 } catch (e: Exception) {
-                    Toast.makeText(ctx, "Failed to set ringtone: ${e.message}", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(ctx, R.string.trim_ringtone_failed, Toast.LENGTH_SHORT).show()
                 }
             }
             .show()

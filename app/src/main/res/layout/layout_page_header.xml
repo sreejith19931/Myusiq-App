@@ -41,13 +41,16 @@
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/tvHeaderTitle"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textAppearance="?attr/textAppearanceHeadlineSmall"
             android:textStyle="bold"
             android:letterSpacing="0.02"
             android:textColor="?attr/colorOnSurface"
             android:gravity="center"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:autoSizeTextType="none"
             tools:text="Tracks" />
 
         <com.google.android.material.textview.MaterialTextView
@@ -59,6 +62,8 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:alpha="0.8"
             android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
             tools:text="16 Tracks" />
     </LinearLayout>
 

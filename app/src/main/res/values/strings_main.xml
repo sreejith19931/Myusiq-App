@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="bulk_update_dialog_title">Applying metadata changes</string>
+    <string name="bulk_update_preparing">Applying metadata updates…</string>
+    <string name="bulk_update_progress">Updating %1$d of %2$d: %3$s</string>
+    <string name="bulk_update_stopped">Metadata update stopped</string>
+</resources>

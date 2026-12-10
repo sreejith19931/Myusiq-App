@@ -52,16 +52,16 @@ class MetadataHistoryFragment : Fragment(R.layout.fragment_metadata_history) {
         btnClearAll.setOnClickListener {
             if (historyItems.isEmpty()) return@setOnClickListener
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Clear History")
-                .setMessage("Are you sure you want to clear all metadata edit history?")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Clear") { _, _ ->
+                .setTitle(R.string.metadata_clear_title)
+                .setMessage(R.string.metadata_clear_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.metadata_clear_action) { _, _ ->
                     viewLifecycleOwner.lifecycleScope.launch {
                         withContext(Dispatchers.IO) {
                             MetadataBackupUtils.clearTrackEditHistory(requireContext())
                         }
                         loadHistory()
-                        Toast.makeText(requireContext(), "Edit history cleared.", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), R.string.metadata_cleared, Toast.LENGTH_SHORT).show()
                     }
                 }
                 .show()
@@ -91,39 +91,80 @@ class MetadataHistoryFragment : Fragment(R.layout.fragment_metadata_history) {
 
     private fun rollbackItem(item: TrackEditHistoryItem) {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Rollback Track Metadata")
-            .setMessage("Do you want to restore '${item.newTitle}' back to '${item.oldTitle}' (${item.oldArtist})?")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Rollback") { _, _ ->
-                viewModel.permanentUpdateSongMetadata(
-                    context = requireContext(),
-                    songId = item.songId,
-                    title = item.oldTitle,
-                    artist = item.oldArtist,
-                    album = item.oldAlbum,
-                    year = item.oldYear,
-                    genre = item.oldGenre,
-                    artUri = null,
-                    path = item.path
+            .setTitle(R.string.metadata_rollback_title)
+            .setMessage(
+                getString(
+                    R.string.metadata_rollback_message,
+                    item.newTitle,
+                    item.oldTitle,
+                    item.oldArtist,
                 )
-                Toast.makeText(requireContext(), "Rolling back metadata for ${item.oldTitle}...", Toast.LENGTH_SHORT).show()
-                val ctx = requireContext().applicationContext
-                viewLifecycleOwner.lifecycleScope.launch {
-                    // File read, rewrite and parse all run off the UI thread.
-                    withContext(Dispatchers.IO) {
-                        val current = MetadataBackupUtils.loadTrackEditHistory(ctx).toMutableList()
-                        current.removeAll { it.songId == item.songId && it.timestamp == item.timestamp }
-                        MetadataBackupUtils.clearTrackEditHistory(ctx)
-                        current.forEach { h ->
-                            val fakeEdit = PendingTrackEdit(h.songId, h.newTitle, h.newArtist, h.newAlbum, h.newYear, h.newGenre, null, h.path)
-                            val fakeSong = com.music.myusiq.domain.models.Song(h.songId, h.oldTitle, h.oldArtist, h.path, 0, 0L, h.oldAlbum, h.oldGenre, h.oldYear, 0L, 0L)
-                            MetadataBackupUtils.logTrackEdit(ctx, fakeSong, fakeEdit)
-                        }
-                    }
-                    loadHistory()
-                }
-            }
+            )
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.metadata_rollback_action) { _, _ -> performRollback(item) }
             .show()
+    }
+
+    /**
+     * UI 14: the entry leaves the list only when the library really shows the
+     * old title again. A refused or failed write keeps the row and says why.
+     */
+    private fun performRollback(item: TrackEditHistoryItem) {
+        if (!isAdded) return
+        Toast.makeText(requireContext(), getString(R.string.metadata_rolling_back, item.oldTitle), Toast.LENGTH_SHORT).show()
+        viewModel.permanentUpdateSongMetadata(
+            context = requireContext(),
+            songId = item.songId,
+            title = item.oldTitle,
+            artist = item.oldArtist,
+            album = item.oldAlbum,
+            year = item.oldYear,
+            genre = item.oldGenre,
+            artUri = null,
+            path = item.path
+        )
+        viewLifecycleOwner.lifecycleScope.launch {
+            val applied = awaitTitleChange(item)
+            if (!isAdded) return@launch
+            if (!applied) {
+                loadHistory()
+                Toast.makeText(
+                    requireContext(),
+                    getString(
+                        R.string.metadata_rollback_failed,
+                        getString(R.string.metadata_rollback_timeout),
+                    ),
+                    Toast.LENGTH_LONG,
+                ).show()
+                return@launch
+            }
+            val ctx = requireContext().applicationContext
+            // File read, rewrite and parse all run off the UI thread.
+            withContext(Dispatchers.IO) { removeHistoryEntry(ctx, item) }
+            loadHistory()
+            Toast.makeText(requireContext(), getString(R.string.metadata_rollback_ok, item.oldTitle), Toast.LENGTH_SHORT).show()
+        }
+    }
+
+    /** Waits up to six seconds for the edited title to appear in the library. */
+    private suspend fun awaitTitleChange(item: TrackEditHistoryItem): Boolean {
+        repeat(12) {
+            kotlinx.coroutines.delay(500)
+            val song = viewModel.originalTrackList.find { it.id == item.songId }
+            if (song != null && song.title == item.oldTitle) return true
+        }
+        return false
+    }
+
+    private fun removeHistoryEntry(ctx: android.content.Context, item: TrackEditHistoryItem) {
+        val current = MetadataBackupUtils.loadTrackEditHistory(ctx).toMutableList()
+        current.removeAll { it.songId == item.songId && it.timestamp == item.timestamp }
+        MetadataBackupUtils.clearTrackEditHistory(ctx)
+        current.forEach { h ->
+            val fakeEdit = PendingTrackEdit(h.songId, h.newTitle, h.newArtist, h.newAlbum, h.newYear, h.newGenre, null, h.path)
+            val fakeSong = com.music.myusiq.domain.models.Song(h.songId, h.oldTitle, h.oldArtist, h.path, 0, 0L, h.oldAlbum, h.oldGenre, h.oldYear, 0L, 0L)
+            MetadataBackupUtils.logTrackEdit(ctx, fakeSong, fakeEdit)
+        }
     }
 }
 

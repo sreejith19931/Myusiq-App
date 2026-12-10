@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.recyclerview.widget.SimpleItemAnimator
+import com.google.android.material.snackbar.Snackbar
 import kotlinx.coroutines.launch
 import com.music.myusiq.domain.models.Song
 import com.music.myusiq.utils.*
@@ -28,6 +29,8 @@ class QueueFragment : Fragment(R.layout.fragment_queue) {
     private val viewModel: PlaybackViewModel by activityViewModels()
     private lateinit var rvQueue: RecyclerView
     private lateinit var tvEmptyQueue: TextView
+    private lateinit var llEmptyQueueContainer: View
+    private var pendingRemovalIndex = RecyclerView.NO_POSITION
     private lateinit var queueAdapter: TrackAdapter
     private lateinit var tvHeaderSubtitle: TextView
     private var favoriteTrackIds: Set<String> = emptySet()
@@ -36,6 +39,10 @@ class QueueFragment : Fragment(R.layout.fragment_queue) {
         super.onViewCreated(view, savedInstanceState)
         rvQueue = view.findViewById(R.id.rvQueue)
         tvEmptyQueue = view.findViewById(R.id.tvEmptyQueue)
+        llEmptyQueueContainer = view.findViewById(R.id.llEmptyQueueContainer)
+        view.findViewById<View>(R.id.btnQueueEmptyAction).setOnClickListener {
+            viewModel.navigateToTab(R.id.dest_tracks)
+        }
         rvQueue.layoutManager = SafeLinearLayoutManager(requireContext())
         
         val header = view.findViewById<View?>(R.id.queueHeader)
@@ -111,9 +118,13 @@ class QueueFragment : Fragment(R.layout.fragment_queue) {
 
         if (completeQueue.isEmpty()) {
             rvQueue.viewVisibility(isVisible = false)
+            // The empty state lives inside a container that used to stay gone,
+            // so an empty queue showed a blank page.
+            llEmptyQueueContainer.viewVisibility(isVisible = true)
             tvEmptyQueue.viewVisibility(isVisible = true)
-            tvHeaderSubtitle.text = "No Tracks"
+            tvHeaderSubtitle.text = getString(R.string.queue_empty)
             queueWasEmpty = true
+            pendingRemovalIndex = RecyclerView.NO_POSITION
         } else {
             // Play the fall-in stagger only when the queue transitions from empty
             // to populated (first bind on opening the screen).
@@ -130,14 +141,26 @@ class QueueFragment : Fragment(R.layout.fragment_queue) {
             }
             queueWasEmpty = false
             rvQueue.viewVisibility(isVisible = true)
+            llEmptyQueueContainer.viewVisibility(isVisible = false)
             tvEmptyQueue.viewVisibility(isVisible = false)
             if (currentIndex == -1) {
-                tvHeaderSubtitle.text = "${completeQueue.size} Tracks"
+                tvHeaderSubtitle.text = resources.getQuantityString(
+                    R.plurals.queue_tracks_count,
+                    completeQueue.size,
+                    completeQueue.size,
+                )
             } else {
-                tvHeaderSubtitle.text = "Track ${currentIndex + 1} / ${completeQueue.size}"
+                tvHeaderSubtitle.text = getString(
+                    R.string.queue_header_track_of,
+                    currentIndex + 1,
+                    completeQueue.size,
+                )
             }
             
-            val uiModels = completeQueue.mapIndexed { index, song ->
+            val uiModels = completeQueue.mapIndexedNotNull { index, song ->
+                // A swiped row stays hidden until the Undo window ends, so the
+                // list still matches the model while the snackbar is up.
+                if (index == pendingRemovalIndex) return@mapIndexedNotNull null
                 val normPath = PlatformUtils.normalizePath(song.path)
                 val isActive = index == currentIndex
                 TrackUiModel(
@@ -157,9 +180,11 @@ class QueueFragment : Fragment(R.layout.fragment_queue) {
 
 
     private fun setupQueueTouchActions() {
+        // One swipe direction only: a two-way swipe deleted on any accidental
+        // horizontal gesture.
         val swipeAndDragHandler = object : ItemTouchHelper.SimpleCallback(
             ItemTouchHelper.UP or ItemTouchHelper.DOWN,
-            ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT,
+            ItemTouchHelper.LEFT,
         ) {
             private var dragFromPosition = RecyclerView.NO_POSITION
             private var dragToPosition = RecyclerView.NO_POSITION
@@ -189,7 +214,40 @@ class QueueFragment : Fragment(R.layout.fragment_queue) {
                     updateQueueDisplay()
                     return
                 }
-                viewModel.deleteTrackFromQueue(adapterPosition)
+                if (pendingRemovalIndex != RecyclerView.NO_POSITION) {
+                    // Finish the earlier removal before a new one can start, so
+                    // only one row is ever in the undo window.
+                    val previous = pendingRemovalIndex
+                    pendingRemovalIndex = RecyclerView.NO_POSITION
+                    viewModel.deleteTrackFromQueue(previous)
+                    updateQueueDisplay()
+                    return
+                }
+                // The row is hidden now, but the queue is only changed when the
+                // undo window ends. Undo puts the row back at its old place.
+                pendingRemovalIndex = adapterPosition
+                updateQueueDisplay()
+                val snackbar = Snackbar.make(
+                    requireView(),
+                    getString(R.string.queue_removed),
+                    Snackbar.LENGTH_LONG,
+                )
+                snackbar.setAction(R.string.queue_undo) {
+                    pendingRemovalIndex = RecyclerView.NO_POSITION
+                    updateQueueDisplay()
+                }
+                snackbar.addCallback(object : Snackbar.Callback() {
+                    override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
+                        if (event == DISMISS_EVENT_ACTION) return
+                        val index = pendingRemovalIndex
+                        pendingRemovalIndex = RecyclerView.NO_POSITION
+                        if (index != RecyclerView.NO_POSITION) {
+                            viewModel.deleteTrackFromQueue(index)
+                        }
+                        updateQueueDisplay()
+                    }
+                })
+                snackbar.show()
             }
 
             override fun clearView(

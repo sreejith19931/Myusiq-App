@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Playlists sections, insights fallbacks and page guides (UI 18, UI 30). -->
+<resources>
+
+    <!-- Side sections -->
+    <string name="section_weekly_recaps">Weekly Recaps</string>
+    <string name="section_made_for_you">Made For You</string>
+    <string name="section_your_playlists">Your Playlists</string>
+    <string name="mix_evening_chill">Evening Chill</string>
+
+    <!-- Insights fallbacks -->
+    <string name="insights_none_yet">None yet</string>
+    <string name="insights_zero_hours">0h</string>
+    <string name="insights_zero">0</string>
+
+    <!-- Playlists page guide -->
+    <string name="playlists_guide_title">Playlists &amp; Smart Mixes Guide</string>
+    <string name="playlists_guide_mixes_title">Smart mixes</string>
+    <string name="playlists_guide_mixes_desc">Morning, evening, top artists, forgotten favorites and discover mixes are made for you.</string>
+    <string name="playlists_guide_moods_title">Mood playlists</string>
+    <string name="playlists_guide_moods_desc">Tap a mood chip to open its playlist. Long-press a chip to play it now.</string>
+    <string name="playlists_guide_custom_title">Your playlists</string>
+    <string name="playlists_guide_custom_desc">Tap the + button to make a playlist and add your tracks.</string>
+
+    <!-- Folders page guide (used by FoldersFragment) -->
+    <string name="folders_guide_title">Folders Browser</string>
+    <string name="folders_guide_browse_title">Browse by folder</string>
+    <string name="folders_guide_browse_desc">Every folder with audio is listed, in the same order as your storage.</string>
+    <string name="folders_guide_include_title">Choose what plays</string>
+    <string name="folders_guide_include_desc">Turn a folder off to hide its tracks from the library.</string>
+    <string name="folders_guide_rescan_title">Rescan</string>
+    <string name="folders_guide_rescan_desc">Pull down to scan again after you add or move files.</string>
+
+</resources>

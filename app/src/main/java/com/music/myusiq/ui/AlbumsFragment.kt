@@ -67,9 +67,17 @@ class AlbumsFragment : Fragment(), BackPressHandler {
     private var rvSearchResults: RecyclerView? = null
     private var layoutSearchEmptyState: View? = null
     private var layoutEmptyState: View? = null
+    private var tvAlbumsEmptyText: TextView? = null
+    private var btnAlbumsEmptyAction: View? = null
     private var btnSort: MaterialButton? = null
     private val viewModel: PlaybackViewModel by activityViewModels()
     private var isAlbumGridView = true
+    private var albumCount = 0
+
+    private companion object {
+        const val UI_PREFS = "ui_prefs"
+        const val KEY_ALBUM_GRID = "albums_grid_view"
+    }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
         return inflater.inflate(R.layout.fragment_albums, container, false)
@@ -87,16 +95,28 @@ class AlbumsFragment : Fragment(), BackPressHandler {
         rvSearchResults = view.findViewById(R.id.rvSearchResults)
         layoutSearchEmptyState = view.findViewById(R.id.layoutSearchEmptyState)
         layoutEmptyState = view.findViewById(R.id.layoutEmptyState)
+        tvAlbumsEmptyText = view.findViewById(R.id.tvAlbumsEmptyText)
+        btnAlbumsEmptyAction = view.findViewById(R.id.btnAlbumsEmptyAction)
         btnSort = view.findViewById(R.id.btnSort)
-        
+
         val btnToggleView = view.findViewById<ImageView>(R.id.btnToggleView)
+
+        // The grid/list choice survives rotation and tab switches (item UI 22).
+        val prefs = requireContext().getSharedPreferences(UI_PREFS, android.content.Context.MODE_PRIVATE)
+        isAlbumGridView = savedInstanceState?.getBoolean(KEY_ALBUM_GRID)
+            ?: prefs.getBoolean(KEY_ALBUM_GRID, true)
 
         setupAdapter()
         updateLayout(btnToggleView)
 
         btnToggleView?.setOnClickListener {
             isAlbumGridView = !isAlbumGridView
+            prefs.edit().putBoolean(KEY_ALBUM_GRID, isAlbumGridView).apply()
             updateLayout(btnToggleView)
+        }
+
+        btnAlbumsEmptyAction?.setOnClickListener {
+            viewModel.navigateToTab(R.id.dest_folders)
         }
 
         btnSort?.setOnClickListener { showAlbumSortPopup() }
@@ -141,6 +161,34 @@ class AlbumsFragment : Fragment(), BackPressHandler {
                 }
             }
         }
+
+        viewLifecycleOwner.lifecycleScope.launch {
+            viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.isLibraryLoading.collectLatest { isLoading ->
+                    updateEmptyState(albumCount == 0, isLoading)
+                }
+            }
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putBoolean(KEY_ALBUM_GRID, isAlbumGridView)
+    }
+
+    /**
+     * No "no albums" page during the first scan, and the empty page offers a
+     * way forward. Fix list item UI 17.
+     */
+    private fun updateEmptyState(isEmpty: Boolean, isLoading: Boolean) {
+        val container = layoutEmptyState ?: return
+        if (!isEmpty) {
+            container.visibility = View.GONE
+            return
+        }
+        container.visibility = View.VISIBLE
+        tvAlbumsEmptyText?.setText(if (isLoading) R.string.scanning_music else R.string.no_albums_found)
+        btnAlbumsEmptyAction?.visibility = if (isLoading) View.GONE else View.VISIBLE
     }
 
     private fun setupAdapter() {
@@ -198,9 +246,10 @@ class AlbumsFragment : Fragment(), BackPressHandler {
         lifecycleScope.launch(Dispatchers.Default) {
             val albums = groupAndSortAlbums(songs, order, direction)
             withContext(Dispatchers.Main) {
+                albumCount = albums.size
                 albumsAdapter.updateAlbums(albums)
                 tvHeaderSubtitle.text = resources.getQuantityString(R.plurals.number_of_albums, albums.size, albums.size)
-                layoutEmptyState?.visibility = if (albums.isEmpty()) View.VISIBLE else View.GONE
+                updateEmptyState(albums.isEmpty(), viewModel.isLibraryLoading.value)
             }
         }
     }

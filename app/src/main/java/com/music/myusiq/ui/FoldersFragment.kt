@@ -49,6 +49,8 @@ class FoldersFragment : Fragment(R.layout.fragment_folders), BackPressHandler {
     private var rvSearchResults: RecyclerView? = null
     private var layoutSearchEmptyState: View? = null
     private var layoutEmptyState: View? = null
+    private var tvFoldersEmptyText: TextView? = null
+    private var btnFoldersEmptyAction: View? = null
     private var isFolderGridView = false
 
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
@@ -65,17 +67,32 @@ class FoldersFragment : Fragment(R.layout.fragment_folders), BackPressHandler {
         rvSearchResults = view.findViewById(R.id.rvSearchResults)
         layoutSearchEmptyState = view.findViewById(R.id.layoutSearchEmptyState)
         layoutEmptyState = view.findViewById(R.id.layoutEmptyState)
+        tvFoldersEmptyText = view.findViewById(R.id.tvFoldersEmptyText)
+        btnFoldersEmptyAction = view.findViewById(R.id.btnFoldersEmptyAction)
+        btnFoldersEmptyAction?.setOnClickListener { viewModel.forceScanMediaLibrary() }
 
         context?.let { ctx ->
             PageGuideManager.showGuideIfNeeded(
                 ctx,
                 pageKey = "folders",
-                pageTitle = "Folders Browser Guide",
+                pageTitle = ctx.getString(R.string.folders_guide_title),
                 headerIconRes = R.drawable.ic_folder,
                 features = listOf(
-                    GuideFeatureItem(R.drawable.ic_folder, "Directory Browsing", "Browse tracks directly by phone storage directories and SD card folders."),
-                    GuideFeatureItem(R.drawable.ic_edit, "Folder Inclusion & Exclusion", "Toggle folder checkboxes to include or exclude specific directories (e.g. ringtones or voice notes) from media scans."),
-                    GuideFeatureItem(R.drawable.ic_play, "Play Entire Folder", "Tap the folder play icon to instantly play all tracks contained inside that directory.")
+                    GuideFeatureItem(
+                        R.drawable.ic_folder,
+                        ctx.getString(R.string.folders_guide_browse_title),
+                        ctx.getString(R.string.folders_guide_browse_desc),
+                    ),
+                    GuideFeatureItem(
+                        R.drawable.ic_edit,
+                        ctx.getString(R.string.folders_guide_include_title),
+                        ctx.getString(R.string.folders_guide_include_desc),
+                    ),
+                    GuideFeatureItem(
+                        R.drawable.ic_play,
+                        ctx.getString(R.string.folders_guide_rescan_title),
+                        ctx.getString(R.string.folders_guide_rescan_desc),
+                    ),
                 )
             )
         }
@@ -96,9 +113,9 @@ class FoldersFragment : Fragment(R.layout.fragment_folders), BackPressHandler {
                 }
                 if (folderSongs.isNotEmpty()) {
                     viewModel.playSong(folderSongs, index = 0)
-                    Toast.makeText(requireContext(), "Playing folder contents", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), R.string.folder_playing_contents, Toast.LENGTH_SHORT).show()
                 } else {
-                    Toast.makeText(requireContext(), "No valid audio tracks found in this directory", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), R.string.folder_no_audio, Toast.LENGTH_SHORT).show()
                 }
             },
         )
@@ -149,13 +166,14 @@ class FoldersFragment : Fragment(R.layout.fragment_folders), BackPressHandler {
                         folderAdapter.submitList(items)
                         val count = items.size
                         tvHeaderSubtitle.text = resources.getQuantityString(R.plurals.number_of_folders, count, count)
-                        layoutEmptyState?.visibility = if (items.isEmpty()) View.VISIBLE else View.GONE
+                        updateEmptyState(items.isEmpty(), viewModel.isLibraryLoading.value)
                     }
                 }
-                
+
                 launch {
                     viewModel.isLibraryLoading.collect { isLoading ->
                         swipeRefresh?.isRefreshing = isLoading
+                        updateEmptyState(viewModel.uiFolderItems.value.isEmpty(), isLoading)
                     }
                 }
             }
@@ -165,6 +183,21 @@ class FoldersFragment : Fragment(R.layout.fragment_folders), BackPressHandler {
             viewModel.loadFolders()
         }
     }
+    /**
+     * During the first scan the page says it is scanning, not that the library
+     * is empty, and the empty state offers a rescan. Fix list items UI 6, 29.
+     */
+    private fun updateEmptyState(isEmpty: Boolean, isLoading: Boolean) {
+        val container = layoutEmptyState ?: return
+        if (!isEmpty) {
+            container.visibility = View.GONE
+            return
+        }
+        container.visibility = View.VISIBLE
+        tvFoldersEmptyText?.setText(if (isLoading) R.string.scanning_music else R.string.no_folders_found)
+        btnFoldersEmptyAction?.visibility = if (isLoading) View.GONE else View.VISIBLE
+    }
+
     private fun updateLayoutConfiguration(btnToggleView: ImageView?) {
         folderAdapter.isGridView = isFolderGridView
 

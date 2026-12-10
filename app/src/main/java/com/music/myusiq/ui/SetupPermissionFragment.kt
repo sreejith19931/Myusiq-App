@@ -1,15 +1,19 @@
 package com.music.myusiq.ui
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.Settings
 import android.view.View
 import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import com.google.android.material.card.MaterialCardView
@@ -20,6 +24,38 @@ import com.music.myusiq.utils.ThemeUtils
 class SetupPermissionFragment : Fragment(R.layout.fragment_setup_permission) {
     private var _binding: FragmentSetupPermissionBinding? = null
     private val binding get() = _binding!!
+
+    /**
+     * Android shows no dialog once the user refuses twice. This flag tells a
+     * "never asked" refusal apart from a "don't ask again" one, so the screen
+     * can offer the app settings page instead of a dead button.
+     */
+    private val setupPrefs by lazy {
+        requireContext().getSharedPreferences("setup_permissions", android.content.Context.MODE_PRIVATE)
+    }
+
+    private var hasAskedOnce: Boolean
+        get() = setupPrefs.getBoolean("asked_once", false)
+        set(value) {
+            setupPrefs.edit().putBoolean("asked_once", value).apply()
+        }
+
+    private fun isGranted(permission: String): Boolean =
+        ContextCompat.checkSelfPermission(requireContext(), permission) == PackageManager.PERMISSION_GRANTED
+
+    /** True only after a refusal that Android will not show again. */
+    private fun isBlocked(permission: String): Boolean =
+        !isGranted(permission) &&
+            hasAskedOnce &&
+            !ActivityCompat.shouldShowRequestPermissionRationale(requireActivity(), permission)
+
+    private fun openAppSettings() {
+        val intent = Intent(
+            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+            Uri.fromParts("package", requireContext().packageName, null),
+        )
+        startActivity(intent)
+    }
 
     private fun getMediaPermission(): String {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
@@ -70,31 +106,54 @@ class SetupPermissionFragment : Fragment(R.layout.fragment_setup_permission) {
 
         binding.cardMedia.setOnClickListener {
             if (!checkStoragePermission()) {
-                requestMediaPermissionLauncher.launch(getMediaPermission())
+                if (isBlocked(getMediaPermission())) {
+                    openAppSettings()
+                } else {
+                    hasAskedOnce = true
+                    requestMediaPermissionLauncher.launch(getMediaPermission())
+                }
             }
         }
 
         binding.cardNotif.setOnClickListener {
             if (!checkNotificationPermission() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                requestNotifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                if (isBlocked(Manifest.permission.POST_NOTIFICATIONS)) {
+                    openAppSettings()
+                } else {
+                    hasAskedOnce = true
+                    requestNotifPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                }
             }
         }
 
         binding.cardBluetooth.setOnClickListener {
             if (!checkBluetoothPermission() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                requestBtPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                if (isBlocked(Manifest.permission.BLUETOOTH_CONNECT)) {
+                    openAppSettings()
+                } else {
+                    hasAskedOnce = true
+                    requestBtPermissionLauncher.launch(Manifest.permission.BLUETOOTH_CONNECT)
+                }
             }
         }
+
+        binding.btnOpenSettings.setOnClickListener { openAppSettings() }
 
         binding.btnGrantPermission.setOnClickListener {
             val ungranted = getAllPermissions().filter { perm ->
                 ContextCompat.checkSelfPermission(requireContext(), perm) != PackageManager.PERMISSION_GRANTED
             }
-            if (ungranted.isNotEmpty()) {
-                requestMultiplePermissionsLauncher.launch(ungranted.toTypedArray())
-            } else {
+            if (ungranted.isEmpty()) {
                 refreshAndNotify()
+                return@setOnClickListener
             }
+            val anyBlocked = ungranted.any { isBlocked(it) }
+            if (anyBlocked) {
+                openAppSettings()
+                return@setOnClickListener
+            }
+            hasAskedOnce = true
+            requestMultiplePermissionsLauncher.launch(ungranted.toTypedArray())
         }
 
         refreshAndNotify()
@@ -139,18 +198,33 @@ class SetupPermissionFragment : Fragment(R.layout.fragment_setup_permission) {
         updateCardStatus(binding.cardNotif, binding.tvNotifTitle, binding.tvNotifDesc, binding.tvStatusNotif, notifGranted)
         updateCardStatus(binding.cardBluetooth, binding.tvBtTitle, binding.tvBtDesc, binding.tvStatusBt, btGranted)
 
-        val isDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val storageBlocked = isBlocked(getMediaPermission())
+        val anyBlocked = storageBlocked ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && isBlocked(Manifest.permission.POST_NOTIFICATIONS)) ||
+            (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && isBlocked(Manifest.permission.BLUETOOTH_CONNECT))
+
+        // A blocked permission has no dialog left, so the screen shows the way
+        // out instead of a button that does nothing.
+        binding.btnOpenSettings.visibility = if (anyBlocked) View.VISIBLE else View.GONE
+        binding.tvPermissionHint.visibility = if (anyBlocked) View.VISIBLE else View.GONE
+        binding.btnGrantPermission.isEnabled = !storageBlocked
 
         if (coreGranted) {
-            val bgGreen = if (isDark) Color.parseColor("#1B3E20") else Color.parseColor("#E8F5E9")
-            val fgGreen = if (isDark) Color.parseColor("#81C784") else Color.parseColor("#2E7D32")
-            val strokeGreen = Color.parseColor("#4CAF50")
+            val primaryContainer = ThemeUtils.getThemeColor(
+                requireContext(),
+                com.google.android.material.R.attr.colorPrimaryContainer,
+            )
+            val onPrimaryContainer = ThemeUtils.getThemeColor(
+                requireContext(),
+                com.google.android.material.R.attr.colorOnPrimaryContainer,
+            )
+            val strokeGreen = ThemeUtils.getThemeColor(requireContext(), androidx.appcompat.R.attr.colorPrimary)
 
             binding.btnGrantPermission.text = getString(R.string.permission_verified)
             binding.btnGrantPermission.setIconResource(R.drawable.ic_check)
-            binding.btnGrantPermission.backgroundTintList = ColorStateList.valueOf(bgGreen)
-            binding.btnGrantPermission.setTextColor(fgGreen)
-            binding.btnGrantPermission.iconTint = ColorStateList.valueOf(fgGreen)
+            binding.btnGrantPermission.backgroundTintList = ColorStateList.valueOf(primaryContainer)
+            binding.btnGrantPermission.setTextColor(onPrimaryContainer)
+            binding.btnGrantPermission.iconTint = ColorStateList.valueOf(onPrimaryContainer)
             binding.btnGrantPermission.setStrokeColor(ColorStateList.valueOf(strokeGreen))
             binding.btnGrantPermission.strokeWidth = 2
         } else {
@@ -163,6 +237,9 @@ class SetupPermissionFragment : Fragment(R.layout.fragment_setup_permission) {
             binding.btnGrantPermission.setTextColor(if (onPrimaryColor != 0) onPrimaryColor else Color.WHITE)
             binding.btnGrantPermission.iconTint = null
             binding.btnGrantPermission.strokeWidth = 0
+            if (storageBlocked) {
+                binding.btnGrantPermission.text = getString(R.string.perm_status_blocked)
+            }
         }
 
         (activity as? SetupActivity)?.onPermissionChanged(coreGranted)
@@ -175,23 +252,38 @@ class SetupPermissionFragment : Fragment(R.layout.fragment_setup_permission) {
         statusTv: TextView,
         isGranted: Boolean
     ) {
-        val isDark = (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) == android.content.res.Configuration.UI_MODE_NIGHT_YES
+        val ctx = requireContext()
+        // Theme colours, not literals: the old palette ignored the selected
+        // theme and 55 % text failed the contrast check in both modes.
+        val primary = ThemeUtils.getThemeColor(ctx, androidx.appcompat.R.attr.colorPrimary)
+        val primaryContainer = ThemeUtils.getThemeColor(ctx, com.google.android.material.R.attr.colorPrimaryContainer)
+        val onPrimaryContainer = ThemeUtils.getThemeColor(ctx, com.google.android.material.R.attr.colorOnPrimaryContainer)
+        val surfaceVariant = ThemeUtils.getThemeColor(ctx, com.google.android.material.R.attr.colorSurfaceVariant)
+        val onSurface = ThemeUtils.getThemeColor(ctx, com.google.android.material.R.attr.colorOnSurface)
+        val onSurfaceVariant = ThemeUtils.getThemeColor(ctx, com.google.android.material.R.attr.colorOnSurfaceVariant)
+        val outline = ThemeUtils.getThemeColor(ctx, com.google.android.material.R.attr.colorOutline)
 
+        card.alpha = 1.0f
         if (isGranted) {
-            card.setCardBackgroundColor(if (isDark) Color.parseColor("#1B3E20") else Color.parseColor("#E8F5E9"))
-            card.strokeColor = Color.parseColor("#4CAF50")
-            card.alpha = 1.0f
+            card.setCardBackgroundColor(primaryContainer)
+            card.strokeColor = primary
+            titleTv.setTextColor(onPrimaryContainer)
+            descTv.setTextColor(onPrimaryContainer)
+            statusTv.setTextColor(onPrimaryContainer)
+            statusTv.text = getString(R.string.perm_status_granted)
             titleTv.setTypeface(null, Typeface.BOLD)
-            descTv.setTypeface(null, Typeface.BOLD)
+            descTv.setTypeface(null, Typeface.NORMAL)
         } else {
-            card.setCardBackgroundColor(if (isDark) Color.parseColor("#1A1A1A") else Color.parseColor("#F5F5F5"))
-            card.strokeColor = if (isDark) Color.parseColor("#444444") else Color.parseColor("#CCCCCC")
-            card.alpha = 0.55f
+            card.setCardBackgroundColor(surfaceVariant)
+            card.strokeColor = outline
+            titleTv.setTextColor(onSurface)
+            descTv.setTextColor(onSurfaceVariant)
+            statusTv.setTextColor(onSurfaceVariant)
+            statusTv.text = getString(R.string.perm_status_denied)
             titleTv.setTypeface(null, Typeface.NORMAL)
             descTv.setTypeface(null, Typeface.NORMAL)
         }
-        statusTv.text = ""
-        statusTv.visibility = View.GONE
+        statusTv.visibility = View.VISIBLE
     }
 
     override fun onDestroyView() {

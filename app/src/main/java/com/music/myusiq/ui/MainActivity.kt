@@ -252,7 +252,12 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 .commit()
         }
 
+        mediaPermissionWasGranted = androidx.core.content.ContextCompat.checkSelfPermission(
+            this,
+            permissionManager.mediaPermission(),
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
         permissionManager.onStoragePermissionGranted = {
+            mediaPermissionWasGranted = true
             viewModel.loadSongs()
             permissionManager.checkNotificationPermission()
         }
@@ -867,6 +872,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
 
     override fun onResume() {
         super.onResume()
+        if (::permissionManager.isInitialized) reloadLibraryIfPermissionArrived()
         accelerometer?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
         if (::inAppUpdates.isInitialized) inAppUpdates.onResume()
     }
@@ -907,6 +913,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     override fun onAccuracyChanged(sensor: Sensor, accuracy: Int) {}
 
     private var bulkUpdateDialog: androidx.appcompat.app.AlertDialog? = null
+    private var mediaPermissionWasGranted = false
     private var tvProgressMsg: TextView? = null
     private var progressBar: com.google.android.material.progressindicator.LinearProgressIndicator? = null
 
@@ -942,9 +949,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                     viewModel.bulkUpdateCurrentTitle.collect { title ->
                         val (current, total) = viewModel.bulkUpdateProgress.value
                         if (total > 0 && current > 0) {
-                            tvProgressMsg?.text = "Updating $current of $total: $title"
+                            tvProgressMsg?.text = getString(R.string.bulk_update_progress, current, total, title)
                         } else {
-                            tvProgressMsg?.text = "Applying metadata updates..."
+                            tvProgressMsg?.text = getString(R.string.bulk_update_preparing)
                         }
                     }
                 }
@@ -961,7 +968,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         tvProgressMsg = TextView(this).apply {
-            text = "Applying metadata updates..."
+            text = getString(R.string.bulk_update_preparing)
             setTextAppearance(com.google.android.material.R.style.TextAppearance_Material3_BodyMedium)
             setPadding(0, 0, 0, (12 * density).toInt())
         }
@@ -975,12 +982,39 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         layout.addView(tvProgressMsg)
         layout.addView(progressBar)
 
+        // A tag write on a slow card used to lock the screen: the dialog could
+        // not be closed with back or a button. Cancel now stops the work.
         bulkUpdateDialog = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
-            .setTitle("Applying Metadata Changes")
+            .setTitle(R.string.bulk_update_dialog_title)
             .setView(layout)
-            .setCancelable(false)
+            .setCancelable(true)
+            .setNegativeButton(R.string.cancel) { _, _ -> stopBulkUpdate() }
+            .setOnCancelListener { stopBulkUpdate() }
             .create()
 
         bulkUpdateDialog?.show()
+    }
+
+    private fun stopBulkUpdate() {
+        viewModel.cancelBulkUpdate()
+        Toast.makeText(this, R.string.bulk_update_stopped, Toast.LENGTH_SHORT).show()
+    }
+
+    /**
+     * Backend 12: a permission allowed on the Settings page must reload the
+     * library on return. Only acts when the grant arrives, never on a plain
+     * resume.
+     */
+    private fun reloadLibraryIfPermissionArrived() {
+        val granted = androidx.core.content.ContextCompat.checkSelfPermission(
+            this,
+            permissionManager.mediaPermission(),
+        ) == android.content.pm.PackageManager.PERMISSION_GRANTED
+        if (granted && !mediaPermissionWasGranted) {
+            mediaPermissionWasGranted = true
+            viewModel.loadSongs()
+        } else if (granted) {
+            mediaPermissionWasGranted = true
+        }
     }
 }

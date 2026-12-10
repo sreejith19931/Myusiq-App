@@ -67,9 +67,19 @@
                 android:id="@+id/tvEmptyQueue"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:gravity="center"
                 android:text="@string/queue_empty"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:textColor="?attr/colorOnSurfaceVariant" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnQueueEmptyAction"
+                style="@style/Widget.Material3.Button.TonalButton"
+                android:layout_width="wrap_content"
+                android:layout_height="48dp"
+                android:layout_marginTop="16dp"
+                android:minWidth="48dp"
+                android:text="@string/queue_empty_action" />
         </LinearLayout>
 
     </androidx.constraintlayout.widget.ConstraintLayout>

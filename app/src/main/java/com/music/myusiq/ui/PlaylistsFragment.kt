@@ -153,12 +153,12 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
             PageGuideManager.showGuideIfNeeded(
                 ctx,
                 pageKey = "playlists",
-                pageTitle = "Playlists & Smart Mixes Guide",
+                pageTitle = getString(R.string.playlists_guide_title),
                 headerIconRes = R.drawable.ic_playlist,
                 features = listOf(
-                    GuideFeatureItem(R.drawable.ic_speed, "Smart AI Auto-Mixes", "Enjoy auto-generated Morning Mix, Top Artists, Forgotten Favorites, and Discover mixes."),
-                    GuideFeatureItem(R.drawable.ic_heart_filled, "Mood Playlists", "Tap a mood chip (Energize, Relax, Party, Focus, Romance, Drive) to open its mood playlist. The Mood Engine automatically analyzes your library in the background and learns from your playlists. Long-press a chip to play it instantly."),
-                    GuideFeatureItem(R.drawable.ic_add, "Custom Playlists", "Tap the floating '+' button to create user playlists and organize your audio collection.")
+                    GuideFeatureItem(R.drawable.ic_speed, getString(R.string.playlists_guide_mixes_title), getString(R.string.playlists_guide_mixes_desc)),
+                    GuideFeatureItem(R.drawable.ic_heart_filled, getString(R.string.playlists_guide_moods_title), getString(R.string.playlists_guide_moods_desc)),
+                    GuideFeatureItem(R.drawable.ic_add, getString(R.string.playlists_guide_custom_title), getString(R.string.playlists_guide_custom_desc))
                 )
             )
         }
@@ -269,15 +269,15 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
 
                     val activeReplays = ReplayManager.getActiveReplays()
                     if (activeReplays.isNotEmpty()) {
-                        allItems.add("Weekly Recaps")
+                        allItems.add(getString(R.string.section_weekly_recaps))
                         allItems.addAll(activeReplays)
                     }
 
-                    allItems.add("Made For You")
+                    allItems.add(getString(R.string.section_made_for_you))
                     allItems.add(SmartPlaylist(getString(R.string.recently_added), R.drawable.ic_refresh))
                     allItems.add(SmartPlaylist(getString(R.string.most_popular), R.drawable.ic_heart_filled))
                     allItems.add(SmartPlaylist(getString(R.string.morning_mix), R.drawable.ic_light_mode))
-                    allItems.add(SmartPlaylist("Evening Chill", R.drawable.ic_dark_mode))
+                    allItems.add(SmartPlaylist(getString(R.string.mix_evening_chill), R.drawable.ic_dark_mode))
                     allItems.add(SmartPlaylist(getString(R.string.top_artists_mix), R.drawable.ic_playlist))
                     allItems.add(SmartPlaylist(getString(R.string.forgotten_favorites), R.drawable.ic_featured_playlist))
                     allItems.add(SmartPlaylist(getString(R.string.discover), R.drawable.ic_music_note_2))
@@ -288,7 +288,7 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                     }
 
                     if (playlists.isNotEmpty()) {
-                        allItems.add("Your Playlists")
+                        allItems.add(getString(R.string.section_your_playlists))
                         allItems.addAll(playlists)
                     }
 
@@ -507,6 +507,16 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
         popup.show()
     }
 
+    /** UI 13: one confirm dialog, used by the overflow menu and the long press. */
+    private fun confirmDeleteSmartPlaylist(context: android.content.Context, name: String, customId: Long) {
+        MaterialAlertDialogBuilder(context)
+            .setTitle(name)
+            .setMessage(R.string.delete_smart_playlist_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.delete) { _, _ -> viewModel.deleteCustomSmartPlaylist(customId) }
+            .show()
+    }
+
     /** Resolves the playlist's songs, then opens the SAF file picker for
      *  the .m3u destination. */
     private fun exportPlaylistM3U(playlist: PlaylistWithTracks) {
@@ -613,17 +623,17 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
             if (holder is HeaderViewHolder && item is String) {
                 holder.tvTitle.text = item
             } else if (holder is InsightsViewHolder && item is Map<*, *>) {
-                holder.tvTotalTime.text = item["totalTime"] as? String ?: "0h"
-                holder.tvTotalPlays.text = item["totalPlays"] as? String ?: "0"
-                holder.tvTopArtist.text = item["topArtist"] as? String ?: "None yet"
-                holder.tvTopTrack.text = item["topTrack"] as? String ?: "None yet"
+                holder.tvTotalTime.text = item["totalTime"] as? String ?: getString(R.string.insights_zero_hours)
+                holder.tvTotalPlays.text = item["totalPlays"] as? String ?: getString(R.string.insights_zero)
+                holder.tvTopArtist.text = item["topArtist"] as? String ?: getString(R.string.insights_none_yet)
+                holder.tvTopTrack.text = item["topTrack"] as? String ?: getString(R.string.insights_none_yet)
 
                 holder.itemView.setOnClickListener {
                     if (!holder.layoutExpanded.isVisible) {
-                        val totalTime = item["totalTime"] as? String ?: "0h"
-                        val totalPlays = item["totalPlays"] as? String ?: "0"
-                        val topArtist = item["topArtist"] as? String ?: "None yet"
-                        val topTrack = item["topTrack"] as? String ?: "None yet"
+                        val totalTime = item["totalTime"] as? String ?: getString(R.string.insights_zero_hours)
+                        val totalPlays = item["totalPlays"] as? String ?: getString(R.string.insights_zero)
+                        val topArtist = item["topArtist"] as? String ?: getString(R.string.insights_none_yet)
+                        val topTrack = item["topTrack"] as? String ?: getString(R.string.insights_none_yet)
                         holder.tvDetailedStats.text = getString(R.string.stats_all_time) + "\n\n" +
                             "• " + getString(R.string.stats_total_listening, totalTime) + "\n" +
                             "• " + getString(R.string.stats_total_plays, totalPlays.toString()) + "\n" +
@@ -655,19 +665,14 @@ class PlaylistsFragment : Fragment(R.layout.fragment_playlists) {
                     holder.tvName.text = item.name
                     holder.tvCount.visibility = View.GONE
                     if (item.customId >= 0) {
+                        // UI 13: the card now carries a visible overflow menu.
+                        // A long press keeps working for people who learned it.
                         holder.btnOptions.visibility = View.VISIBLE
-                        holder.btnOptions.setOnClickListener(null)
-                        // Grid cards have no visible options button (0dp stub in
-                        // item_playlist_grid.xml) - long-press deletes the rules
+                        holder.btnOptions.setOnClickListener {
+                            confirmDeleteSmartPlaylist(holder.itemView.context, item.name, item.customId)
+                        }
                         holder.itemView.setOnLongClickListener {
-                            MaterialAlertDialogBuilder(holder.itemView.context)
-                                .setTitle(item.name)
-                                .setMessage(R.string.delete_smart_playlist_message)
-                                .setNegativeButton(R.string.cancel, null)
-                                .setPositiveButton(R.string.delete) { _, _ ->
-                                    viewModel.deleteCustomSmartPlaylist(item.customId)
-                                }
-                                .show()
+                            confirmDeleteSmartPlaylist(holder.itemView.context, item.name, item.customId)
                             true
                         }
                     } else {

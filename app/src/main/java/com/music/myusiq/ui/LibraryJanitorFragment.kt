@@ -126,10 +126,15 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
                         when (state) {
                             is com.music.myusiq.domain.usecase.ScanState.Progress -> {
                                 tvAutoFixStatus.text = state.message
-                                progressScan.progress = state.percentage.coerceIn(0, 100)
+                                // UI 9: switch from the spinner to a real bar as
+                                // soon as the scan reports a percentage.
+                                if (state.percentage > 0) {
+                                    progressScan.isIndeterminate = false
+                                    progressScan.setProgressCompat(state.percentage.coerceIn(0, 100), true)
+                                }
                             }
                             is com.music.myusiq.domain.usecase.ScanState.ScanCompleted -> {
-                                tvAutoFixStatus.text = "Scan complete. Review proposed updates."
+                                tvAutoFixStatus.text = getString(R.string.janitor_scan_complete)
                                 progressScan.visibility = View.GONE
                                 btnAutoFixAll.isEnabled = true
                                 performScan()
@@ -144,7 +149,9 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
                         btnAutoFixAll.isEnabled = !isScanning
                         btnRescanAllTracks.isEnabled = !isScanning
                         progressScan.visibility = if (isScanning) View.VISIBLE else View.GONE
-                        if (isScanning) progressScan.progress = 0
+                        // UI 9: a scan with no numbers yet shows a moving bar
+                        // instead of a bar that sits at 0 and looks stuck.
+                        if (isScanning) progressScan.isIndeterminate = true
                     }
                 }
             }
@@ -267,8 +274,8 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
     private fun performScan() {
         val allSongs = viewModel.songsLibrary.value
         if (allSongs.isEmpty()) {
-            tvDuplicateStatus.text = "No songs found in library."
-            tvAutoFixStatus.text = "No songs found in library."
+            tvDuplicateStatus.text = getString(R.string.janitor_no_songs)
+            tvAutoFixStatus.text = getString(R.string.janitor_no_songs)
             return
         }
 
@@ -363,13 +370,13 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
     private fun performRevertMetadataFix() {
         val ctx = requireContext()
         MaterialAlertDialogBuilder(ctx)
-            .setTitle("Revert Metadata Fix")
-            .setMessage("Do you want to restore your metadata and artwork back to the previous state?")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Revert") { _, _ ->
-                Toast.makeText(ctx, "Restoring previous metadata...", Toast.LENGTH_SHORT).show()
+            .setTitle(R.string.janitor_revert_title)
+            .setMessage(R.string.janitor_revert_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.janitor_revert_action) { _, _ ->
+                Toast.makeText(ctx, R.string.janitor_reverting, Toast.LENGTH_SHORT).show()
                 viewModel.revertLastMetadataFix(ctx) { count ->
-                    Toast.makeText(ctx, "Reverted metadata for $count tracks.", Toast.LENGTH_LONG).show()
+                    Toast.makeText(ctx, getString(R.string.janitor_reverted, count), Toast.LENGTH_LONG).show()
                     updateUndoCardVisibility()
                     performScan()
                 }
@@ -381,17 +388,18 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
         val totalToDelete = duplicateGroups.sumOf { it.size - 1 }
         val fileListText = duplicateGroups.flatMap { group ->
             group.drop(1).map { song ->
-                val ext = File(song.path).extension.uppercase().ifBlank { "AUDIO" }
+                val ext = File(song.path).extension.uppercase().ifBlank { getString(R.string.janitor_unknown_format) }
                 val sizeMb = String.format(java.util.Locale.US, "%.1f MB", File(song.path).length() / (1024.0 * 1024.0))
                 "• ${song.title} ($ext • $sizeMb)"
             }
-        }.take(15).joinToString("\n") + if (totalToDelete > 15) "\n...and ${totalToDelete - 15} more" else ""
+        }.take(15).joinToString("\n") +
+            if (totalToDelete > 15) "\n" + getString(R.string.janitor_more_duplicates, totalToDelete - 15) else ""
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Clean Duplicates")
-            .setMessage("Myusiq identified $totalToDelete lower-quality redundant files to delete (keeping highest quality FLAC/higher bitrate versions):\n\n$fileListText")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Clean Up") { _, _ -> deleteDuplicates() }
+            .setTitle(R.string.janitor_duplicates_title)
+            .setMessage(getString(R.string.janitor_duplicates_message, totalToDelete, fileListText))
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.janitor_cleanup_action) { _, _ -> deleteDuplicates() }
             .show()
     }
 

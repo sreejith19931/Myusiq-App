@@ -191,8 +191,9 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         val song = viewModel.currentPlayingSong.value ?: return
         val pos = viewModel.currentPosition.value
         if (isShowingRemainingTime) {
+            // UI 24: say what the number means instead of a bare minus.
             val remaining = max(0, song.duration - pos)
-            tvTotalDuration.text = "-${formatTime(remaining)}"
+            tvTotalDuration.text = getString(R.string.player_time_left, formatTime(remaining))
         } else {
             tvTotalDuration.text = formatTime(song.duration)
         }
@@ -505,7 +506,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
             if (currentLyrics.isNotEmpty()) {
                 showLyricsPosterGenerator()
             } else {
-                Toast.makeText(requireContext(), "No lyrics available to create poster", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), R.string.lyrics_no_poster, Toast.LENGTH_SHORT).show()
             }
             true
         }
@@ -513,10 +514,10 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         btnLyricsResetSearch.setOnLongClickListener {
             val song = viewModel.currentPlayingSong.value ?: return@setOnLongClickListener true
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Delete Lyrics?")
-                .setMessage("This will remove local lyrics for this track.")
-                .setNegativeButton("Cancel", null)
-                .setPositiveButton("Delete") { _, _ ->
+                .setTitle(R.string.lyrics_delete_title)
+                .setMessage(R.string.lyrics_delete_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.delete) { _, _ ->
                     lifecycleScope.launch {
                         viewModel.deleteLyrics(song.path)
                         loadLyrics(song)
@@ -859,10 +860,14 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
                             selectedLines.add(line)
                             checkable?.isChecked = true
                         } else {
-                            Toast.makeText(requireContext(), "Maximum 4 lines allowed", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(requireContext(), R.string.lyrics_max_lines, Toast.LENGTH_SHORT).show()
                         }
                     }
-                    tvPosterLyrics.text = if (selectedLines.isEmpty()) "Select lines below" else selectedLines.joinToString("\n")
+                    tvPosterLyrics.text = if (selectedLines.isEmpty()) {
+                        getString(R.string.lyrics_select_lines)
+                    } else {
+                        selectedLines.joinToString("\n")
+                    }
                 }
             }
             override fun getItemCount() = currentLyrics.size
@@ -943,7 +948,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
                 } catch (e: Exception) {
                     Log.e("PlayerFragment", "Error sharing lyric poster", e)
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                        Toast.makeText(requireContext(), "Failed to share lyric poster", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), R.string.lyrics_poster_share_failed, Toast.LENGTH_SHORT).show()
                     }
                 }
             }
@@ -1358,19 +1363,26 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
 
     private fun showMetadataUpdateDialog(result: LyricsResponse, song: Song) {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Update Track Info?")
-            .setMessage("Official info found:\n\nTitle: ${result.suggestedTitle}\nArtist: ${result.suggestedArtist}\nAlbum: ${result.suggestedAlbum}\n\nApply these changes and lyrics to your track?")
-            .setNegativeButton("Lyrics Only") { _, _ ->
+            .setTitle(R.string.metadata_update_title)
+            .setMessage(
+                getString(
+                    R.string.metadata_update_message,
+                    result.suggestedTitle ?: "",
+                    result.suggestedArtist ?: "",
+                    result.suggestedAlbum ?: "",
+                )
+            )
+            .setNegativeButton(R.string.metadata_update_lyrics_only) { _, _ ->
                 result.lyricContent?.let { content ->
                     viewModel.saveLyrics(song.path, content)
                     applyAndParseSongLyrics(content)
                     layoutLyricsError.visibility = View.GONE
                     layoutLyricsLoading.visibility = View.GONE
                     updateLyricsVisibility()
-                    Toast.makeText(context, "Lyrics applied!", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(context, R.string.lyrics_applied, Toast.LENGTH_SHORT).show()
                 }
             }
-            .setPositiveButton("Update All") { _, _ ->
+            .setPositiveButton(R.string.metadata_update_all) { _, _ ->
                 result.lyricContent?.let { content ->
                     viewModel.saveLyrics(song.path, content)
                     applyAndParseSongLyrics(content)

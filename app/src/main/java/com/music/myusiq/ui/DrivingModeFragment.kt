@@ -35,6 +35,7 @@ class DrivingModeFragment : Fragment(R.layout.fragment_driving_mode) {
         val tvElapsed = view.findViewById<TextView>(R.id.tvDrivingTimeElapsed)
         val tvTotal = view.findViewById<TextView>(R.id.tvDrivingTimeTotal)
         val progress = view.findViewById<android.widget.ProgressBar>(R.id.progressDriving)
+        val btnOpenLibrary = view.findViewById<MaterialButton>(R.id.btnDrivingOpenLibrary)
 
         // Huge tap zones over the artwork: left = previous, right = next
         view.findViewById<View>(R.id.viewTapPrev).setOnClickListener { viewModel.playPreviousSong() }
@@ -44,12 +45,23 @@ class DrivingModeFragment : Fragment(R.layout.fragment_driving_mode) {
         btnPrev.setOnClickListener { viewModel.playPreviousSong() }
         btnNext.setOnClickListener { viewModel.playNextSong() }
         btnExit.setOnClickListener { requireActivity().onBackPressedDispatcher.onBackPressed() }
+        // UI 16: a way out of the empty screen.
+        btnOpenLibrary.setOnClickListener {
+            requireActivity().onBackPressedDispatcher.onBackPressed()
+            viewModel.navigateToTab(R.id.dest_tracks)
+        }
 
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
                 launch {
                     viewModel.currentPlayingSong.collectLatest { song ->
-                        if (song != null) {
+                        btnOpenLibrary.visibility = if (song == null) View.VISIBLE else View.GONE
+                        if (song == null) {
+                            tvTitle.text = getString(R.string.driving_nothing_playing)
+                            tvTitle.isSelected = false
+                            tvArtist.text = ""
+                            ivArt.setImageResource(R.drawable.ic_music_note_2)
+                        } else {
                             tvTitle.text = song.title
                             tvArtist.text = song.artist
                             val artworkUri = ContentUris.withAppendedId(

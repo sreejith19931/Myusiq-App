@@ -111,7 +111,7 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                     R.id.action_trim_audio -> navigateToTrimmer(song)
                     R.id.action_remove_from_playlist -> {
                         viewModel.removeTrackFromPlaylist(playlistId, song.id.toString())
-                        Toast.makeText(requireContext(), "Removed from playlist", Toast.LENGTH_SHORT).show()
+                        Toast.makeText(requireContext(), R.string.removed_from_playlist, Toast.LENGTH_SHORT).show()
                         currentPlaylistSongs = currentPlaylistSongs.filter { it.id != song.id }
                         updateAdapterItems()
                         togglePlaylistEmptyState()
@@ -168,53 +168,9 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
             .commit()
     }
 
+    /** Uses the one shared picker (fix list UI 25) and waits for the write. */
     private fun showAddToPlaylistDialog(song: Song) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val playlists = viewModel.allPlaylists.first()
-            val names = mutableListOf<String>()
-            names.add("+ Create New Playlist")
-            names.addAll(playlists.map { it.name })
-            
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Add to Playlist")
-                .setItems(names.toTypedArray()) { _, which ->
-                    if (which == 0) {
-                        showCreatePlaylistDialog(song)
-                    } else {
-                        viewModel.addTrackToPlaylist(song.id.toString(), playlists[which - 1].id)
-                        Toast.makeText(requireContext(), "Added to ${playlists[which - 1].name}", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
-        }
-    }
-
-    private fun showCreatePlaylistDialog(song: Song? = null) {
-        val et = TextInputEditText(requireContext())
-        val layout = FrameLayout(requireContext())
-        layout.setPadding(45, 20, 45, 0)
-        layout.addView(et)
-        et.hint = "Playlist Name"
-        
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("New Playlist")
-            .setView(layout)
-            .setPositiveButton("Create") { _, _ ->
-                val name = et.text?.toString().orEmpty()
-                if (name.isNotBlank()) {
-                    viewModel.createNewPlaylist(name)
-                    if (song != null) {
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            delay(500.milliseconds)
-                            val p = viewModel.allPlaylists.first().find { it.name == name }
-                            p?.let { viewModel.addTrackToPlaylist(song.id.toString(), it.id) }
-                        }
-                    }
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+        PlaylistPicker.show(this, viewModel, song)
     }
 
     /** Manual drag-reorder for real playlists (not smart/mood mixes). */
@@ -258,6 +214,22 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
         androidx.recyclerview.widget.ItemTouchHelper(callback).attachToRecyclerView(rv)
     }
 
+    /**
+     * Maps the title of a built-in mix to a stable key. The title comes from
+     * the same resource the Playlists page uses, so a translation cannot break
+     * the match.
+     */
+    private fun mixKeyOf(title: String): String = when (title) {
+        getString(R.string.recently_added) -> MIX_RECENT
+        getString(R.string.most_popular) -> MIX_POPULAR
+        getString(R.string.morning_mix) -> MIX_MORNING
+        getString(R.string.mix_evening_chill) -> MIX_EVENING
+        getString(R.string.top_artists_mix) -> MIX_TOP_ARTISTS
+        getString(R.string.forgotten_favorites) -> MIX_FORGOTTEN
+        getString(R.string.discover) -> MIX_DISCOVER
+        else -> ""
+    }
+
     private fun setupObservers(ivHeaderArt: ImageView, tvSubtitle: TextView) {
         viewLifecycleOwner.lifecycleScope.launch {
             viewLifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
@@ -270,14 +242,19 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                                 // engine-ranked tracks, refined by learned playlist profiles
                                 moodKey != null -> viewModel.getMoodMix(moodKey, Int.MAX_VALUE)
                                 customSmartId != -1L -> viewModel.evaluateCustomSmartPlaylist(customSmartId)
-                                playlistName == "Recently Added" -> viewModel.getRecentlyAddedTracks()
-                                playlistName == "Most Popular" -> viewModel.getMostPopularTracks()
-                                playlistName == "Morning Mix" -> viewModel.getMorningMix()
-                                playlistName == "Evening Chill" -> viewModel.getEveningMix()
-                                playlistName == "Top Artists Mix" -> viewModel.getTopArtistsMix()
-                                playlistName == "Forgotten Favorites" -> viewModel.getForgottenFavorites()
-                                playlistName == "Discover" -> viewModel.getDiscoverMix()
-                                else -> emptyList()
+                                // Compared against the resource text, not an
+                                // English literal: the page now works in every
+                                // translated language.
+                                else -> when (mixKeyOf(playlistName)) {
+                                    MIX_RECENT -> viewModel.getRecentlyAddedTracks()
+                                    MIX_POPULAR -> viewModel.getMostPopularTracks()
+                                    MIX_MORNING -> viewModel.getMorningMix()
+                                    MIX_EVENING -> viewModel.getEveningMix()
+                                    MIX_TOP_ARTISTS -> viewModel.getTopArtistsMix()
+                                    MIX_FORGOTTEN -> viewModel.getForgottenFavorites()
+                                    MIX_DISCOVER -> viewModel.getDiscoverMix()
+                                    else -> emptyList()
+                                }
                             }
                         }
                         if (moodKey != null && currentPlaylistSongs.isEmpty()) {
@@ -401,5 +378,14 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
     private companion object {
         /** Mood pages keep this curated length; "Show all N" reveals the rest. */
         const val MOOD_CURATED_LIMIT = 40
+
+        // Stable keys for the built-in mixes (fix list UI 3).
+        const val MIX_RECENT = "recent"
+        const val MIX_POPULAR = "popular"
+        const val MIX_MORNING = "morning"
+        const val MIX_EVENING = "evening"
+        const val MIX_TOP_ARTISTS = "top_artists"
+        const val MIX_FORGOTTEN = "forgotten"
+        const val MIX_DISCOVER = "discover"
     }
 }

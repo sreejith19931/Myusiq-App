@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for the list screens: Tracks, Albums, Folders, Album details. -->
+<resources>
+
+    <plurals name="tracks_count">
+        <item quantity="one">%d track</item>
+        <item quantity="other">%d tracks</item>
+    </plurals>
+
+    <plurals name="tracks_selected_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+
+    <plurals name="search_match_count">
+        <item quantity="one">%d match</item>
+        <item quantity="other">%d matches</item>
+    </plurals>
+
+    <string name="no_tracks_match_query">No tracks match “%1$s”</string>
+    <string name="clear_search">Clear search</string>
+    <string name="scanning_music">Scanning your music…</string>
+    <string name="open_folders">Open folders</string>
+    <string name="no_tracks_in_album">No tracks in this album</string>
+    <string name="new_playlist">New Playlist</string>
+    <string name="playlist_name_hint">Playlist Name</string>
+    <string name="added_to_playlist_named">Added to %1$s</string>
+    <string name="create_new_playlist">+ Create New Playlist</string>
+
+</resources>

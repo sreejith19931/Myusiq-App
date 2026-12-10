@@ -114,7 +114,7 @@ class TracksFragment : Fragment(), BackPressHandler {
         val folderName = arguments?.getString("folder_name")
         
         if (folderPath != null) {
-            tvHeaderTitle?.text = folderName ?: "Folder"
+            tvHeaderTitle?.text = folderName ?: getString(R.string.folder_chip)
             btnBack?.visibility = View.VISIBLE
             btnBack?.setOnClickListener { parentFragmentManager.popBackStack() }
         } else {
@@ -174,9 +174,14 @@ class TracksFragment : Fragment(), BackPressHandler {
     }
 
     private fun showBatchActionsDialog() {
-        val options = arrayOf("Edit Metadata", "Add to Playlist", "Delete from Device", "Clear Selection")
+        val options = arrayOf(
+            getString(R.string.tracks_option_edit_metadata),
+            getString(R.string.add_to_playlist),
+            getString(R.string.tracks_option_delete_device),
+            getString(R.string.tracks_clear_selection),
+        )
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Batch Actions (${selectedSongs.value.size} items)")
+            .setTitle(getString(R.string.tracks_batch_actions, selectedSongs.value.size))
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> showBatchEditDialog()
@@ -199,7 +204,7 @@ class TracksFragment : Fragment(), BackPressHandler {
         val etGenre = dialogView.findViewById<TextInputEditText>(R.id.etBatchGenre)
 
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Batch Edit (${selectedSongs.value.size} tracks)")
+            .setTitle(getString(R.string.tracks_batch_edit, selectedSongs.value.size))
             .setView(dialogView)
             .setPositiveButton("Save") { _, _ ->
                 val artist = etArtist.text?.toString().orEmpty()
@@ -231,12 +236,26 @@ class TracksFragment : Fragment(), BackPressHandler {
             val playlists = viewModel.allPlaylists.first()
             val names = playlists.map { it.name }.toTypedArray()
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Add to Playlist")
+                .setTitle(R.string.add_to_playlist)
                 .setItems(names) { _, which ->
-                    selectedSongs.value.forEach { id ->
-                        viewModel.addTrackToPlaylist(id.toString(), playlists[which].id)
+                    // The message waits for the writes and reports the real count.
+                    val playlistId = playlists[which].id
+                    val playlistLabel = playlists[which].name
+                    val ids = selectedSongs.value.toList()
+                    var done = 0
+                    ids.forEachIndexed { index, id ->
+                        viewModel.addTrackToPlaylist(id.toString(), playlistId) { added ->
+                            if (added) done++
+                            if (index == ids.lastIndex) {
+                                val message = if (done > 0) {
+                                    getString(R.string.tracks_added_to_playlist, done, playlistLabel)
+                                } else {
+                                    getString(R.string.add_to_playlist_failed)
+                                }
+                                Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show()
+                            }
+                        }
                     }
-                    Toast.makeText(requireContext(), "Added ${selectedSongs.value.size} tracks to ${playlists[which].name}", Toast.LENGTH_SHORT).show()
                     toggleSelectionMode()
                 }
                 .setNegativeButton("Cancel", null)
@@ -247,8 +266,8 @@ class TracksFragment : Fragment(), BackPressHandler {
     private fun showBatchDeleteDialog() {
         val count = selectedSongs.value.size
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Delete tracks?")
-            .setMessage("Are you sure you want to delete $count tracks from your device? This cannot be undone.")
+            .setTitle(R.string.tracks_delete_title)
+            .setMessage(getString(R.string.tracks_delete_message, count))
             .setNegativeButton("Cancel", null)
             .setPositiveButton("Delete") { _, _ ->
                 val songsToDelete = viewModel.songsLibrary.value.filter { selectedSongs.value.contains(it.id) }
@@ -422,53 +441,8 @@ class TracksFragment : Fragment(), BackPressHandler {
     }
 
     private fun showAddToPlaylistDialog(song: Song) {
-        viewLifecycleOwner.lifecycleScope.launch {
-            val playlists = viewModel.allPlaylists.first()
-            val names = mutableListOf<String>()
-            names.add("+ Create New Playlist")
-            names.addAll(playlists.map { it.name })
-            
-            MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Add to Playlist")
-                .setItems(names.toTypedArray()) { _, which ->
-                    if (which == 0) {
-                        showCreatePlaylistDialog(song)
-                    } else {
-                        viewModel.addTrackToPlaylist(song.id.toString(), playlists[which - 1].id)
-                        Toast.makeText(requireContext(), "Added to ${playlists[which - 1].name}", Toast.LENGTH_SHORT).show()
-                    }
-                }
-                .setNegativeButton("Cancel", null)
-                .show()
-        }
-    }
-
-    private fun showCreatePlaylistDialog(song: Song? = null) {
-        val et = TextInputEditText(requireContext())
-        val layout = FrameLayout(requireContext())
-        layout.setPadding(45, 20, 45, 0)
-        layout.addView(et)
-        et.hint = "Playlist Name"
-        
-        MaterialAlertDialogBuilder(requireContext())
-            .setTitle("New Playlist")
-            .setView(layout)
-            .setPositiveButton("Create") { _, _ ->
-                val name = et.text?.toString().orEmpty()
-                if (name.isNotBlank()) {
-                    viewModel.createNewPlaylist(name)
-                    if (song != null) {
-                        viewLifecycleOwner.lifecycleScope.launch {
-                            // Wait a bit for the playlist to be created and observed
-                            delay(500.milliseconds)
-                            val p = viewModel.allPlaylists.first().find { it.name == name }
-                            p?.let { viewModel.addTrackToPlaylist(song.id.toString(), it.id) }
-                        }
-                    }
-                }
-            }
-            .setNegativeButton("Cancel", null)
-            .show()
+        // Shared with Album details (fix list item UI 25).
+        PlaylistPicker.show(this, viewModel, song)
     }
 
     override fun onResume() {
@@ -536,12 +510,23 @@ class TracksFragment : Fragment(), BackPressHandler {
                         
                         lastSortOrder = currentOrder
                         lastSortDirection = currentDir
-                        tvHeaderSubtitle?.text = if (isSelectionMode) "${selectedSongs.value.size} Selected" else "${uiModels.size} Tracks"
-                        
-                        // Update empty state based on filtered list
-                        if (!viewModel.isLibraryLoading.value) {
-                            layoutEmptyState?.visibility = if (uiModels.isEmpty()) View.VISIBLE else View.GONE
+
+                        // Counters are translatable plurals (fix list item UI 11).
+                        val selectedCount = selectedSongs.value.size
+                        val query = viewModel.lastSearchQuery.trim()
+                        tvHeaderSubtitle?.text = when {
+                            isSelectionMode -> resources.getQuantityString(
+                                R.plurals.tracks_selected_count, selectedCount, selectedCount
+                            )
+                            query.isNotEmpty() -> resources.getQuantityString(
+                                R.plurals.search_match_count, uiModels.size, uiModels.size
+                            )
+                            else -> resources.getQuantityString(
+                                R.plurals.tracks_count, uiModels.size, uiModels.size
+                            )
                         }
+
+                        updateEmptyState(uiModels.isEmpty(), query)
                     }
                 }
 
@@ -566,13 +551,40 @@ class TracksFragment : Fragment(), BackPressHandler {
                     btnBatchEdit?.visibility = if (isLoading || !isSelectionMode) View.GONE else View.VISIBLE
                 } }
 
-                launch { viewModel.recentSearches.collectLatest { _ ->
-                    // Handle search history in rvSearchHistory if needed
-                } }
             }
         }
     }
 
+
+    /**
+     * Two empty states: a real empty library (rescan) and a search with no
+     * match (clear the query). Fix list item UI 7.
+     */
+    private fun updateEmptyState(isEmpty: Boolean, query: String) {
+        val container = layoutEmptyState ?: return
+        if (!isEmpty || viewModel.isLibraryLoading.value) {
+            container.visibility = View.GONE
+            return
+        }
+        container.visibility = View.VISIBLE
+        val searching = query.isNotEmpty()
+        view?.findViewById<TextView>(R.id.tvEmptyTitle)?.text = if (searching) {
+            getString(R.string.no_tracks_match_query, query)
+        } else {
+            getString(R.string.no_songs_found)
+        }
+        (btnEmptyAction as? MaterialButton)?.apply {
+            text = getString(if (searching) R.string.clear_search else R.string.refresh)
+            setOnClickListener {
+                if (searching) {
+                    etSearch?.setText("")
+                    viewModel.applyFilterAndSearch("")
+                } else {
+                    viewModel.forceScanMediaLibrary()
+                }
+            }
+        }
+    }
 
     private fun setupSearch() {
         etSearch?.hint = getString(R.string.search)

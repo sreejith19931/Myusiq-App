@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Player, trimmer, metadata history, janitor and driving-mode text (UI 9, 10, 14, 16, 19, 24, 27). -->
+<resources>
+
+    <!-- Lyrics and track-info dialogs (UI 8 in PlayerFragment) -->
+    <string name="lyrics_delete_title">Delete Lyrics?</string>
+    <string name="lyrics_delete_message">This will remove local lyrics for this track.</string>
+    <string name="metadata_update_title">Update Track Info?</string>
+    <string name="metadata_update_message">Official info found:\n\nTitle: %1$s\nArtist: %2$s\nAlbum: %3$s\n\nApply these changes and lyrics to your track?</string>
+    <string name="metadata_update_lyrics_only">Lyrics Only</string>
+    <string name="metadata_update_all">Update All</string>
+
+    <!-- Player: remaining time and the drag handle -->
+    <string name="player_time_left">%1$s left</string>
+    <string name="player_drag_handle_hint">Drag down to close the player</string>
+
+    <!-- Library Janitor -->
+    <string name="janitor_no_songs">No songs found in library.</string>
+    <string name="janitor_scan_complete">Scan complete. Review proposed updates.</string>
+    <string name="janitor_revert_title">Revert Metadata Fix</string>
+    <string name="janitor_revert_message">Do you want to restore your metadata and artwork back to the previous state?</string>
+    <string name="janitor_revert_action">Revert</string>
+    <string name="janitor_reverting">Restoring previous metadata…</string>
+    <string name="janitor_reverted">Reverted metadata for %1$d tracks.</string>
+    <string name="janitor_duplicates_title">Clean Duplicates</string>
+    <string name="janitor_duplicates_message">Myusiq found %1$d lower-quality copies to delete. The highest-quality file of each group is kept.\n\n%2$s</string>
+    <string name="janitor_cleanup_action">Clean up</string>
+    <string name="janitor_more_duplicates">…and %1$d more</string>
+    <string name="janitor_unknown_format">AUDIO</string>
+
+    <!-- Audio Trimmer -->
+    <string name="trim_original_missing">The original file was not found. It may have been moved or deleted.</string>
+    <string name="trim_error_title">Trim did not work</string>
+    <string name="trim_error_no_space">There is not enough free space. Free some space and try again.</string>
+    <string name="trim_error_no_permission">Myusiq cannot write to this folder. Choose another folder.</string>
+    <string name="trim_error_file_in_use">The file is in use by another app. Close the other app and try again.</string>
+    <string name="trim_error_unknown">Something went wrong. Try again.</string>
+    <string name="trim_retry">Try again</string>
+    <string name="trim_choose_folder">Choose another folder</string>
+    <string name="trim_save_title">Save Trimmed Audio</string>
+    <string name="trim_save_message">Enter a name and choose how to save.</string>
+    <string name="trim_replace_current">Replace Current</string>
+    <string name="trim_save_new">Save as New</string>
+    <string name="trim_file_name_hint">File Name</string>
+    <string name="trim_success_title">Trim Successful!</string>
+    <string name="trim_success_message">Your trimmed audio has been saved.</string>
+    <string name="trim_share">Share</string>
+    <string name="trim_share_title">Share Trimmed Audio</string>
+    <string name="trim_share_failed">The file could not be shared. Try again.</string>
+    <string name="trim_set_ringtone">Set as Ringtone</string>
+    <string name="trim_ringtone_ok">Set as the default ringtone.</string>
+    <string name="trim_ringtone_failed">The file could not be set as the ringtone. Try again.</string>
+
+    <!-- Metadata history -->
+    <string name="metadata_clear_title">Clear History</string>
+    <string name="metadata_clear_message">Do you want to clear all the metadata edit history?</string>
+    <string name="metadata_clear_action">Clear</string>
+    <string name="metadata_cleared">Edit history cleared.</string>
+    <string name="metadata_rollback_title">Rollback Track Metadata</string>
+    <string name="metadata_rollback_message">Do you want to restore ‘%1$s’ back to ‘%2$s’ (%3$s)?</string>
+    <string name="metadata_rollback_action">Rollback</string>
+    <string name="metadata_rolling_back">Rolling back metadata for %1$s…</string>
+    <string name="metadata_rollback_ok">Rolled back %1$s.</string>
+    <string name="metadata_rollback_failed">The rollback did not work. The tags were not changed, so the entry is still in the list. Reason: %1$s</string>
+    <string name="metadata_rollback_denied">the write was not allowed</string>
+    <string name="metadata_rollback_timeout">the write was not allowed or did not finish</string>
+    <string name="metadata_edit_pair">%1$s • %2$s</string>
+
+    <!-- Driving mode -->
+    <string name="driving_nothing_playing">Nothing playing</string>
+    <string name="driving_open_library">Open the library</string>
+    <string name="driving_exit">Exit driving mode</string>
+
+</resources>
