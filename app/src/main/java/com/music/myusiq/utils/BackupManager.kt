@@ -146,7 +146,7 @@ object BackupManager {
         } catch (e: NotABackupException) {
             RestoreResult.NotABackup
         } catch (e: Exception) {
-            e.printStackTrace()
+            Log.e(TAG, "Restore failed before the database step", e)
             RestoreResult.Failed(e.message ?: e.javaClass.simpleName)
         }
     }

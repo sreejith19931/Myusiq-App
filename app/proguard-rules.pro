@@ -25,6 +25,13 @@
 
 # Jaudiotagger rules
 -keep class net.jthink.jaudiotagger.** { *; }
+# The library classes live in org.jaudiotagger. Without a keep rule R8 moves
+# them into the default package, and WavTag's static initialiser then calls
+# getPackage().getName() on null, which kills the app with WAV files.
+-keep class org.jaudiotagger.tag.** { *; }
+-keep class org.jaudiotagger.audio.** { *; }
+-keep class org.jaudiotagger.logging.** { *; }
+-dontwarn javax.swing.**
 -dontwarn java.awt.**
 -dontwarn javax.imageio.**
 

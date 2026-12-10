@@ -172,3 +172,81 @@ ksp {
     arg("room.incremental", "true")
     arg("room.expandProjection", "true")
 }
+
+// --------------------------------------------------------------- test devices
+//
+// One connected test run once uninstalled the app from the wrong phone because
+// two devices were attached. Every instrumented run now sees exactly one
+// device, prints the serial it will use, and stops before installing anything
+// when more than one is attached.
+
+val testSerialProperty = providers.gradleProperty("testSerial")
+
+tasks.matching { it.name.startsWith("connected") && it.name.endsWith("AndroidTest") }.configureEach {
+    doFirst {
+        val process = ProcessBuilder("adb", "devices").redirectErrorStream(true).start()
+        val output = process.inputStream.bufferedReader().readText()
+        process.waitFor()
+        val devices = output.lineSequence()
+            .drop(1)
+            .map { it.trim().split(' ', '	').filter { part -> part.isNotEmpty() } }
+            .filter { parts -> parts.size >= 2 && parts[1] == "device" }
+            .map { parts -> parts[0] }
+            .toList()
+        if (devices.size != 1) {
+            throw GradleException(
+                "Refusing to run instrumented tests: " + devices.size + " devices attached " +
+                    devices + ". Attach exactly one device."
+            )
+        }
+        logger.lifecycle("Instrumented tests will run on one device only: " + devices.single())
+    }
+}
+
+/** Installs the debug and test APKs on the one attached device and runs the tests there. */
+tasks.register("instrumentedTest") {
+    group = "verification"
+    description = "Runs the instrumented tests on exactly one attached device."
+    dependsOn("assembleDebug", "assembleDebugAndroidTest")
+    val requestedSerial = testSerialProperty
+    val debugApk = layout.buildDirectory.file("outputs/apk/debug/app-debug.apk")
+    val testApk = layout.buildDirectory.file("outputs/apk/androidTest/debug/app-debug-androidTest.apk")
+    doLast {
+        val listProcess = ProcessBuilder("adb", "devices").redirectErrorStream(true).start()
+        val listOutput = listProcess.inputStream.bufferedReader().readText()
+        listProcess.waitFor()
+        val devices = listOutput.lineSequence()
+            .drop(1)
+            .map { it.trim().split(' ', '	').filter { part -> part.isNotEmpty() } }
+            .filter { parts -> parts.size >= 2 && parts[1] == "device" }
+            .map { parts -> parts[0] }
+            .toList()
+        if (devices.size != 1) {
+            throw GradleException(
+                "Refusing to run instrumented tests: " + devices.size + " devices attached " +
+                    devices + ". Attach exactly one device."
+            )
+        }
+        val serial = devices.single()
+        val asked = requestedSerial.orNull
+        if (asked != null && asked != serial) {
+            throw GradleException("Refusing to run: testSerial=" + asked + " is not the attached device " + serial + ".")
+        }
+        fun adb(vararg args: String): String {
+            val process = ProcessBuilder(listOf("adb", "-s", serial) + args.toList())
+                .redirectErrorStream(true)
+                .start()
+            val output = process.inputStream.bufferedReader().readText()
+            if (process.waitFor() != 0) throw GradleException("adb " + args.joinToString(" ") + " failed: " + output)
+            return output
+        }
+        logger.lifecycle("Instrumented tests on one device only: " + serial)
+        adb("install", "-r", "-t", debugApk.get().asFile.absolutePath)
+        adb("install", "-r", "-t", testApk.get().asFile.absolutePath)
+        val result = adb("shell", "am", "instrument", "-w", "com.music.myusiq.test/androidx.test.runner.AndroidJUnitRunner")
+        println(result)
+        if (!result.contains("OK (") || result.contains("FAILURES")) {
+            throw GradleException("Instrumented tests failed on " + serial + ": " + result)
+        }
+    }
+}
