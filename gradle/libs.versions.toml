@@ -37,6 +37,7 @@ okhttp = "4.12.0"
 gson = "2.10.1"
 coil = "2.6.0"
 coroutinesAndroid = "1.8.0"
+sqliteJdbc = "3.45.3.0"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -82,6 +83,8 @@ play-app-update = { group = "com.google.android.play", name = "app-update", vers
 okhttp = { group = "com.squareup.okhttp3", name = "okhttp", version.ref = "okhttp" }
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 coil = { group = "io.coil-kt", name = "coil", version.ref = "coil" }
+# Test-only: real SQLite on the JVM so migration SQL can be executed in unit tests.
+sqlite-jdbc = { group = "org.xerial", name = "sqlite-jdbc", version.ref = "sqliteJdbc" }
 coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "coroutinesAndroid" }
 
 [plugins]

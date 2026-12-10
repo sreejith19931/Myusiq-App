@@ -264,6 +264,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         onBackPressedDispatcher.addCallback(this, backPressedCallback)
 
         ChangelogManager.checkAndShowChangelog(this)
+        showDatabaseRecoveryNotice()
         inAppUpdates.onLaunch()
         setupBulkUpdateObserver()
 
@@ -280,6 +281,15 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
                 .addToBackStack(null)
                 .commit()
         }
+    }
+
+    /**
+     * DatabaseProvider moves an unreadable database aside instead of deleting
+     * it. Say where the old copy went, so a reset is never silent.
+     */
+    private fun showDatabaseRecoveryNotice() {
+        val path = com.music.myusiq.DatabaseProvider.consumeRecoveryNotice(this) ?: return
+        Toast.makeText(this, getString(R.string.database_recovery_notice, path), Toast.LENGTH_LONG).show()
     }
 
     /**

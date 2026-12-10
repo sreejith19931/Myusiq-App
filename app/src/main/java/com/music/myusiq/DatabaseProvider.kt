@@ -1,150 +1,195 @@
 package com.music.myusiq
 
 import android.content.Context
+import android.util.Log
 import androidx.room.Room
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 import com.music.myusiq.data.AppDatabase
+import com.music.myusiq.data.LibrarySchema
+import com.music.myusiq.data.SchemaSession
+import java.io.File
 
+/**
+ * Opens the single Room instance.
+ *
+ * Two rules:
+ *  1. Never drop user tables. Room's destructive fallback is deliberately not
+ *     registered: a failed migration must not erase playlists, favorites or
+ *     edited tags.
+ *  2. If Room still cannot open the file (corrupt file, unknown schema hash
+ *     from an old internal build), the file is *moved aside* — not deleted —
+ *     to `music_player_database.recovery-<timestamp>` and a fresh database is
+ *     created. The notice is recorded so the UI can tell the user where the
+ *     old copy went.
+ */
 object DatabaseProvider {
+
+    private const val TAG = "DatabaseProvider"
+    const val DATABASE_NAME = "music_player_database"
+
+    private const val RECOVERY_PREFS = "db_recovery_prefs"
+    private const val KEY_LAST_RECOVERY_AT = "last_recovery_at"
+    private const val KEY_LAST_RECOVERY_FILE = "last_recovery_file"
+
     @Volatile
     private var INSTANCE: AppDatabase? = null
 
-    private fun isTableExists(db: SupportSQLiteDatabase, tableName: String): Boolean {
-        val cursor = db.query("SELECT name FROM sqlite_master WHERE type='table' AND name=?", arrayOf(tableName))
-        val exists = cursor.count > 0
-        cursor.close()
-        return exists
-    }
+    /** Adapts Android's [SupportSQLiteDatabase] to the testable [SchemaSession]. */
+    internal class SupportSchemaSession(private val db: SupportSQLiteDatabase) : SchemaSession {
+        override fun exec(sql: String) = db.execSQL(sql)
 
-    private fun addColumnIfNotExists(
-        db: SupportSQLiteDatabase,
-        tableName: String,
-        columnName: String,
-        columnDefinition: String,
-    ) {
-        if (!isTableExists(db, tableName)) return
-        val cursor = db.query("PRAGMA table_info(`$tableName`)")
-        var columnExists = false
-        while (cursor.moveToNext()) {
-            val nameIndex = cursor.getColumnIndex("name")
-            if ((nameIndex != -1) && (cursor.getString(nameIndex) == columnName)) {
-                columnExists = true
-                break
+        override fun tableExists(table: String): Boolean {
+            db.query("SELECT name FROM sqlite_master WHERE type='table' AND name=?", arrayOf(table)).use { cursor ->
+                return cursor.count > 0
             }
         }
-        cursor.close()
-        if (!columnExists) {
-            db.execSQL("ALTER TABLE `$tableName` ADD COLUMN `$columnName` $columnDefinition")
+
+        override fun columnExists(table: String, column: String): Boolean {
+            db.query("PRAGMA table_info(`$table`)").use { cursor ->
+                val nameIndex = cursor.getColumnIndex("name")
+                if (nameIndex == -1) return false
+                while (cursor.moveToNext()) {
+                    if (cursor.getString(nameIndex) == column) return true
+                }
+            }
+            return false
         }
     }
 
+    /** Kept for callers that still pass a raw database (schema repair helper). */
     fun ensureSchemaIntegrity(db: SupportSQLiteDatabase) {
-        // 1. Ensure missing columns are added if upgrading from older schemas
-        addColumnIfNotExists(db, "songs", "year", "TEXT")
-        addColumnIfNotExists(db, "song_overrides", "hasManualArtwork", "INTEGER NOT NULL DEFAULT 0")
-        addColumnIfNotExists(db, "library_tracks", "waveformAmplitudes", "TEXT")
-        addColumnIfNotExists(db, "library_tracks", "energyScore", "INTEGER NOT NULL DEFAULT 0")
+        LibrarySchema.ensureSchemaIntegrity(SupportSchemaSession(db))
+    }
 
-        // 2. Ensure all tables exist
-        db.execSQL("CREATE TABLE IF NOT EXISTS `songs` (`id` INTEGER NOT NULL, `title` TEXT NOT NULL, `artist` TEXT NOT NULL, `path` TEXT NOT NULL, `duration` INTEGER NOT NULL, `albumId` INTEGER NOT NULL, `album` TEXT NOT NULL, `genre` TEXT NOT NULL, `year` TEXT, `dateAdded` INTEGER NOT NULL, `size` INTEGER NOT NULL, PRIMARY KEY(`id`))")
-        db.execSQL("CREATE TABLE IF NOT EXISTS `playlists` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `name` TEXT NOT NULL, `createdAt` INTEGER NOT NULL)")
-        db.execSQL("CREATE TABLE IF NOT EXISTS `song_history` (`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, `songId` TEXT NOT NULL, `title` TEXT NOT NULL, `artist` TEXT NOT NULL, `durationMs` INTEGER NOT NULL, `timestamp` INTEGER NOT NULL)")
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_history_timestamp` ON `song_history` (`timestamp`)")
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_history_songId` ON `song_history` (`songId`)")
-        db.execSQL("CREATE TABLE IF NOT EXISTS `library_tracks` (`id` TEXT NOT NULL, `title` TEXT NOT NULL, `artist` TEXT NOT NULL, `isFavorite` INTEGER NOT NULL, `waveformAmplitudes` TEXT, `energyScore` INTEGER NOT NULL, PRIMARY KEY(`id`))")
-        db.execSQL("CREATE TABLE IF NOT EXISTS `playlist_track_cross_ref` (`playlistId` INTEGER NOT NULL, `trackId` TEXT NOT NULL, PRIMARY KEY(`playlistId`, `trackId`))")
-        db.execSQL("CREATE INDEX IF NOT EXISTS `index_playlist_track_cross_ref_trackId` ON `playlist_track_cross_ref` (`trackId`)")
-        db.execSQL("CREATE TABLE IF NOT EXISTS `song_overrides` (`path` TEXT NOT NULL, `title` TEXT NOT NULL, `artist` TEXT NOT NULL, `album` TEXT NOT NULL, `year` TEXT NOT NULL, `genre` TEXT NOT NULL, `hasManualArtwork` INTEGER NOT NULL, PRIMARY KEY(`path`))")
-        db.execSQL("CREATE TABLE IF NOT EXISTS `lyrics_overrides` (`songPath` TEXT NOT NULL, `rawLyrics` TEXT NOT NULL, PRIMARY KEY(`songPath`))")
-        db.execSQL("CREATE TABLE IF NOT EXISTS `search_history` (`query` TEXT NOT NULL, `timestamp` INTEGER NOT NULL, PRIMARY KEY(`query`))")
+    /** 1..12 → 18 catch-up: repair the old shape, then run the real steps. */
+    private fun catchUpMigration(startVersion: Int) = object : Migration(startVersion, 18) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            LibrarySchema.migrateTo18(SupportSchemaSession(db))
+        }
     }
 
     val MIGRATION_13_14 = object : Migration(13, 14) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            ensureSchemaIntegrity(db)
+            LibrarySchema.ensureSchemaIntegrity(SupportSchemaSession(db))
         }
     }
 
     val MIGRATION_14_15 = object : Migration(14, 15) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            // Mood Engine tables: per-track mood profiles and learned playlist profiles
-            db.execSQL(
-                "CREATE TABLE IF NOT EXISTS `mood_profiles` (`trackId` TEXT NOT NULL, `energyScore` INTEGER NOT NULL, `bpm` INTEGER NOT NULL, `primaryMood` TEXT NOT NULL, `moodScores` TEXT NOT NULL, `genreTags` TEXT NOT NULL, `keywords` TEXT NOT NULL, `sources` TEXT NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`trackId`))"
-            )
-            db.execSQL(
-                "CREATE TABLE IF NOT EXISTS `playlist_profiles` (`profileKey` TEXT NOT NULL, `meanEnergy` REAL NOT NULL, `meanBpm` REAL NOT NULL, `genreTokens` TEXT NOT NULL, `keywordTokens` TEXT NOT NULL, `sampleSize` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`profileKey`))"
-            )
-        }
-    }
-
-    val MIGRATION_16_17 = object : Migration(16, 17) {
-        override fun migrate(db: SupportSQLiteDatabase) {
-            // Manual playlist ordering: position column on the junction table,
-            // backfilled from rowid order (insertion order per playlist)
-            db.execSQL("ALTER TABLE playlist_track_cross_ref ADD COLUMN position INTEGER NOT NULL DEFAULT 0")
-            db.execSQL(
-                "UPDATE playlist_track_cross_ref SET position = (" +
-                "SELECT COUNT(*) FROM playlist_track_cross_ref AS r2 " +
-                "WHERE r2.playlistId = playlist_track_cross_ref.playlistId " +
-                "AND r2.rowid <= playlist_track_cross_ref.rowid) - 1"
-            )
-        }
-    }
-
-    val MIGRATION_17_18 = object : Migration(17, 18) {
-        override fun migrate(db: SupportSQLiteDatabase) {
-            // User-defined smart playlists (saved rule sets)
-            db.execSQL(
-                "CREATE TABLE IF NOT EXISTS `custom_smart_playlists` (" +
-                "`id` INTEGER PRIMARY KEY AUTOINCREMENT NOT NULL, " +
-                "`name` TEXT NOT NULL, " +
-                "`genrePattern` TEXT NOT NULL, " +
-                "`artistPattern` TEXT NOT NULL, " +
-                "`minPlayCount` INTEGER NOT NULL, " +
-                "`addedWithinDays` INTEGER NOT NULL, " +
-                "`limitCount` INTEGER NOT NULL, " +
-                "`sortMode` TEXT NOT NULL)"
-            )
+            LibrarySchema.migrate14to15(SupportSchemaSession(db))
         }
     }
 
     val MIGRATION_15_16 = object : Migration(15, 16) {
         override fun migrate(db: SupportSQLiteDatabase) {
-            // Playback-driven mood learning: per-track listening feedback
-            db.execSQL("ALTER TABLE mood_profiles ADD COLUMN listenFeedback REAL NOT NULL DEFAULT 0")
-            db.execSQL("ALTER TABLE mood_profiles ADD COLUMN listenSamples INTEGER NOT NULL DEFAULT 0")
+            LibrarySchema.migrate15to16(SupportSchemaSession(db))
         }
     }
 
-    private val ALL_MIGRATIONS: Array<Migration> by lazy {
-        val olderMigrations = (1..12).map { startVersion ->
-            object : Migration(startVersion, 18) {
-                override fun migrate(db: SupportSQLiteDatabase) {
-                    ensureSchemaIntegrity(db)
-                    MIGRATION_14_15.migrate(db)
-                    MIGRATION_15_16.migrate(db)
-                    MIGRATION_16_17.migrate(db)
-                    MIGRATION_17_18.migrate(db)
-                }
-            }
+    val MIGRATION_16_17 = object : Migration(16, 17) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            LibrarySchema.migrate16to17(SupportSchemaSession(db))
         }
-        (olderMigrations + MIGRATION_13_14 + MIGRATION_14_15 + MIGRATION_15_16 + MIGRATION_16_17 + MIGRATION_17_18).toTypedArray()
+    }
+
+    val MIGRATION_17_18 = object : Migration(17, 18) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            LibrarySchema.migrate17to18(SupportSchemaSession(db))
+        }
+    }
+
+    private val ORDERED_MIGRATIONS: Array<Migration> by lazy {
+        val legacy = (1..12).map { startVersion -> catchUpMigration(startVersion) }
+        (legacy + MIGRATION_13_14 + MIGRATION_14_15 + MIGRATION_15_16 + MIGRATION_16_17 + MIGRATION_17_18)
+            .toTypedArray()
     }
 
     fun getDatabase(context: Context): AppDatabase {
-        return INSTANCE ?: synchronized(this) {
-            val instance = Room.databaseBuilder(
-                context.applicationContext,
-                AppDatabase::class.java,
-                "music_player_database",
-            )
-                .addMigrations(*ALL_MIGRATIONS)
-                .fallbackToDestructiveMigration(dropAllTables = true)
-                .fallbackToDestructiveMigrationOnDowngrade(dropAllTables = true)
-                .build()
-            INSTANCE = instance
-            instance
+        INSTANCE?.let { return it }
+        return synchronized(this) {
+            INSTANCE ?: openOrRecover(context.applicationContext).also { INSTANCE = it }
         }
+    }
+
+    private fun build(context: Context): AppDatabase =
+        Room.databaseBuilder(context, AppDatabase::class.java, DATABASE_NAME)
+            .addMigrations(*ORDERED_MIGRATIONS)
+            .build()
+
+    /**
+     * Opens the database, forcing the migration to run now so a failure is
+     * caught here instead of at the first query.
+     */
+    private fun openOrRecover(context: Context): AppDatabase {
+        val first = build(context)
+        return try {
+            first.openHelper.writableDatabase
+            first
+        } catch (e: Exception) {
+            Log.e(TAG, "Could not open $DATABASE_NAME; keeping the old file for recovery", e)
+            runCatching { first.close() }
+            val recoveryFile = quarantine(context)
+            if (recoveryFile != null) {
+                // A stale -wal/-shm without its main file confuses SQLite.
+                deleteSidecars(context)
+            }
+            val fresh = build(context)
+            fresh.openHelper.writableDatabase
+            fresh
+        }
+    }
+
+    /**
+     * Moves the unreadable database and its journal files next to the original
+     * name. Nothing is deleted, so support can still recover playlists.
+     */
+    private fun quarantine(context: Context): File? {
+        val dbFile = context.getDatabasePath(DATABASE_NAME)
+        val dir = dbFile.parentFile ?: return null
+        val stamp = System.currentTimeMillis()
+        var moved: File? = null
+
+        for (suffix in listOf("", "-wal", "-shm", "-journal")) {
+            val source = File(dir, DATABASE_NAME + suffix)
+            if (!source.exists()) continue
+            val target = File(dir, "$DATABASE_NAME.recovery-$stamp$suffix")
+            val ok = runCatching { source.renameTo(target) }.getOrDefault(false)
+            if (!ok) {
+                // Rename can fail across volumes; copy then remove the original.
+                runCatching {
+                    source.copyTo(target, overwrite = true)
+                    source.delete()
+                }
+            }
+            if (suffix.isEmpty()) moved = target
+        }
+
+        if (moved != null) {
+            context.getSharedPreferences(RECOVERY_PREFS, Context.MODE_PRIVATE).edit()
+                .putLong(KEY_LAST_RECOVERY_AT, stamp)
+                .putString(KEY_LAST_RECOVERY_FILE, moved!!.absolutePath)
+                .apply()
+        }
+        return moved
+    }
+
+    private fun deleteSidecars(context: Context) {
+        val dbFile = context.getDatabasePath(DATABASE_NAME)
+        val dir = dbFile.parentFile ?: return
+        for (suffix in listOf("-wal", "-shm", "-journal")) {
+            runCatching { File(dir, DATABASE_NAME + suffix).delete() }
+        }
+    }
+
+    /**
+     * Returns the recovery file path once, then clears the notice. The caller
+     * (MainActivity) shows it so a reset is never silent.
+     */
+    fun consumeRecoveryNotice(context: Context): String? {
+        val prefs = context.getSharedPreferences(RECOVERY_PREFS, Context.MODE_PRIVATE)
+        val path = prefs.getString(KEY_LAST_RECOVERY_FILE, null) ?: return null
+        prefs.edit().remove(KEY_LAST_RECOVERY_FILE).apply()
+        return path
     }
 }
