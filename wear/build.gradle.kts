@@ -9,6 +9,10 @@ kotlin {
     jvmToolchain(17)
 }
 
+/** Set when the release key is missing or incomplete. A release build then stops. */
+var releaseSigningProblem: String? = null
+var releasePasswordsMatch = false
+
 android {
     namespace = "com.music.myusiq.wear"
     compileSdk = 37
@@ -40,14 +44,23 @@ android {
 
         val keystoreFile = rootProject.file(storeFilePath)
 
+        // Never fall back to the debug key: the watch APK ships with the same
+        // signature as the phone app.
+        val problem = when {
+            !keystoreFile.exists() -> "keystore file not found: ${keystoreFile.absolutePath}"
+            storePass.isNullOrBlank() -> "storePassword is missing"
+            alias.isNullOrBlank() -> "keyAlias is missing"
+            keyPass.isNullOrBlank() -> "keyPassword is missing"
+            else -> null
+        }
+        releaseSigningProblem = problem
         create("release") {
-            if (storePass != null && alias != null && keyPass != null && keystoreFile.exists()) {
+            if (problem == null) {
                 storeFile = keystoreFile
                 storePassword = storePass
                 keyAlias = alias
                 keyPassword = keyPass
-            } else {
-                initWith(getByName("debug"))
+                releasePasswordsMatch = storePass == keyPass
             }
         }
     }
@@ -74,6 +87,23 @@ android {
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17
+    }
+}
+
+val releaseRequested = gradle.startParameter.taskNames.any {
+    it.contains("Release", ignoreCase = true) || it.contains("Beta", ignoreCase = true)
+}
+if (releaseRequested) {
+    releaseSigningProblem?.let { problem ->
+        throw GradleException(
+            "Release signing is not configured: $problem. " +
+                "Put storeFile, storePassword, keyAlias and keyPassword in keystore.properties, " +
+                "or set RELEASE_STORE_FILE, RELEASE_STORE_PASSWORD, RELEASE_KEY_ALIAS and " +
+                "RELEASE_KEY_PASSWORD. The build stops on purpose: the debug key must not ship."
+        )
+    }
+    if (releasePasswordsMatch) {
+        logger.warn("WARNING: storePassword and keyPassword are the same value. Use two different passwords for a release key.")
     }
 }
 

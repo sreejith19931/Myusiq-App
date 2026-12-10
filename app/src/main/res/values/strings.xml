@@ -235,6 +235,10 @@
     <string name="backup_failed">Backup failed</string>
     <string name="restore_successful">Restore successful! Restart app to apply.</string>
     <string name="restore_failed">Restore failed</string>
+    <string name="permission_needed_title">Permission needed</string>
+    <string name="open_settings">Open settings</string>
+    <string name="storage_permission_denied">Myusiq cannot read your music without access to audio files. Allow it in Settings to see your library.</string>
+    <string name="notification_permission_denied">Notifications are off. Playback controls will not show in the notification shade.</string>
     <string name="restore_mode_title">How should restore work?</string>
     <string name="restore_mode_message">Replace removes your current playlists, favorites and history first. Merge keeps them and adds the backup on top.</string>
     <string name="restore_mode_replace">Replace current data</string>

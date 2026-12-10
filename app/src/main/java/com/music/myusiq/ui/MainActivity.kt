@@ -256,6 +256,20 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
             viewModel.loadSongs()
             permissionManager.checkNotificationPermission()
         }
+        permissionManager.onStoragePermissionDenied = {
+            showPermissionDeniedNotice(
+                permissionManager.mediaPermission(),
+                R.string.storage_permission_denied,
+            )
+        }
+        permissionManager.onNotificationPermissionResult = { granted ->
+            if (!granted) {
+                showPermissionDeniedNotice(
+                    android.Manifest.permission.POST_NOTIFICATIONS,
+                    R.string.notification_permission_denied,
+                )
+            }
+        }
         permissionManager.checkAndRequestStoragePermission()
 
         sensorManager = getSystemService(SENSOR_SERVICE) as SensorManager
@@ -290,6 +304,22 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private fun showDatabaseRecoveryNotice() {
         val path = com.music.myusiq.DatabaseProvider.consumeRecoveryNotice(this) ?: return
         Toast.makeText(this, getString(R.string.database_recovery_notice, path), Toast.LENGTH_LONG).show()
+    }
+
+    /**
+     * Item 9: a refused permission is not silent. If Android will not ask
+     * again, the dialog offers the app settings page.
+     */
+    private fun showPermissionDeniedNotice(permission: String, messageRes: Int) {
+        val askAgain = permissionManager.canAskAgain(permission)
+        val builder = com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.permission_needed_title)
+            .setMessage(messageRes)
+            .setNegativeButton(R.string.cancel, null)
+        if (!askAgain) {
+            builder.setPositiveButton(R.string.open_settings) { _, _ -> permissionManager.openAppSettings() }
+        }
+        builder.show()
     }
 
     /**
