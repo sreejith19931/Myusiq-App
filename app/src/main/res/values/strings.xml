@@ -627,4 +627,7 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="widget_placeholder_artist">Artist Name</string>
     <string name="widget_placeholder_song">Song Title</string>
+    <string name="restore_failed_plain">Restore failed. Your library was not changed.</string>
+
+
 </resources>

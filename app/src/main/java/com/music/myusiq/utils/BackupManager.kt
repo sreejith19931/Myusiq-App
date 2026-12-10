@@ -190,11 +190,13 @@ object BackupManager {
         val smartDao = db.customSmartPlaylistDao()
         val moodDao = db.moodDao()
 
-        val favorites = payload.tracks.orEmpty().mapNotNull(BackupMapper::track)
-        val history = payload.history.orEmpty().mapNotNull(BackupMapper::history)
-        val overrides = payload.overrides.orEmpty().mapNotNull(BackupMapper::override)
-        val lyrics = payload.lyrics.orEmpty().mapNotNull(BackupMapper::lyrics)
-        val smart = payload.smartPlaylists.orEmpty().mapNotNull(BackupMapper::smartPlaylist)
+        // A hand-edited or older file can hold a null row inside a list. Drop
+        // those rows instead of failing the whole restore on them.
+        val favorites = payload.tracks.orEmpty().filterNotNull().mapNotNull(BackupMapper::track)
+        val history = payload.history.orEmpty().filterNotNull().mapNotNull(BackupMapper::history)
+        val overrides = payload.overrides.orEmpty().filterNotNull().mapNotNull(BackupMapper::override)
+        val lyrics = payload.lyrics.orEmpty().filterNotNull().mapNotNull(BackupMapper::lyrics)
+        val smart = payload.smartPlaylists.orEmpty().filterNotNull().mapNotNull(BackupMapper::smartPlaylist)
 
         var playlistCount = 0
 
@@ -221,7 +223,7 @@ object BackupManager {
                 if (favorites.isNotEmpty()) playlistDao.insertLibraryTracks(favorites)
 
                 // Only the favorite flag matters here; a scan owns the other columns.
-                payload.tracks.orEmpty().filter { it.isFavorite }.forEach { track ->
+                payload.tracks.orEmpty().filterNotNull().filter { it.isFavorite }.forEach { track ->
                     track.id?.let { playlistDao.updateFavoriteStatus(it, true) }
                 }
 
@@ -233,18 +235,18 @@ object BackupManager {
 
                 if (mode == RestoreMode.REPLACE) {
                     if (smart.isNotEmpty()) smart.forEach { smartDao.insert(it.copy(id = 0)) }
-                    payload.moodProfiles.orEmpty().mapNotNull(BackupMapper::moodProfile)
+                    payload.moodProfiles.orEmpty().filterNotNull().mapNotNull(BackupMapper::moodProfile)
                         .forEach { moodDao.upsertMoodProfile(it) }
-                    payload.playlistProfiles.orEmpty().mapNotNull(BackupMapper::playlistProfile)
+                    payload.playlistProfiles.orEmpty().filterNotNull().mapNotNull(BackupMapper::playlistProfile)
                         .forEach { moodDao.upsertPlaylistProfile(it) }
                 }
 
-                payload.playlists.orEmpty().forEach { entry ->
+                payload.playlists.orEmpty().filterNotNull().forEach { entry ->
                     val name = entry.name?.takeIf { it.isNotBlank() } ?: return@forEach
                     val newId = playlistDao.createPlaylist(
                         Playlist(id = 0, name = name, createdAt = entry.createdAt.takeIf { it > 0 } ?: System.currentTimeMillis()),
                     )
-                    val refs = entry.tracks.orEmpty().mapNotNull { track ->
+                    val refs = entry.tracks.orEmpty().filterNotNull().mapNotNull { track ->
                         val id = track.trackId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
                         PlaylistTrackCrossRef(playlistId = newId, trackId = id, position = track.position)
                     }
@@ -267,7 +269,7 @@ object BackupManager {
 
         return RestoreResult.Success(
             playlists = playlistCount,
-            favorites = payload.tracks.orEmpty().count { it.isFavorite },
+            favorites = payload.tracks.orEmpty().filterNotNull().count { it.isFavorite },
             historyEntries = history.size,
             mode = mode,
             missingFolders = missingFolders,

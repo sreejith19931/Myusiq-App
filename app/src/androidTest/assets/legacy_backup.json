@@ -1,0 +1,19 @@
+{
+  "playlists": [
+    { "id": 1, "name": "Test Mix", "tracks": ["7848", "7849"] }
+  ],
+  "library_tracks": [
+    { "id": "7848", "title": "First Song", "artist": "Singer One", "isFavorite": true },
+    { "id": "7849", "title": "Second Song", "artist": "Singer Two", "isFavorite": false }
+  ],
+  "history": [
+    { "songId": "7848", "title": "First Song", "artist": "Singer One", "durationMs": 0, "timestamp": 1796156633656 },
+    { "songId": "7849", "title": "Second Song", "artist": "Singer Two", "durationMs": 0, "timestamp": 1796156634656 }
+  ],
+  "overrides": [
+    { "path": "/storage/emulated/0/Music/First Song.mp3", "title": "First Song", "artist": "Singer One", "album": "Album One" }
+  ],
+  "lyrics": [
+    { "songPath": "/storage/emulated/0/Music/First Song.mp3", "rawLyrics": "[00:01.00] line one\n[00:05.00] line two" }
+  ]
+}

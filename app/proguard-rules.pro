@@ -43,6 +43,10 @@
 -keepattributes *Annotation*
 -dontwarn sun.misc.**
 -keep class com.google.gson.** { *; }
+
+# Backup files are read by Gson reflection: keep the model names, fields and
+# generic signatures, or a release build reads every list as raw maps.
+-keep class com.music.myusiq.utils.backup.** { *; }
 -keepclassmembers class * {
     @com.google.gson.annotations.SerializedName <fields>;
 }
