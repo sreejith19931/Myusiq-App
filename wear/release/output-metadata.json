@@ -4,15 +4,15 @@
     "type": "APK",
     "kind": "Directory"
   },
-  "applicationId": "com.music.myusiq.wear",
+  "applicationId": "com.music.myusiq",
   "variantName": "release",
   "elements": [
     {
       "type": "SINGLE",
       "filters": [],
       "attributes": [],
-      "versionCode": 8,
-      "versionName": "2.0.1",
+      "versionCode": 10803,
+      "versionName": "1.8.3",
       "outputFile": "wear-release.apk"
     }
   ],
