@@ -11,10 +11,12 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.util.Log
+import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.IconCompat
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.CommandButton
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaNotification
@@ -33,6 +35,7 @@ import java.io.InputStream
  * phone brands keep out of the shade. This provider owns its channel with
  * DEFAULT importance, so the card appears at a normal level.
  */
+@OptIn(UnstableApi::class)
 class MediaCardNotificationProvider(
     private val context: Context,
 ) : MediaNotification.Provider {
