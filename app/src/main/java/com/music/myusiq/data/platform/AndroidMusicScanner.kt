@@ -18,8 +18,8 @@ class AndroidMusicScanner(private val context: Context) : MusicScanner {
     private val folderPreferences = FolderPreferences(context)
 
     companion object {
-        private var cachedSongs: List<RawSong>? = null
-        private var lastScanTimestamp = 0L
+        @Volatile private var cachedSongs: List<RawSong>? = null
+        @Volatile private var lastScanTimestamp = 0L
         private const val CACHE_TTL_MS = 10_000L // 10 seconds cache to prevent duplicate scans
 
         fun invalidateCache() {
@@ -30,8 +30,9 @@ class AndroidMusicScanner(private val context: Context) : MusicScanner {
 
     override suspend fun scanAllSongs(): List<RawSong> = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        if (cachedSongs != null && (now - lastScanTimestamp < CACHE_TTL_MS)) {
-            return@withContext cachedSongs!!
+        val cached = cachedSongs
+        if (cached != null && (now - lastScanTimestamp < CACHE_TTL_MS)) {
+            return@withContext cached
         }
 
         val songs = mutableListOf<RawSong>()

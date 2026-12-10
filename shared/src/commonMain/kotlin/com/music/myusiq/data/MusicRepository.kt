@@ -1,6 +1,7 @@
 package com.music.myusiq.data
 
 import com.music.myusiq.data.dao.PlaylistDao
+import com.music.myusiq.utils.PathMatch
 import com.music.myusiq.data.dao.SongDao
 import com.music.myusiq.data.dao.SongHistoryDao
 import com.music.myusiq.domain.models.*
@@ -21,7 +22,7 @@ class MusicRepository(
         
         val effectiveAllowedPaths = if (allowedPaths.isNotEmpty() && rawSongs.none { raw ->
             val normPathLower = PlatformUtils.normalizePath(raw.path).lowercase()
-            allowedPaths.any { normPathLower.startsWith(it) }
+            allowedPaths.any { PathMatch.isUnder(normPathLower, it) }
         }) {
             emptySet()
         } else {
@@ -38,7 +39,7 @@ class MusicRepository(
             // Only blacklist entries that are the allowed folder itself or an
             // ancestor of it are vetoed; descendant entries (subfolders) stay
             // effective so users can still exclude parts of a whitelisted tree.
-            effectiveAllowedPaths.any { allowed -> bl == allowed || allowed.startsWith(bl) }
+            effectiveAllowedPaths.any { allowed -> bl == allowed || PathMatch.isUnder(allowed, bl) }
         }.toSet()
         
         rawSongs.asSequence().filter { raw ->
@@ -49,14 +50,14 @@ class MusicRepository(
             if (filterShortAudio && (raw.duration in 1..29999)) return@filter false
             
             // Check allowed folders
-            val isAllowed = effectiveAllowedPaths.isEmpty() || effectiveAllowedPaths.any { normPathLower.startsWith(it) }
+            val isAllowed = effectiveAllowedPaths.isEmpty() || effectiveAllowedPaths.any { PathMatch.isUnder(normPathLower, it) }
             if (!isAllowed) return@filter false
             
             // Check blacklist: substring match so keyword entries from the
             // exclusion chips ("whatsapp audio", "voice recorder", ...) also
             // apply, not just absolute directory paths.
             val parentFolder = normPath.substringBeforeLast('/', "").lowercase()
-            if (effectiveBlacklist.any { parentFolder.contains(it) }) return@filter false
+            if (effectiveBlacklist.any { PathMatch.matchesExclusion(parentFolder, it) }) return@filter false
             
             true
         }.map { raw ->
@@ -94,7 +95,7 @@ class MusicRepository(
 
         val effectiveAllowedPaths = if (allowedPaths.isNotEmpty() && songs.none { song ->
             val normPathLower = PlatformUtils.normalizePath(song.path).lowercase()
-            allowedPaths.any { normPathLower.startsWith(it) }
+            allowedPaths.any { PathMatch.isUnder(normPathLower, it) }
         }) {
             emptySet()
         } else {
@@ -111,12 +112,12 @@ class MusicRepository(
         }
 
         val effectiveBlacklist = blacklistedPaths.filterNot { bl ->
-            effectiveAllowedPaths.any { allowed -> bl == allowed || allowed.startsWith(bl) }
+            effectiveAllowedPaths.any { allowed -> bl == allowed || PathMatch.isUnder(allowed, bl) }
         }.toSet()
 
         folderMap.map { (path, count) ->
-            val isAllowed = effectiveAllowedPaths.isEmpty() || effectiveAllowedPaths.any { path.lowercase().startsWith(it.lowercase()) }
-            val isBlacklisted = effectiveBlacklist.any { path.lowercase().contains(it) }
+            val isAllowed = effectiveAllowedPaths.isEmpty() || effectiveAllowedPaths.any { PathMatch.isUnder(path.lowercase(), it.lowercase()) }
+            val isBlacklisted = effectiveBlacklist.any { PathMatch.matchesExclusion(path.lowercase(), it) }
             FolderItem(path, count, isAllowed && !isBlacklisted)
         }.sortedBy { it.folderName.lowercase() }
     }
@@ -170,6 +171,6 @@ class MusicRepository(
     fun isPathInAllowedFolders(path: String, allowedUris: Set<String>): Boolean {
         if (allowedUris.isEmpty()) return true
         val normalizedPath = PlatformUtils.normalizePath(path).lowercase()
-        return allowedUris.any { normalizedPath.startsWith(it) }
+        return allowedUris.any { PathMatch.isUnder(normalizedPath, it) }
     }
 }

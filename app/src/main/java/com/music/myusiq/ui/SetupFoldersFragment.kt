@@ -24,6 +24,7 @@ import com.music.myusiq.ui.adapters.CustomFolderItem
 import com.music.myusiq.ui.adapters.FolderAdapter
 import com.music.myusiq.utils.FolderPreferences
 import com.music.myusiq.utils.applyAppTypography
+import com.music.myusiq.utils.PathMatch
 import com.music.myusiq.utils.PlatformUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -256,8 +257,8 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
                 scanAllSelection.addAll(
                     folderMap.keys.filter { path ->
                         val isAllowed = allowedPaths.isEmpty() ||
-                            allowedPaths.any { path.lowercase().startsWith(it.lowercase()) }
-                        val isBlacklisted = blacklistedPaths.any { path.lowercase().contains(it.lowercase()) }
+                            allowedPaths.any { PathMatch.isUnder(path.lowercase(), it.lowercase()) }
+                        val isBlacklisted = blacklistedPaths.any { PathMatch.matchesExclusion(path.lowercase(), it.lowercase()) }
                         isAllowed && !isBlacklisted
                     },
                 )
@@ -416,7 +417,7 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
         // (user intent overrides ancestor-level exclusions).
         val kept = prefs.getBlacklistedFolderPaths().filterNot { entry ->
             val entryLower = entry.lowercase()
-            selectedLower.any { sel -> sel.startsWith(entryLower) }
+            selectedLower.any { sel -> PathMatch.isUnder(sel, entryLower) }
         }.toMutableSet()
 
         // Exclude every discovered folder the user left deselected, unless a
@@ -425,8 +426,8 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
         discovered.forEach { path ->
             val isDeselected = selectedLower.none { it == path.lowercase() }
             if (isDeselected) {
-                val hasIncludedDescendant = selectedLower.any { sel -> sel.startsWith("$path/") }
-                val alreadyCovered = kept.any { entry -> path.lowercase().contains(entry.lowercase()) }
+                val hasIncludedDescendant = selectedLower.any { sel -> PathMatch.isUnder(sel, path.lowercase()) && sel != path.lowercase() }
+                val alreadyCovered = kept.any { entry -> PathMatch.matchesExclusion(path.lowercase(), entry.lowercase()) }
                 if (!hasIncludedDescendant && !alreadyCovered) {
                     kept.add(path)
                 }
