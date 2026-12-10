@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [1.8.3] - 2026-12-10
+
 ### Added
 - **In-app language picker**: choose English, हिन्दी, தமிழ், മലയാളം or the system language in Settings → Backup & Maintenance. Android 13+ also exposes the same choice in the system's per-app language settings.
 - **In-app updates from Google Play**: Play builds now offer the standard flexible update flow (download in the background, then restart when ready) and a "Check for updates" action in Settings → Backup & Maintenance. Sideloaded builds explain that updates come from Play or GitHub instead of failing silently.
@@ -18,6 +20,16 @@ All notable changes to this project will be documented in this file.
 - **Setup folders now start deselected**: every discovered folder toggle is off by default in "Scan All Audio" — you opt folders in instead of unchecking the whole device. The selection is committed as exclusions only when you move past the folder step; simply visiting setup never changes your library. Users with an existing configuration keep their current state.
 - **Lyrics lists update incrementally**: loading lyrics and online search results now use diff-based RecyclerView updates; active-line and focus-style refreshes avoid rebinding the entire list.
 - **Lyrics save diagnostics**: failures to write local or app-private LRC copies are logged with their file paths instead of being silently discarded.
+
+### Fixed
+- **Library database can no longer be wiped on update**: the destructive migration fallback is gone. Every schema step from 1 to 18 now runs in order, a failed open keeps the old file and tells you, and unit tests run the real migrations against SQLite.
+- **Backup holds all of your data**: playlist order, tag year and genre, manual artwork flags, custom smart playlists, mood profiles, EQ settings, playback settings and folder selection are in the file now, and so are the settings that used to be dropped.
+- **Restore replaces or merges**: pick "Replace current data" or "Merge with current data" and restore counts what it added. A second import no longer duplicates your playlists and history.
+- **A wrong backup password is reported**: restore says the password is wrong, or that the file is not a backup, instead of a generic failure. Files written by 1.8.2 and older still restore.
+- **Release builds stop without a signing key**: `assembleRelease` fails with a message that names the missing value, instead of signing with the debug key. A matching store and key password shows a warning.
+- **Refused permissions are shown**: a denied notification or storage permission now opens a dialog that explains what stops working and offers the app settings page.
+- **Metadata history loads off the main thread**: the edit history no longer reads and parses a file on the UI thread.
+- **Dead code removed**: the empty Compose settings placeholder and the unused waveform sample setter are gone.
 
 ## [1.8.2] - 2026-12-08
 

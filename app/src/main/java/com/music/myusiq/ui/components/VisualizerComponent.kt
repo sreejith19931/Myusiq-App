@@ -32,11 +32,6 @@ class VisualizerComponent(
                     }
                 }
                 launch {
-                    viewModel.currentTrackWaveform.collectLatest { waveform ->
-                        waveformSeekBar.setSampleAmplitudes(waveform)
-                    }
-                }
-                launch {
                     viewModel.isPlaying.collectLatest { isPlaying ->
                         waveformSeekBar.isPlaying = isPlaying
                     }

@@ -240,7 +240,7 @@ class SetupActivity : AppCompatActivity() {
                     currentFoldersFragment?.syncFolderSelectionToPrefs()
                     binding.viewPagerSetup.currentItem = 3
                 } else {
-                    Toast.makeText(this, "Please select at least one folder to continue", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(this, R.string.select_folder_to_continue, Toast.LENGTH_SHORT).show()
                 }
             }
             3 -> {

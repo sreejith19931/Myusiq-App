@@ -163,28 +163,31 @@ class MaintenanceSettingsFragment : Fragment(R.layout.fragment_settings_maintena
     }
 
     private fun showClearLyricsOptionsDialog() {
-        val options = arrayOf("Clear All Lyrics Files", "Select Song Lyrics to Remove")
+        val options = arrayOf(
+            getString(R.string.clear_lyrics_option_all),
+            getString(R.string.clear_lyrics_option_select),
+        )
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Clear Lyrics Files")
+            .setTitle(R.string.settings_row_clear_lyrics_files)
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> confirmClearAllLyrics()
                     1 -> showSelectLyricsToRemoveDialog()
                 }
             }
-            .setNegativeButton("Cancel", null)
+            .setNegativeButton(R.string.cancel, null)
             .show()
     }
 
     private fun confirmClearAllLyrics() {
         MaterialAlertDialogBuilder(requireContext())
-            .setTitle("Clear All Lyrics?")
-            .setMessage("This will remove all saved lyrics files and custom lyrics overrides from local storage. Continue?")
-            .setNegativeButton("Cancel", null)
-            .setPositiveButton("Clear All") { _, _ ->
+            .setTitle(R.string.clear_all_lyrics_title)
+            .setMessage(R.string.clear_all_lyrics_message)
+            .setNegativeButton(R.string.cancel, null)
+            .setPositiveButton(R.string.clear_all_lyrics_button) { _, _ ->
                 lifecycleScope.launch {
                     viewModel.clearAllLyrics()
-                    Toast.makeText(requireContext(), "All local lyrics cleared", Toast.LENGTH_SHORT).show()
+                    Toast.makeText(requireContext(), R.string.local_lyrics_cleared, Toast.LENGTH_SHORT).show()
                 }
             }
             .show()
@@ -194,7 +197,7 @@ class MaintenanceSettingsFragment : Fragment(R.layout.fragment_settings_maintena
         lifecycleScope.launch {
             val songsWithLyrics = viewModel.getSongsWithLyrics()
             if (songsWithLyrics.isEmpty()) {
-                Toast.makeText(requireContext(), "No local lyrics files found", Toast.LENGTH_SHORT).show()
+                Toast.makeText(requireContext(), R.string.no_local_lyrics_found, Toast.LENGTH_SHORT).show()
                 return@launch
             }
 
@@ -202,20 +205,24 @@ class MaintenanceSettingsFragment : Fragment(R.layout.fragment_settings_maintena
             val checked = BooleanArray(songsWithLyrics.size) { true }
 
             MaterialAlertDialogBuilder(requireContext())
-                .setTitle("Select Lyrics to Remove")
+                .setTitle(R.string.select_lyrics_to_remove)
                 .setMultiChoiceItems(items, checked) { _, which, isChecked ->
                     checked[which] = isChecked
                 }
-                .setPositiveButton("Remove Selected") { _, _ ->
+                .setPositiveButton(R.string.remove_selected) { _, _ ->
                     val selected = songsWithLyrics.filterIndexed { index, _ -> checked[index] }
                     if (selected.isNotEmpty()) {
                         lifecycleScope.launch {
                             viewModel.deleteLyricsForSongs(selected)
-                            Toast.makeText(requireContext(), "Removed lyrics for ${selected.size} tracks", Toast.LENGTH_SHORT).show()
+                            Toast.makeText(
+                                requireContext(),
+                                getString(R.string.lyrics_removed_count, selected.size),
+                                Toast.LENGTH_SHORT,
+                            ).show()
                         }
                     }
                 }
-                .setNegativeButton("Cancel", null)
+                .setNegativeButton(R.string.cancel, null)
                 .show()
         }
     }

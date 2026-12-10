@@ -90,8 +90,11 @@
 
 ---
 
-## 🚀 Key Capabilities (`v1.8.1`)
+## 🚀 Key Capabilities (`v1.8.3`)
 
+* 🔄 **Updates inside the app**: Play builds offer the standard flexible update flow (download in the background, then restart when ready), and Settings → Backup & Maintenance has a "Check for updates" action. Sideloaded builds say where updates come from instead of failing silently.
+* 🌐 **In-app language picker**: choose English, हिन्दी, தமிழ், മലയാളം or the system language in Settings → Backup & Maintenance. Android 13+ also shows the same choice in the system's per-app language settings.
+* 💾 **Backup that keeps your work**: one file holds playlists in their manual order, favorites, play history, tag edits, custom lyrics, smart playlists, mood profiles, and the EQ and folder settings. Restore can replace your current data or merge the file into it, and it says so when the password is wrong or the file is not a backup. Files from 1.8.2 and older still restore.
 * 📡 **Scrobbling to ListenBrainz & Last.fm**: connect once (ListenBrainz token or your own Last.fm API key) — now-playing fires at track start and listens submit after half the track, so skips never scrobble.
 * 🎛️ **Parametric EQ**: up to 16 peaking bands (frequency/gain/Q) with global preamp, AutoEQ CSV import from autoeq.app, one-tap quick-shape presets (Bass Boost, Vocal Clarity, Bright, Warm), and a live frequency-response curve.
 * ✂️ **Interactive Touch Waveform Audio Trimmer**: Direct touch waveform dragging for precise start/end trim points, zoom-in/out (`1x` to `16x`) controls, real-time selected clip duration counter, and live playback progress line.
@@ -145,6 +148,8 @@ cd Myusiq-App
 
 For a **release** build you need your own signing key: create a `keystore.properties` file in the project root with `storeFile`, `storePassword`, `keyAlias`, `keyPassword`, then run `./gradlew :app:assembleRelease`. See `keystore.properties.example` and [CONTRIBUTING.md](CONTRIBUTING.md).
 
+The release build stops with a clear error when the key or a password is missing. It never falls back to the debug key.
+
 CI on this repo runs `assembleDebug` + Android Lint on every push — the lint report is downloadable from the run's artifacts.
 
 ---
@@ -154,7 +159,7 @@ CI on this repo runs `assembleDebug` + Android Lint on every push — the lint r
 ### Option 1: Direct APK Download (Recommended)
 Download the latest signed release APK from GitHub Releases:
 
-👉 **[Download Myusiq-v1.8.1.apk](https://github.com/sreejith19931/Myusiq-App/releases/download/v1.8.1/Myusiq-v1.8.1.apk)**
+👉 **[Download Myusiq-v1.8.3.apk](https://github.com/sreejith19931/Myusiq-App/releases/download/v1.8.3/Myusiq-v1.8.3.apk)**
 
 ---
 

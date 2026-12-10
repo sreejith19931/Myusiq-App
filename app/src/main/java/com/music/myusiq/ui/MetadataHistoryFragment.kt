@@ -9,6 +9,7 @@ import android.widget.Toast
 import androidx.core.view.isVisible
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
+import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.button.MaterialButton
@@ -18,6 +19,9 @@ import com.music.myusiq.ui.viewmodels.PlaybackViewModel
 import com.music.myusiq.ui.viewmodels.PendingTrackEdit
 import com.music.myusiq.utils.MetadataBackupUtils
 import com.music.myusiq.utils.TrackEditHistoryItem
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -52,9 +56,13 @@ class MetadataHistoryFragment : Fragment(R.layout.fragment_metadata_history) {
                 .setMessage("Are you sure you want to clear all metadata edit history?")
                 .setNegativeButton("Cancel", null)
                 .setPositiveButton("Clear") { _, _ ->
-                    MetadataBackupUtils.clearTrackEditHistory(requireContext())
-                    loadHistory()
-                    Toast.makeText(requireContext(), "Edit history cleared.", Toast.LENGTH_SHORT).show()
+                    viewLifecycleOwner.lifecycleScope.launch {
+                        withContext(Dispatchers.IO) {
+                            MetadataBackupUtils.clearTrackEditHistory(requireContext())
+                        }
+                        loadHistory()
+                        Toast.makeText(requireContext(), "Edit history cleared.", Toast.LENGTH_SHORT).show()
+                    }
                 }
                 .show()
         }
@@ -63,14 +71,21 @@ class MetadataHistoryFragment : Fragment(R.layout.fragment_metadata_history) {
         loadHistory()
     }
 
+    /** Reads the history file off the UI thread, then fills the list. */
     private fun loadHistory() {
-        historyItems = MetadataBackupUtils.loadTrackEditHistory(requireContext()).toMutableList()
-        tvEmpty.isVisible = historyItems.isEmpty()
-        rvHistory.isVisible = historyItems.isNotEmpty()
-        btnClearAll.isVisible = historyItems.isNotEmpty()
+        val appContext = requireContext().applicationContext
+        viewLifecycleOwner.lifecycleScope.launch {
+            val loaded = withContext(Dispatchers.IO) {
+                MetadataBackupUtils.loadTrackEditHistory(appContext)
+            }
+            historyItems = loaded.toMutableList()
+            tvEmpty.isVisible = historyItems.isEmpty()
+            rvHistory.isVisible = historyItems.isNotEmpty()
+            btnClearAll.isVisible = historyItems.isNotEmpty()
 
-        rvHistory.adapter = MetadataHistoryAdapter(historyItems) { historyItem ->
-            rollbackItem(historyItem)
+            rvHistory.adapter = MetadataHistoryAdapter(historyItems) { historyItem ->
+                rollbackItem(historyItem)
+            }
         }
     }
 
@@ -92,16 +107,21 @@ class MetadataHistoryFragment : Fragment(R.layout.fragment_metadata_history) {
                     path = item.path
                 )
                 Toast.makeText(requireContext(), "Rolling back metadata for ${item.oldTitle}...", Toast.LENGTH_SHORT).show()
-                val ctx = requireContext()
-                val current = MetadataBackupUtils.loadTrackEditHistory(ctx).toMutableList()
-                current.removeAll { it.songId == item.songId && it.timestamp == item.timestamp }
-                MetadataBackupUtils.clearTrackEditHistory(ctx)
-                current.forEach { h ->
-                    val fakeEdit = PendingTrackEdit(h.songId, h.newTitle, h.newArtist, h.newAlbum, h.newYear, h.newGenre, null, h.path)
-                    val fakeSong = com.music.myusiq.domain.models.Song(h.songId, h.oldTitle, h.oldArtist, h.path, 0, 0L, h.oldAlbum, h.oldGenre, h.oldYear, 0L, 0L)
-                    MetadataBackupUtils.logTrackEdit(ctx, fakeSong, fakeEdit)
+                val ctx = requireContext().applicationContext
+                viewLifecycleOwner.lifecycleScope.launch {
+                    // File read, rewrite and parse all run off the UI thread.
+                    withContext(Dispatchers.IO) {
+                        val current = MetadataBackupUtils.loadTrackEditHistory(ctx).toMutableList()
+                        current.removeAll { it.songId == item.songId && it.timestamp == item.timestamp }
+                        MetadataBackupUtils.clearTrackEditHistory(ctx)
+                        current.forEach { h ->
+                            val fakeEdit = PendingTrackEdit(h.songId, h.newTitle, h.newArtist, h.newAlbum, h.newYear, h.newGenre, null, h.path)
+                            val fakeSong = com.music.myusiq.domain.models.Song(h.songId, h.oldTitle, h.oldArtist, h.path, 0, 0L, h.oldAlbum, h.oldGenre, h.oldYear, 0L, 0L)
+                            MetadataBackupUtils.logTrackEdit(ctx, fakeSong, fakeEdit)
+                        }
+                    }
+                    loadHistory()
                 }
-                loadHistory()
             }
             .show()
     }

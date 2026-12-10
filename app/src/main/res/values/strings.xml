@@ -97,6 +97,17 @@
     <!-- Player -->
     <string name="searching_lyrics">Searching for synced lyrics&#8230;</string>
     <string name="no_lyrics_found_for_song">No lyrics found for this song.</string>
+    <string name="clear_lyrics_option_all">Clear All Lyrics Files</string>
+    <string name="clear_lyrics_option_select">Select Song Lyrics to Remove</string>
+    <string name="clear_all_lyrics_title">Clear All Lyrics?</string>
+    <string name="clear_all_lyrics_message">This will remove all saved lyrics files and custom lyrics overrides from local storage. Continue?</string>
+    <string name="clear_all_lyrics_button">Clear All</string>
+    <string name="local_lyrics_cleared">All local lyrics cleared</string>
+    <string name="no_local_lyrics_found">No local lyrics files found</string>
+    <string name="select_lyrics_to_remove">Select Lyrics to Remove</string>
+    <string name="remove_selected">Remove Selected</string>
+    <string name="lyrics_removed_count">Removed lyrics for %1$d tracks</string>
+    <string name="select_folder_to_continue">Please select at least one folder to continue</string>
     <string name="retry">Retry</string>
     <string name="search_manually">Search Manually</string>
     <string name="found_matching_info">Found matching info for this track</string>

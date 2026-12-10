@@ -188,12 +188,6 @@ class AnimatedWaveSeekBar @JvmOverloads constructor(
         }
     }
 
-    fun setSampleAmplitudes(@Suppress("UNUSED_PARAMETER") amplitudesString: String?) {
-        // No longer using precomputed static waveform in current design
-        // Parameter kept for API compatibility but not used
-        invalidate()
-    }
-
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
         if (width == 0 || height == 0) return

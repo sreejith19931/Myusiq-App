@@ -14,7 +14,7 @@ We only provide security updates for the latest stable version of Myusiq.
 If you discover a security vulnerability within Myusiq, please do **not** open a public issue. Instead, report it privately.
 
 You can report vulnerabilities by:
-- Sending an email to [your-email@example.com](mailto:your-email@example.com)
+- Sending an email to [punartham1993@gmail.com](mailto:punartham1993@gmail.com)
 - Using the GitHub "Report a vulnerability" button if enabled for this repository.
 
 We will acknowledge your report within 48 hours and provide a timeline for a fix.
