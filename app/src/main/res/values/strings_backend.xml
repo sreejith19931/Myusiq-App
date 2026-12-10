@@ -29,4 +29,7 @@
     </plurals>
     <string name="playback_error_skip">Skip</string>
     <string name="playback_error_remove">Remove from library</string>
+    <string name="notif_previous">Previous</string>
+    <string name="notif_play">Play</string>
+    <string name="notif_pause">Pause</string>
 </resources>

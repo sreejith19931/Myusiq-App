@@ -1523,13 +1523,14 @@ class PlaybackService : MediaLibraryService() {
         }
 
         setupCast()
+        // Our own provider, on our own channel: the media card needs DEFAULT
+        // importance, which Media3's provider does not give.
+        setMediaNotificationProvider(MediaCardNotificationProvider(this))
         mediaSession = MediaLibrarySession.Builder(this, exoPlayer, callback)
             .setSessionActivity(pendingIntent)
             .build()
 
         updateMediaSessionCustomLayout()
-
-        createNotificationChannel()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             val status = checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS)
@@ -1995,7 +1996,7 @@ class PlaybackService : MediaLibraryService() {
         // stale "Syncing..." entry next to it.
         if (action == "TOGGLE_PLAY_PAUSE" || action == "NEXT" || action == "PREV" || action == "UPDATE_WIDGET" || action == "SHUFFLE" || action == "REPEAT" || action == ACTION_WEAR_COMMAND) {
             val currentItem = try { exoPlayer.currentMediaItem } catch (_: Exception) { null }
-            val notification = NotificationCompat.Builder(this, "PLAYBACK_CHANNEL")
+            val notification = NotificationCompat.Builder(this, MediaCardNotificationProvider.CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_music_note_2)
                 .setContentTitle(currentItem?.mediaMetadata?.title?.toString() ?: getString(R.string.app_name))
                 .setContentText(currentItem?.mediaMetadata?.artist?.toString() ?: "")
@@ -2489,22 +2490,4 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
-    private fun createNotificationChannel() {
-        // DEFAULT, not LOW: several phone brands (Xiaomi, HyperOS) leave a LOW
-        // importance media notification out of the shade and the lock screen,
-        // so no media card appeared even though the session was correct.
-        val importance = NotificationManager.IMPORTANCE_DEFAULT
-        val channel = NotificationChannel(
-            "PLAYBACK_CHANNEL",
-            getString(R.string.playback_channel_name),
-            importance,
-        ).apply {
-            description = getString(R.string.playback_channel_description)
-            setShowBadge(false)
-            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
-        }
-        val notificationManager: NotificationManager =
-            getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.createNotificationChannel(channel)
-    }
 }
