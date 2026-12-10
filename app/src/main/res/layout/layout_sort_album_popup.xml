@@ -20,7 +20,7 @@
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="SORT ALBUMS BY"
+            android:text="@string/sort_albums_header"
             android:gravity="center"
             android:textSize="11sp"
             android:textStyle="bold"
@@ -41,7 +41,7 @@
                 android:src="@drawable/ic_arrow_upward"
                 android:background="@drawable/bg_track_item_state"
                 android:padding="8dp"
-                android:contentDescription="Ascending"
+                android:contentDescription="@string/sort_ascending"
                 app:tint="?attr/colorOnSurface" />
 
             <View
@@ -57,7 +57,7 @@
                 android:src="@drawable/ic_arrow_downward"
                 android:background="@drawable/bg_track_item_state"
                 android:padding="8dp"
-                android:contentDescription="Descending"
+                android:contentDescription="@string/sort_descending"
                 app:tint="?attr/colorOnSurface" />
         </LinearLayout>
 
@@ -67,10 +67,10 @@
             android:layout_marginVertical="4dp"
             android:background="?attr/colorOutlineVariant"/>
 
-        <TextView android:id="@+id/btnSortName" android:layout_width="match_parent" android:layout_height="36dp" android:text="Alphabetical" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
-        <TextView android:id="@+id/btnSortArtist" android:layout_width="match_parent" android:layout_height="36dp" android:text="By Artist" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
-        <TextView android:id="@+id/btnSortTrackCount" android:layout_width="match_parent" android:layout_height="36dp" android:text="Number of Tracks" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
-        <TextView android:id="@+id/btnSortDate" android:layout_width="match_parent" android:layout_height="36dp" android:text="Recently Added" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
+        <TextView android:id="@+id/btnSortName" android:layout_width="match_parent" android:layout_height="36dp" android:text="@string/sort_alphabetical" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
+        <TextView android:id="@+id/btnSortArtist" android:layout_width="match_parent" android:layout_height="36dp" android:text="@string/sort_by_artist" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
+        <TextView android:id="@+id/btnSortTrackCount" android:layout_width="match_parent" android:layout_height="36dp" android:text="@string/sort_track_count" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
+        <TextView android:id="@+id/btnSortDate" android:layout_width="match_parent" android:layout_height="36dp" android:text="@string/recently_added" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
 
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

@@ -52,7 +52,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_search"
                 app:tint="?attr/colorPrimary"
-                android:contentDescription="Search online metadata" />
+                android:contentDescription="@string/janitor_cd_search_online" />
 
             <ImageButton
                 android:id="@+id/btnEditProposed"
@@ -62,7 +62,7 @@
                 android:background="?attr/selectableItemBackgroundBorderless"
                 android:src="@drawable/ic_edit"
                 app:tint="?attr/colorPrimary"
-                android:contentDescription="Edit proposed metadata" />
+                android:contentDescription="@string/janitor_cd_edit_proposed" />
         </LinearLayout>
 
         <View
@@ -89,7 +89,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="CURRENT"
+                    android:text="@string/janitor_label_current"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.1"
@@ -185,7 +185,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="FOUND / PROPOSED"
+                    android:text="@string/janitor_label_found"
                     android:textSize="11sp"
                     android:textStyle="bold"
                     android:letterSpacing="0.1"

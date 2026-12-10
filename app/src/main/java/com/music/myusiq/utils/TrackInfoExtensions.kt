@@ -153,10 +153,13 @@ suspend fun fetchTrackDetailedInfo(context: Context, song: Song): TrackDetailedI
 private val ALBUM_ART_BASE_URI = "content://media/external/audio/albumart".toUri()
 
 fun Song.toMediaItem(parentId: String? = null): MediaItem {
-    val trackUri = ContentUris.withAppendedId(
-        MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
-        this.id
-    )
+    // SAF-backed songs carry document URIs in path; reconstructing a MediaStore
+    // URI from their synthetic id makes picker-only tracks impossible to play.
+    val trackUri = this.path.takeIf { it.startsWith("content://") }?.toUri()
+        ?: ContentUris.withAppendedId(
+            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI,
+            this.id
+        )
     val artworkUri = ContentUris.withAppendedId(
         ALBUM_ART_BASE_URI,
         this.albumId

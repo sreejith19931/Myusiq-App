@@ -67,7 +67,7 @@
                 android:id="@+id/tvEmptyQueue"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Your queue is empty"
+                android:text="@string/queue_empty"
                 android:textAppearance="?attr/textAppearanceBodyLarge"
                 android:textColor="?attr/colorOnSurfaceVariant" />
         </LinearLayout>

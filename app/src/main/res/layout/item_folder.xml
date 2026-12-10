@@ -20,7 +20,7 @@
             android:id="@+id/tvFolderName"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Music"
+            android:text="@string/item_music"
             android:textAppearance="?attr/textAppearanceTitleMedium"
             android:textStyle="bold"
             android:textColor="?attr/colorOnSurface"

@@ -121,14 +121,9 @@ class AndroidMusicScanner(private val context: Context) : MusicScanner {
             }
         }
 
-        // Fast path: If MediaStore successfully indexed the device tracks, return immediately for instant cold-start launch
-        if (songs.isNotEmpty()) {
-            cachedSongs = songs
-            lastScanTimestamp = System.currentTimeMillis()
-            return@withContext songs
-        }
-
-        // Fallback: Perform targeted direct file system scan on standard music & download directories if MediaStore is empty
+        // Fallback: Perform targeted direct file system scan on standard music & download directories.
+        // Continue through the SAF scan below even when MediaStore has tracks: selected document
+        // trees can contain audio that MediaStore does not index (especially removable volumes).
         try {
             val scannedPaths = songs.asSequence().map { PlatformUtils.normalizePath(it.path).lowercase() }.toMutableSet()
             val storageRoots = mutableListOf<java.io.File>()

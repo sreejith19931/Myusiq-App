@@ -26,7 +26,7 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent"
         tools:visibility="visible"
-        android:contentDescription="Back" />
+        android:contentDescription="@string/back" />
 
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/tvHeaderTitle"

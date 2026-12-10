@@ -928,7 +928,8 @@ class PlaybackService : MediaLibraryService() {
                                         allSongs.filter { song ->
                                             // Null-parent songs are grouped as "Unknown" above; match them.
                                             val songParent = File(song.path).parentFile?.absolutePath ?: "Unknown"
-                                            songParent.equals(folderPath, ignoreCase = true) || song.path.startsWith(folderPath, ignoreCase = true)
+                                            songParent.equals(folderPath, ignoreCase = true) ||
+                                                PathMatch.isUnder(song.path.lowercase(), folderPath.lowercase())
                                         }.map { it.toMediaItem(parentId = parentId) }
                                     }
                                     else -> emptyList()
@@ -1005,7 +1006,8 @@ class PlaybackService : MediaLibraryService() {
                                         val folderName = File(folderPath).name.ifBlank { "Folder" }
                                         val folderSongs = allSongs.filter { song ->
                                             val songParent = File(song.path).parentFile?.absolutePath ?: "Unknown"
-                                            songParent.equals(folderPath, ignoreCase = true) || song.path.startsWith(folderPath, ignoreCase = true)
+                                            songParent.equals(folderPath, ignoreCase = true) ||
+                                                PathMatch.isUnder(song.path.lowercase(), folderPath.lowercase())
                                         }
                                         createBrowsableMediaItem(mediaId, folderName, MediaMetadata.MEDIA_TYPE_FOLDER_MIXED, subtitle = "${folderSongs.size} tracks • $folderPath")
                                     }
@@ -1153,7 +1155,8 @@ class PlaybackService : MediaLibraryService() {
                                     val folderPath = pId.substring("FOLDER_".length)
                                     val folderSongs = allSongs.filter { song ->
                                         val songParent = File(song.path).parentFile?.absolutePath ?: "Unknown"
-                                        songParent.equals(folderPath, ignoreCase = true) || song.path.startsWith(folderPath, ignoreCase = true)
+                                        songParent.equals(folderPath, ignoreCase = true) ||
+                                            PathMatch.isUnder(song.path.lowercase(), folderPath.lowercase())
                                     }
                                     resolvedItems.addAll(folderSongs.map { it.toMediaItem(parentId = pId) })
                                 }

@@ -124,6 +124,8 @@ class MoodEngine(
         songs: List<Song>,
         enrichOnline: Boolean = true,
         onlineLimit: Int = 25,
+        /** Caps the tracks classified in this run so first-sync storms stay light. */
+        maxClassify: Int = Int.MAX_VALUE,
     ): OrganizeResult = withContext(Dispatchers.IO) {
         if (songs.isEmpty()) return@withContext OrganizeResult(0, 0, 0, 0)
 
@@ -168,6 +170,7 @@ class MoodEngine(
                 continue
             }
             toClassify.add(song)
+            if (toClassify.size >= maxClassify) break
         }
 
         var enrichedOnline = 0
@@ -297,6 +300,90 @@ class MoodEngine(
      * accordingly. Skipped tracks sink in their primary mood's mix; fully
      * listened tracks rise.
      */
+    /** Reads a track's current mood profile (null until it has been classified). */
+    suspend fun getMoodProfile(trackId: String): MoodProfile? = withContext(Dispatchers.IO) {
+        try {
+            moodDao.getMoodProfile(trackId)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    /**
+     * Manual mood override: the user's explicit choice outranks the engine.
+     * The chosen mood is pushed to the top and the other scores are damped,
+     * while energy/BPM/genre evidence is preserved. [MoodProfile.sources]
+     * carries "USER" so the energy veto and later passes know this track was
+     * classified by the user, not the engine.
+     */
+    suspend fun setMoodOverride(trackId: String, mood: String) = withContext(Dispatchers.IO) {
+        if (trackId.isBlank() || mood !in MoodClassifier.ALL_MOODS) return@withContext
+        try {
+            val existing = moodDao.getMoodProfile(trackId)
+            val rebalanced = MoodClassifier.rebalanceForOverride(
+                existing?.moodScores.orEmpty(),
+                mood,
+            )
+            val sources = (existing?.sources.orEmpty().split(',') + "USER")
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+                .joinToString(",")
+            moodDao.upsertMoodProfile(
+                MoodProfile(
+                    trackId = trackId,
+                    energyScore = existing?.energyScore ?: -1,
+                    bpm = existing?.bpm ?: -1,
+                    primaryMood = mood,
+                    moodScores = MoodClassifier.serializeMoodScores(rebalanced),
+                    genreTags = existing?.genreTags.orEmpty(),
+                    keywords = existing?.keywords.orEmpty(),
+                    sources = sources,
+                    listenFeedback = existing?.listenFeedback ?: 0.0,
+                    listenSamples = existing?.listenSamples ?: 0,
+                    updatedAt = System.currentTimeMillis(),
+                )
+            )
+        } catch (_: Exception) {
+            // An override failure must not crash the UI.
+        }
+    }
+
+    /** Removes a manual override and restores engine classification for the track. */
+    suspend fun clearMoodOverride(trackId: String) = withContext(Dispatchers.IO) {
+        try {
+            val existing = moodDao.getMoodProfile(trackId) ?: return@withContext
+            val song = repository.getAllLibraryTracksSync()
+                .firstOrNull { it.id.toString() == trackId }
+            if (song == null) {
+                moodDao.deleteMoodProfile(trackId)
+                return@withContext
+            }
+            val signals = MoodClassifier.TrackSignals(
+                energyScore = existing.energyScore,
+                bpm = existing.bpm,
+                genre = existing.genreTags,
+                title = song.title,
+            )
+            val scoreboard = MoodClassifier.classify(signals)
+            val sources = existing.sources.split(',')
+                .map { it.trim() }
+                .filter { it.isNotEmpty() && it != "USER" }
+                .distinct()
+                .joinToString(",")
+            moodDao.upsertMoodProfile(
+                existing.copy(
+                    primaryMood = scoreboard.primaryMood,
+                    moodScores = MoodClassifier.serializeMoodScores(scoreboard.scores),
+                    sources = sources,
+                    updatedAt = System.currentTimeMillis(),
+                )
+            )
+        } catch (_: Exception) {
+            // Fall back silently; the next organize pass reclassifies the track.
+        }
+    }
+
     /**
      * Drops a track's mood profile so the next classification pass rebuilds
      * it from the corrected metadata (used after the Library Janitor fixes
@@ -385,6 +472,40 @@ class MoodEngine(
                 emptyMap()
             }
 
+            // Library-aware ranking: taste nudges that reorder the mix without
+            // ever deciding membership. Favorites and top artists rise, tracks
+            // already played this week sink slightly to keep mixes fresh.
+            val now = System.currentTimeMillis()
+            val favoriteIds = try {
+                repository.getFavoriteTrackIds()
+            } catch (_: Exception) {
+                emptySet()
+            }
+            val topArtistRanks = try {
+                repository.getTopArtists(5)
+                    .mapIndexed { index, artist -> artist.artist to index }
+                    .toMap()
+            } catch (_: Exception) {
+                emptyMap()
+            }
+            val lastPlayedById = try {
+                repository.getLastPlayedTimestamps().associate { it.songId to it.lastPlayed }
+            } catch (_: Exception) {
+                emptyMap()
+            }
+            val weekAgo = now - 7L * 24 * 60 * 60 * 1000
+
+            fun libraryNudge(song: Song): Double {
+                var nudge = 0.0
+                if (song.id.toString() in favoriteIds) nudge += 0.06
+                topArtistRanks[song.artist]?.let { rank ->
+                    nudge += 0.05 * (1.0 - rank * 0.15)
+                }
+                val playedAt = lastPlayedById[song.id.toString()] ?: 0L
+                if (playedAt > weekAgo) nudge -= 0.03
+                return nudge
+            }
+
             val scored = songs.mapNotNull { song ->
                 val profile = profiles[song.id.toString()] ?: return@mapNotNull null
                 val base = MoodClassifier.parseMoodScores(profile.moodScores)[mood] ?: return@mapNotNull null
@@ -435,12 +556,13 @@ class MoodEngine(
             val tier3 = rest.filter { (song, score, _) ->
                 song.id !in tier2Ids && score >= 0.55
             }
-            val confident = (tier1 + tier2 + tier3).sortedByDescending { it.second }
+            val confident = (tier1 + tier2 + tier3)
+                .sortedByDescending { it.second + libraryNudge(it.first) }
             val pool = if (confident.size >= 6) confident else {
                 val confidentIds = confident.map { it.first.id }.toSet()
                 (confident + scored.filter { it.first.id !in confidentIds && it.second > 0.15 })
                     .distinctBy { it.first.id }
-                    .sortedByDescending { it.second }
+                    .sortedByDescending { it.second + libraryNudge(it.first) }
             }
             pool.take(limit).map { it.first }
         }

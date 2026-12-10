@@ -128,6 +128,7 @@ dependencies {
     implementation(libs.androidx.room.ktx)
     implementation(libs.androidx.core.splashscreen)
     implementation(libs.play.services.wearable)
+    implementation(libs.play.app.update)
     implementation("androidx.work:work-runtime-ktx:2.9.0")
     implementation("androidx.documentfile:documentfile:1.0.1")
     ksp(libs.androidx.room.compiler)

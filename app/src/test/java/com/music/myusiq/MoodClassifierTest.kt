@@ -162,6 +162,23 @@ class MoodClassifierTest {
     }
 
     @Test
+    fun `rebalanceForOverride lifts the chosen mood and damps the rest`() {
+        val original = "drive:0.63|relax:0.40|romance:0.10"
+        val scores = MoodClassifier.rebalanceForOverride(original, "romance")
+        assertEquals(0.95, scores["romance"]!!, 0.0001)
+        assertEquals(0.315, scores["drive"]!!, 0.0001)
+        assertEquals(0.20, scores["relax"]!!, 0.0001)
+        assertTrue(scores["romance"]!! > scores["drive"]!!)
+    }
+
+    @Test
+    fun `rebalanceForOverride never lowers an already stronger chosen mood`() {
+        val scores = MoodClassifier.rebalanceForOverride("party:1.00|relax:0.10", "party")
+        assertEquals(1.00, scores["party"]!!, 0.0001)
+        assertEquals(0.05, scores["relax"]!!, 0.0001)
+    }
+
+    @Test
     fun `demoteMood clears primary when nothing is left confident`() {
         val scores = "drive:0.63|relax:0.16"
         val (newScores, newPrimary) = MoodClassifier.demoteMood(scores, "drive")

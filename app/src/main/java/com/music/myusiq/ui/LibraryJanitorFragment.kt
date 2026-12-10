@@ -176,9 +176,19 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
 
     private fun startAcousticAutoId() {
         context?.let { ctx ->
-            val workRequest = androidx.work.OneTimeWorkRequestBuilder<com.music.myusiq.service.AudioMatcherWorker>().build()
-            androidx.work.WorkManager.getInstance(ctx).enqueue(workRequest)
-            Toast.makeText(ctx, "Acoustic Auto-ID & Metadata Healer started in background", Toast.LENGTH_SHORT).show()
+            val constraints = androidx.work.Constraints.Builder()
+                .setRequiredNetworkType(androidx.work.NetworkType.UNMETERED)
+                .setRequiresBatteryNotLow(true)
+                .build()
+            val workRequest = androidx.work.OneTimeWorkRequestBuilder<com.music.myusiq.service.AudioMatcherWorker>()
+                .setConstraints(constraints)
+                .build()
+            androidx.work.WorkManager.getInstance(ctx).enqueueUniqueWork(
+                "acoustic_auto_id",
+                androidx.work.ExistingWorkPolicy.KEEP,
+                workRequest,
+            )
+            Toast.makeText(ctx, R.string.acoustic_id_started, Toast.LENGTH_SHORT).show()
         }
     }
 

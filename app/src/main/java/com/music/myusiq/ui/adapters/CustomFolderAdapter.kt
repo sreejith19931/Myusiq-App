@@ -12,6 +12,7 @@ import com.music.myusiq.R
 data class CustomFolderItem(
     val uriString: String,
     val displayName: String,
+    val displayPath: String = uriString,
     val trackCount: Int = 0
 )
 
@@ -39,7 +40,7 @@ class CustomFolderAdapter(
                 tvPath.context.resources.getQuantityString(R.plurals.number_of_tracks, item.trackCount, item.trackCount) + " • "
             else
                 ""
-            tvPath.text = "$trackInfo${item.uriString}"
+            tvPath.text = "$trackInfo${item.displayPath}"
             btnRemove.setOnClickListener { onRemove(item) }
         }
     }

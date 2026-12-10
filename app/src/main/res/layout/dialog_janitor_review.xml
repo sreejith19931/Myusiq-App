@@ -11,7 +11,7 @@
         android:id="@+id/tvJanitorDialogTitle"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Review Proposed Updates"
+        android:text="@string/janitor_review_title"
         android:textAppearance="?attr/textAppearanceHeadlineSmall"
         android:textStyle="bold" />
 
@@ -20,7 +20,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="4dp"
-        android:text="Compare current info vs found info and select which tracks to update."
+        android:text="@string/janitor_review_desc"
         android:textAppearance="?attr/textAppearanceBodyMedium"
         android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -84,7 +84,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:gravity="center"
-                android:text="Scanning tracks &amp; analyzing waveforms..."
+                android:text="@string/janitor_scanning"
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />
@@ -126,28 +126,28 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:checked="true"
-                android:text="All" />
+                android:text="@string/janitor_filter_all" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterMissingArt"
                 style="@style/Widget.Myusiq.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Missing Art" />
+                android:text="@string/janitor_filter_missing_art" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterUnknownArtist"
                 style="@style/Widget.Myusiq.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Unknown Artist" />
+                android:text="@string/janitor_filter_unknown_artist" />
 
             <com.google.android.material.chip.Chip
                 android:id="@+id/chipFilterMessy"
                 style="@style/Widget.Myusiq.Chip.Filter"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Messy Titles" />
+                android:text="@string/janitor_filter_messy_titles" />
 
         </com.google.android.material.chip.ChipGroup>
     </HorizontalScrollView>
@@ -165,7 +165,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:checked="true"
-            android:text="Select All" />
+            android:text="@string/select_all" />
     </LinearLayout>
 
     <FrameLayout
@@ -187,7 +187,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="No updates or matches found."
+            android:text="@string/janitor_no_updates"
             android:textAppearance="?attr/textAppearanceBodyLarge"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone" />
@@ -199,7 +199,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="8dp"
-        android:text="Search All Messy Tracks Online" />
+        android:text="@string/janitor_search_all_online" />
 
     <LinearLayout
         android:id="@+id/layoutDialogButtons"
@@ -222,7 +222,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginStart="8dp"
-            android:text="Apply Selected" />
+            android:text="@string/apply_selected" />
     </LinearLayout>
 
 </LinearLayout>

@@ -198,12 +198,12 @@ class SmartPlaylistUseCase(
         }
     }
 
-    suspend fun getMoodMix(originalTrackList: List<Song>, mood: String): List<Song> {
+    suspend fun getMoodMix(originalTrackList: List<Song>, mood: String, limit: Int = 35): List<Song> {
         return withContext(Dispatchers.Default) {
             if (originalTrackList.isEmpty()) return@withContext emptyList()
 
             val targetMood = mood.lowercase()
-            val targetCount = minOf(originalTrackList.size, 35)
+            val targetCount = minOf(originalTrackList.size, limit)
 
             val matched = originalTrackList.asSequence().filter { song ->
                 val genre = song.genre.lowercase()

@@ -291,6 +291,7 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
 
         val prefs = FolderPreferences(requireContext())
         prefs.addAllowedFolderUri(uri.toString())
+        AndroidMusicScanner.invalidateCache()
 
         // The whitelist entry is explicit user intent: drop any blacklist
         // entries covering this folder (the folder itself or an ancestor of
@@ -299,8 +300,12 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
         // exclude subfolders of a whitelisted tree.
         val resolved = AndroidMusicScanner(requireContext()).getAllowedFolderUris()
         if (resolved.isNotEmpty()) {
-            val bl = prefs.getBlacklistedFolderPaths().filterNot { bl ->
-                resolved.any { r -> bl == r || r.startsWith(bl) }
+            val bl = prefs.getBlacklistedFolderPaths().filterNot { blacklistEntry ->
+                val entry = blacklistEntry.lowercase()
+                resolved.any { allowed ->
+                    val path = allowed.lowercase()
+                    path == entry || PathMatch.isUnder(path, entry)
+                }
             }.toSet()
             prefs.setBlacklistedFolderPaths(bl)
         }
@@ -311,13 +316,20 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
 
     private fun removeCustomFolder(customItem: CustomFolderItem) {
         val uriStr = customItem.uriString
-        try {
-            val uri = uriStr.toUri()
+        val uri = runCatching { uriStr.toUri() }.getOrNull()
+        if (uri != null) {
             selectedFolders.remove(uri)
-        } catch (_: Exception) {}
+            runCatching {
+                requireContext().contentResolver.releasePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION,
+                )
+            }
+        }
 
         val prefs = FolderPreferences(requireContext())
         prefs.removeAllowedFolderUri(uriStr)
+        AndroidMusicScanner.invalidateCache()
 
         (activity as? SetupActivity)?.onFoldersChanged(selectedFolders.toList())
 
@@ -347,7 +359,11 @@ class SetupFoldersFragment : Fragment(R.layout.fragment_setup_folders) {
                 val resolvedPath = resolvedFolderUris.firstOrNull { p ->
                     p == folderName.lowercase() || p.endsWith("/${folderName.lowercase()}")
                 }
-                CustomFolderItem(uriString = resolvedPath ?: uri.toString(), displayName = folderName)
+                CustomFolderItem(
+                    uriString = uri.toString(),
+                    displayName = folderName,
+                    displayPath = resolvedPath ?: uri.toString(),
+                )
             }
 
             customFolderAdapter.submitList(customItems)

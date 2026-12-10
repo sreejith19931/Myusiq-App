@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
     <item
         android:id="@+id/action_clear"
-        android:title="Clear"
+        android:title="@string/clear"
         android:icon="@drawable/ic_close"
         app:showAsAction="always" />
 </menu>

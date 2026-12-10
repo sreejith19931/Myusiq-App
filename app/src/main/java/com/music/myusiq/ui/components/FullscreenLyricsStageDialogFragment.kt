@@ -16,6 +16,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bumptech.glide.Glide
@@ -342,14 +343,15 @@ class FullscreenLyricsStageDialogFragment : DialogFragment() {
     private class StageLyricsAdapter(
         private val scrollToPosition: (Int) -> Unit
     ) : RecyclerView.Adapter<StageLyricsAdapter.StageViewHolder>() {
-        private var lines = mutableListOf<LyricLine>()
+        private var lines = emptyList<LyricLine>()
         private var activeIndex = -1
         private var activeColor = Color.CYAN
 
         fun setRawLyrics(raw: String) {
-            lines.clear()
+            val oldActiveIndex = activeIndex
+            val previousLines = lines.toList()
+            val parsed = mutableListOf<LyricLine>()
             if (raw.isNotBlank()) {
-                val parsed = mutableListOf<LyricLine>()
                 raw.lineSequence().forEach { line ->
                     if (line.contains("[")) {
                         val timestampStr = line.substringAfter("[").substringBefore("]")
@@ -369,20 +371,32 @@ class FullscreenLyricsStageDialogFragment : DialogFragment() {
                         parsed.add(LyricLine(-1L, line.trim()))
                     }
                 }
-                lines.addAll(parsed)
             }
+            lines = parsed
             activeIndex = -1
-            notifyDataSetChanged()
+
+            val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+                override fun getOldListSize() = previousLines.size
+                override fun getNewListSize() = lines.size
+                override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                    previousLines[oldItemPosition] == lines[newItemPosition]
+                override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                    previousLines[oldItemPosition] == lines[newItemPosition]
+            })
+            diff.dispatchUpdatesTo(this)
+            if (oldActiveIndex in lines.indices) notifyItemChanged(oldActiveIndex)
         }
 
         fun setRawLyricsPreservingActive(raw: String) {
-            val currentActiveTime = if (activeIndex in lines.indices) lines[activeIndex].timeMs else -1L
+            val oldIndex = activeIndex
+            val currentActiveTime = lines.getOrNull(oldIndex)?.timeMs
             setRawLyrics(raw)
-            if (currentActiveTime != -1L) {
+            if (currentActiveTime != null) {
                 val newIndex = lines.indexOfFirst { it.timeMs == currentActiveTime }
                 if (newIndex != -1) {
                     activeIndex = newIndex
-                    notifyDataSetChanged()
+                    if (oldIndex in lines.indices) notifyItemChanged(oldIndex)
+                    notifyItemChanged(newIndex)
                     scrollToPosition(newIndex)
                 }
             }

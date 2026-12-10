@@ -144,12 +144,20 @@ class LyricsUseCase(
 
                     // 1. Write .lrc file in 'lyrics' subfolder ONLY
                     val lrcFile = File(lyricsDir, "$baseName.lrc")
-                    try { lrcFile.writeText(lyrics) } catch (_: Exception) {}
+                    try {
+                        lrcFile.writeText(lyrics)
+                    } catch (e: Exception) {
+                        Log.w("LyricsUseCase", "Could not write lyrics file ${lrcFile.absolutePath}", e)
+                    }
 
                     // 2. Write backup copy in app external files dir
                     if (appLyricsDir != null) {
                         val backupLrcFile = File(appLyricsDir, "$baseName.lrc")
-                        try { backupLrcFile.writeText(lyrics) } catch (_: Exception) {}
+                        try {
+                            backupLrcFile.writeText(lyrics)
+                        } catch (e: Exception) {
+                            Log.w("LyricsUseCase", "Could not write lyrics backup ${backupLrcFile.absolutePath}", e)
+                        }
                     }
 
                     // 3. Embed lyrics directly into the physical audio file ID3 tag

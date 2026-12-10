@@ -7,6 +7,8 @@ import android.view.View
 import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.os.LocaleListCompat
 import androidx.fragment.app.Fragment
 import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.lifecycleScope
@@ -80,7 +82,61 @@ class MaintenanceSettingsFragment : Fragment(R.layout.fragment_settings_maintena
             showClearLyricsOptionsDialog()
         }
 
+        updateAppLanguageSummary()
+        view.findViewById<View>(R.id.rowAppLanguage).setOnClickListener { showLanguagePicker() }
+
+        view.findViewById<View>(R.id.rowCheckForUpdates).setOnClickListener {
+            (activity as? MainActivity)?.inAppUpdates?.checkManually()
+        }
+
         view.findViewById<View>(R.id.rowResetApp).setOnClickListener { showResetConfirmationDialog() }
+    }
+
+    private fun showLanguagePicker() {
+        val tags = arrayOf("", "en", "hi", "ta", "ml")
+        val labels = arrayOf(
+            getString(R.string.language_system_default),
+            getString(R.string.language_english),
+            getString(R.string.language_hindi),
+            getString(R.string.language_tamil),
+            getString(R.string.language_malayalam),
+        )
+        val checked = tags.indexOf(currentLanguageTag()).coerceAtLeast(0)
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle(R.string.app_language)
+            .setSingleChoiceItems(labels, checked) { dialog, which ->
+                // Dismiss first: AppCompat recreates the activity to apply the locale.
+                dialog.dismiss()
+                val tag = tags[which]
+                AppCompatDelegate.setApplicationLocales(
+                    if (tag.isEmpty()) {
+                        LocaleListCompat.getEmptyLocaleList()
+                    } else {
+                        LocaleListCompat.forLanguageTags(tag)
+                    }
+                )
+            }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun currentLanguageTag(): String {
+        val locales = AppCompatDelegate.getApplicationLocales()
+        if (locales.isEmpty) return ""
+        return locales.get(0)?.language?.lowercase() ?: ""
+    }
+
+    private fun updateAppLanguageSummary() {
+        val value = view?.findViewById<TextView>(R.id.tvAppLanguageValue) ?: return
+        value.text = when (currentLanguageTag()) {
+            "" -> getString(R.string.language_system_default)
+            "en" -> getString(R.string.language_english)
+            "hi" -> getString(R.string.language_hindi)
+            "ta" -> getString(R.string.language_tamil)
+            "ml" -> getString(R.string.language_malayalam)
+            else -> getString(R.string.language_system_default)
+        }
     }
 
     private fun showClearLyricsOptionsDialog() {

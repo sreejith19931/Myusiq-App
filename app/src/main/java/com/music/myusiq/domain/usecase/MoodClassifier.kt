@@ -222,6 +222,20 @@ object MoodClassifier {
      * serialized scores and the new primary mood ("" when nothing is left
      * above the confidence threshold).
      */
+    /**
+     * Manual override scoreboard: the chosen mood is lifted to at least 0.95
+     * and every other mood is damped to half of its previous value. Keeps the
+     * rest of the evidence intact so clearing the override can restore the
+     * engine's original ordering.
+     */
+    fun rebalanceForOverride(moodScores: String, mood: String): Map<String, Double> {
+        val previous = parseMoodScores(moodScores)
+        return ALL_MOODS.associateWith { key ->
+            if (key == mood) maxOf(previous[key] ?: 0.0, 0.95)
+            else (previous[key] ?: 0.0) * 0.5
+        }
+    }
+
     fun demoteMood(moodScores: String, penalizedMood: String): Pair<String, String> {
         val scores = parseMoodScores(moodScores).toMutableMap()
         if (penalizedMood !in scores) {

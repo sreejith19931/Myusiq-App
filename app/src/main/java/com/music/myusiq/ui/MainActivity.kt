@@ -98,6 +98,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var editActionLauncher: ActivityResultLauncher<IntentSenderRequest>
     
     private lateinit var sharedPreferences: SharedPreferences
+    lateinit var inAppUpdates: InAppUpdates
+        private set
     private lateinit var sensorManager: SensorManager
     private var accelerometer: Sensor? = null
     private var shakeTimestamp: Long = 0
@@ -197,6 +199,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         themeSettingsManager = ThemeSettingsManager(this)
         themeManager = ThemeManager(this)
         permissionManager = PermissionManager(this)
+        inAppUpdates = InAppUpdates(this)
         handleShortcutIntent(intent)
 
         lifecycleScope.launch {
@@ -261,6 +264,7 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         onBackPressedDispatcher.addCallback(this, backPressedCallback)
 
         ChangelogManager.checkAndShowChangelog(this)
+        inAppUpdates.onLaunch()
         setupBulkUpdateObserver()
 
         if (intent?.getBooleanExtra("auto_start_janitor", false) == true) {
@@ -824,6 +828,19 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     override fun onResume() {
         super.onResume()
         accelerometer?.let { sensorManager.registerListener(this, it, SensorManager.SENSOR_DELAY_UI) }
+        if (::inAppUpdates.isInitialized) inAppUpdates.onResume()
+    }
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (::inAppUpdates.isInitialized) {
+            inAppUpdates.onActivityResult(requestCode, resultCode)
+        }
+    }
+
+    override fun onDestroy() {
+        if (::inAppUpdates.isInitialized) inAppUpdates.onDestroy()
+        super.onDestroy()
     }
 
     override fun onPause() {

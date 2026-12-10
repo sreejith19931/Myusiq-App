@@ -22,13 +22,13 @@
             android:src="@drawable/ic_back"
             android:background="?attr/selectableItemBackgroundBorderless"
             android:importantForAccessibility="yes"
-            android:contentDescription="Back"
+            android:contentDescription="@string/back"
             app:tint="?attr/colorOnSurface" />
         <TextView
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:text="Metadata Edit History"
+            android:text="@string/settings_row_metadata_edit_history"
             android:textAppearance="?attr/textAppearanceTitleLarge"
             android:textStyle="bold"
             android:layout_marginStart="8dp"
@@ -37,7 +37,7 @@
             android:id="@+id/btnClearAllHistory"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Clear All"
+            android:text="@string/clear"
             style="@style/Widget.Material3.Button.TextButton"
             android:textColor="?attr/colorError"
             tools:ignore="HardcodedText" />
@@ -64,7 +64,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:text="No metadata edit history found."
+            android:text="@string/history_no_history_found"
             android:textAppearance="?attr/textAppearanceBodyLarge"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:visibility="gone"

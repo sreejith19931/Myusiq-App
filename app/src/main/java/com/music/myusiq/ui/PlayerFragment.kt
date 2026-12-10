@@ -38,6 +38,7 @@ import androidx.fragment.app.activityViewModels
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.DiffUtil
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.LinearSmoothScroller
 import androidx.recyclerview.widget.RecyclerView
@@ -484,7 +485,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
                 if (newIndex != -1) {
                     activeLyricIndex = newIndex
                     rvLyrics.scrollToPosition(newIndex)
-                    lyricsAdapter.notifyDataSetChanged()
+                    lyricsAdapter.notifyItemChanged(newIndex)
                 }
             }
         }
@@ -664,7 +665,12 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
                 } }
                 launch { themeManager.useLyricFocusBlurFlow.collectLatest { 
                     isLyricFocusBlurCached = it
-                    lyricsAdapter.notifyDataSetChanged()
+                    for (index in 0 until rvLyrics.childCount) {
+                        val holder = rvLyrics.getChildViewHolder(rvLyrics.getChildAt(index))
+                        if (holder.bindingAdapterPosition != RecyclerView.NO_POSITION) {
+                            lyricsAdapter.notifyItemChanged(holder.bindingAdapterPosition)
+                        }
+                    }
                 } }
                 launch { themeManager.themeModeFlow.collectLatest {
                     // Re-apply palette when theme mode changes so adaptive colors
@@ -1237,12 +1243,11 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         // Clear all lyrics state immediately for the new song
         originalLyricsText = null
         transliteratedLyricsText = null
-        currentLyrics = emptyList()
+        updateLyricsList(emptyList())
         activeLyricIndex = -1
         btnLyricsPoster.isEnabled = false
         btnLyricsPoster.alpha = 0.38f
         updateTransliterateButtonState()
-        lyricsAdapter.notifyDataSetChanged()
 
         tvLyricOverlay.text = ""
         tvLyricOverlay.alpha = 0f
@@ -1273,8 +1278,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
                     originalLyricsText = null
                     transliteratedLyricsText = null
                     updateTransliterateButtonState()
-                    currentLyrics = emptyList()
-                    lyricsAdapter.notifyDataSetChanged()
+                    updateLyricsList(emptyList())
                     layoutLyricsError.visibility = View.GONE
                     
                     if (isAdded && context != null) {
@@ -1284,8 +1288,7 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
                     originalLyricsText = null
                     transliteratedLyricsText = null
                     updateTransliterateButtonState()
-                    currentLyrics = emptyList()
-                    lyricsAdapter.notifyDataSetChanged()
+                    updateLyricsList(emptyList())
                     layoutLyricsError.visibility = View.VISIBLE
                     tvLyricsError.text = getString(R.string.no_lyrics_found_for_song)
                 }
@@ -1426,13 +1429,12 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
             }
         }
         
-        currentLyrics = sorted
+        updateLyricsList(sorted)
         activeLyricIndex = -1
         isAutoScrolling = true
         isUserScrollParked = false
         btnLyricsPoster.isEnabled = sorted.isNotEmpty()
         btnLyricsPoster.alpha = if (sorted.isNotEmpty()) 1.0f else 0.38f
-        lyricsAdapter.notifyDataSetChanged()
         rvLyrics.scrollToPosition(0)
 
         if (sorted.isNotEmpty()) {
@@ -1440,6 +1442,23 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
             layoutLyricsError.visibility = View.GONE
         }
         updateLyricsVisibility()
+    }
+
+    private fun updateLyricsList(newLyrics: List<LyricLine>) {
+        val previousLyrics = currentLyrics
+        currentLyrics = newLyrics
+        val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+            override fun getOldListSize() = previousLyrics.size
+            override fun getNewListSize() = newLyrics.size
+            override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean {
+                val oldLine = previousLyrics[oldItemPosition]
+                val newLine = newLyrics[newItemPosition]
+                return oldLine.timeMs == newLine.timeMs && oldLine.text == newLine.text
+            }
+            override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                previousLyrics[oldItemPosition] == newLyrics[newItemPosition]
+        })
+        diff.dispatchUpdatesTo(lyricsAdapter)
     }
 
     private fun updateActiveLyric(pos: Int) {
@@ -1641,8 +1660,17 @@ class PlayerFragment : Fragment(R.layout.fragment_player) {
         private var results: List<LyricsResponse> = emptyList()
         
         fun submitList(newResults: List<LyricsResponse>) {
-            results = newResults
-            notifyDataSetChanged()
+            val previousResults = results
+            results = newResults.toList()
+            val diff = DiffUtil.calculateDiff(object : DiffUtil.Callback() {
+                override fun getOldListSize() = previousResults.size
+                override fun getNewListSize() = results.size
+                override fun areItemsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                    previousResults[oldItemPosition] == results[newItemPosition]
+                override fun areContentsTheSame(oldItemPosition: Int, newItemPosition: Int): Boolean =
+                    previousResults[oldItemPosition] == results[newItemPosition]
+            })
+            diff.dispatchUpdatesTo(this)
         }
 
         override fun onCreateViewHolder(parent: ViewGroup, viewType: Int) = ViewHolder(LayoutInflater.from(parent.context).inflate(android.R.layout.simple_list_item_2, parent, false))

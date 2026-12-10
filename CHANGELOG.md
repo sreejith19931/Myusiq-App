@@ -4,8 +4,20 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- **In-app language picker**: choose English, हिन्दी, தமிழ், മലയാളം or the system language in Settings → Backup & Maintenance. Android 13+ also exposes the same choice in the system's per-app language settings.
+- **In-app updates from Google Play**: Play builds now offer the standard flexible update flow (download in the background, then restart when ready) and a "Check for updates" action in Settings → Backup & Maintenance. Sideloaded builds explain that updates come from Play or GitHub instead of failing silently.
+
+- **Manual mood override**: open any track's info sheet and tap "Set mood" to put it in Energize, Relax, Party, Focus, Romance or Drive. The choice is stored as a USER-sourced profile, ranks above engine evidence, and can be cleared again to restore automatic classification.
+- **Mood pages show the whole pool**: mood mixes still open on their curated 40-track page, but a "Show all N tracks" button expands the full ranked pool. Auto-DJ keeps reaching past the cap as before.
+- **Mixes rank by your taste too**: favorites (+0.06), top artists (+0.05, decaying by rank) and a small freshness penalty for tracks already played this week (-0.03) now reorder mood mixes. These nudges never change membership; evidence tiers and the energy veto still decide which tracks belong.
+- **Localized interface round 2**: sort menus, queue empty state, equalizer console, audio trimmer controls, Library Janitor review sheet, tap-to-sync lyric editor, lyric poster, online metadata search, visualizer studio and home-screen widget placeholders now use string resources instead of hardcoded English, with Hindi, Tamil and Malayalam translations.
+- **Background work is battery- and network-aware**: mood classification and acoustic auto-ID only run when the battery is not low, genre enrichment and online matching wait for Wi-Fi, and first-time classification is capped at 250 tracks per run with a delayed follow-up so first-sync storms stay off the main thread.
+
 ### Changed
 - **Setup folders now start deselected**: every discovered folder toggle is off by default in "Scan All Audio" — you opt folders in instead of unchecking the whole device. The selection is committed as exclusions only when you move past the folder step; simply visiting setup never changes your library. Users with an existing configuration keep their current state.
+- **Lyrics lists update incrementally**: loading lyrics and online search results now use diff-based RecyclerView updates; active-line and focus-style refreshes avoid rebinding the entire list.
+- **Lyrics save diagnostics**: failures to write local or app-private LRC copies are logged with their file paths instead of being silently discarded.
 
 ## [1.8.2] - 2026-12-08
 

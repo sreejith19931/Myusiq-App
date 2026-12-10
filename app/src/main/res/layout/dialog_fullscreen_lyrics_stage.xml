@@ -90,7 +90,7 @@
                 app:iconTint="@android:color/white"
                 app:backgroundTint="#33FFFFFF"
                 app:cornerSize="22dp"
-                android:contentDescription="Visualizer Style Menu" />
+                android:contentDescription="@string/cd_visualizer_style_menu" />
 
             <!-- Close Stage Button -->
             <com.google.android.material.button.MaterialButton
@@ -110,7 +110,7 @@
                 app:iconTint="@android:color/white"
                 app:backgroundTint="#33FFFFFF"
                 app:cornerSize="22dp"
-                android:contentDescription="Close Stage" />
+                android:contentDescription="@string/cd_close_stage" />
         </LinearLayout>
 
         <!-- 3. Scrolling Lyrics Stage RecyclerView -->
@@ -181,7 +181,7 @@
                         app:icon="@drawable/ic_play"
                         app:iconSize="32dp"
                         app:iconTint="@android:color/white"
-                        android:contentDescription="Play/Pause" />
+                        android:contentDescription="@string/cd_play_pause" />
                 </LinearLayout>
 
                 <LinearLayout

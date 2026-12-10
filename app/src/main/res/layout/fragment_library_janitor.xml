@@ -113,7 +113,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Auto-Fix Metadata &amp; Artwork"
+                        android:text="@string/janitor_auto_fix"
                         android:textAppearance="?attr/textAppearanceTitleMedium"
                         android:textStyle="bold" />
 
@@ -122,7 +122,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="Checking library health for missing artwork or messy tags..."
+                        android:text="@string/janitor_checking_health"
                         android:textAppearance="?attr/textAppearanceBodySmall"
                         android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -144,7 +144,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:text="Auto-Fix Metadata &amp; Artwork"
+                        android:text="@string/janitor_auto_fix"
                         android:visibility="gone"
                         tools:visibility="visible" />
 
@@ -182,7 +182,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Revert Previous Fix"
+                        android:text="@string/janitor_revert_fix"
                         android:textAppearance="?attr/textAppearanceTitleMedium"
                         android:textStyle="bold" />
 
@@ -191,7 +191,7 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="4dp"
-                        android:text="A snapshot of your previous metadata changes is available to restore."
+                        android:text="@string/janitor_snapshot_desc"
                         android:textAppearance="?attr/textAppearanceBodySmall"
                         android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -201,7 +201,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="16dp"
-                        android:text="Undo Last Fix"
+                        android:text="@string/janitor_undo_fix"
                         app:icon="@drawable/ic_refresh" />
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

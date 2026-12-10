@@ -25,7 +25,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Scanner &amp; Filters"
+            android:text="@string/settings_section_scanner_filters"
             android:textAppearance="?attr/textAppearanceLabelLarge"
             android:textColor="?attr/colorPrimary"
             android:textStyle="bold"
@@ -80,7 +80,7 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Scan device storage for new or updated songs"
+                            android:text="@string/settings_row_scan_device"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             tools:ignore="HardcodedText" />
@@ -115,14 +115,14 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Reset Folder Restrictions"
+                            android:text="@string/settings_row_reset_folder_restrictions"
                             android:textAppearance="?attr/textAppearanceBodyLarge"
                             android:textStyle="bold"
                             tools:ignore="HardcodedText" />
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Clear custom folder limits and scan all device music"
+                            android:text="@string/settings_row_reset_folder_restrictions_desc"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             tools:ignore="HardcodedText" />
@@ -153,14 +153,14 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Filter Short Audio"
+                            android:text="@string/settings_row_filter_short_audio"
                             android:textAppearance="?attr/textAppearanceBodyLarge"
                             android:textStyle="bold"
                             tools:ignore="HardcodedText" />
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Hide ringtones and short clips under 30s"
+                            android:text="@string/settings_row_filter_short_audio_desc"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             tools:ignore="HardcodedText" />
@@ -199,14 +199,14 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Auto-Improve Metadata"
+                            android:text="@string/settings_row_auto_improve_metadata"
                             android:textAppearance="?attr/textAppearanceBodyLarge"
                             android:textStyle="bold"
                             tools:ignore="HardcodedText" />
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Automatically fetch missing album art and track tags on-the-fly and in background (Wi-Fi &amp; Charging)"
+                            android:text="@string/settings_row_auto_improve_metadata_desc"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             tools:ignore="HardcodedText" />
@@ -224,7 +224,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Storage &amp; Cleanup"
+            android:text="@string/settings_section_storage_cleanup"
             android:textAppearance="?attr/textAppearanceLabelLarge"
             android:textColor="?attr/colorPrimary"
             android:textStyle="bold"
@@ -320,14 +320,14 @@
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Metadata Edit History"
+                            android:text="@string/settings_row_metadata_edit_history"
                             android:textAppearance="?attr/textAppearanceBodyLarge"
                             android:textStyle="bold"
                             tools:ignore="HardcodedText" />
                         <TextView
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="View past track edits and rollback individual tracks"
+                            android:text="@string/settings_row_metadata_edit_history_desc"
                             android:textAppearance="?attr/textAppearanceBodySmall"
                             android:textColor="?attr/colorOnSurfaceVariant"
                             tools:ignore="HardcodedText" />

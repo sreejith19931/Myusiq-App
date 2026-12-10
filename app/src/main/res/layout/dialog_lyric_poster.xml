@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
@@ -10,7 +11,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Create Lyric Poster"
+        android:text="@string/poster_title"
         android:textAppearance="?attr/textAppearanceHeadlineSmall"
         android:textStyle="bold"
         android:layout_marginBottom="16dp" />
@@ -52,7 +53,7 @@
                     android:id="@+id/tvPosterLyrics"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="Select lyrics from the list below to generate your poster."
+                    android:text="@string/poster_desc"
                     android:textAppearance="?attr/textAppearanceHeadlineSmall"
                     android:textColor="@android:color/white"
                     android:textStyle="italic|bold"
@@ -63,7 +64,7 @@
                     android:id="@+id/tvPosterTrackInfo"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Song Title • Artist"
+                    tools:text="Song Title · Artist"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="@android:color/white"
                     android:alpha="0.8" />
@@ -118,7 +119,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Select up to 4 lines"
+        android:text="@string/poster_max_lines"
         android:textAppearance="?attr/textAppearanceLabelLarge"
         android:layout_marginTop="16dp"
         android:layout_marginBottom="8dp" />
@@ -133,7 +134,7 @@
         android:id="@+id/btnSharePoster"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Share Poster"
+        android:text="@string/share_poster"
         app:icon="@drawable/ic_playlist" />
 
 </LinearLayout>

@@ -10,6 +10,7 @@ class PathMatchTest {
     fun `absolute entries match on folder boundaries only`() {
         assertTrue(PathMatch.isUnder("/storage/emulated/0/music", "/storage/emulated/0/music"))
         assertTrue(PathMatch.isUnder("/storage/emulated/0/music/rock", "/storage/emulated/0/music/"))
+        assertTrue(PathMatch.isUnder("/storage/emulated/0/music", "/"))
         assertFalse(PathMatch.isUnder("/storage/emulated/0/music live", "/storage/emulated/0/music"))
         assertFalse(PathMatch.isUnder("/storage/emulated/0/android/media/x/music", "/storage/emulated/0/music"))
     }

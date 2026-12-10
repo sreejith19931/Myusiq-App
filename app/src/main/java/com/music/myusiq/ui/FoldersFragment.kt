@@ -92,9 +92,7 @@ class FoldersFragment : Fragment(R.layout.fragment_folders), BackPressHandler {
             onPlayFolderRequested = { folder ->
                 val currentTrackLibrary = viewModel.originalTrackList
                 val folderSongs = currentTrackLibrary.filter { song ->
-                    val songFile = File(song.path)
-                    (songFile.absolutePath.startsWith(folder.absolutePath + File.separator)) ||
-                            (songFile.parentFile?.absolutePath == folder.absolutePath)
+                    PathMatch.isUnder(song.path.lowercase(), folder.absolutePath.lowercase())
                 }
                 if (folderSongs.isNotEmpty()) {
                     viewModel.playSong(folderSongs, index = 0)
@@ -117,7 +115,9 @@ class FoldersFragment : Fragment(R.layout.fragment_folders), BackPressHandler {
             onFolderClicked = { folder -> navigateToFolderDetails(folder); searchView?.hide() },
             onPlayFolderRequested = { folder ->
                 // Play logic
-                val folderSongs = viewModel.originalTrackList.filter { s -> File(s.path).absolutePath.startsWith(folder.absolutePath) }
+                val folderSongs = viewModel.originalTrackList.filter { s ->
+                    PathMatch.isUnder(s.path.lowercase(), folder.absolutePath.lowercase())
+                }
                 if (folderSongs.isNotEmpty()) {
                     viewModel.playSong(folderSongs, 0)
                     searchView?.hide()

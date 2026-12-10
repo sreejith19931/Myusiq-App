@@ -88,8 +88,8 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
             tvProgressMsg?.text = message
         }
 
-        tvTitle.text = "Scanning & Analyzing Library"
-        tvSub.text = "Analyzing audio waveforms and searching local/online metadata..."
+        tvTitle.text = getString(R.string.janitor_sheet_scanning_title)
+        tvSub.text = getString(R.string.janitor_sheet_scanning_sub)
         showShapeLoading(JanitorLoadingType.PULSE, "Preparing library scan...")
 
         layoutSelectAll.isVisible = false
@@ -128,7 +128,7 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
 
         fun updateApplyButtonText() {
             val selectedCount = candidateItems.count { it.isSelected }
-            btnApply.text = "Apply Selected ($selectedCount)"
+            btnApply.text = getString(R.string.janitor_apply_selected_count, selectedCount)
             btnApply.isEnabled = selectedCount > 0
         }
 
@@ -161,8 +161,8 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
         btnApply.setOnClickListener {
             val selectedEdits = candidateItems.filter { it.isSelected }.map { it.proposedEdit }
             if (selectedEdits.isNotEmpty()) {
-                tvTitle.text = "Applying Metadata Changes"
-                tvSub.text = "Writing ID3/FLAC tags and updating MediaStore..."
+                tvTitle.text = getString(R.string.janitor_sheet_applying_title)
+                tvSub.text = getString(R.string.janitor_sheet_applying_sub)
                 showShapeLoading(JanitorLoadingType.WRITING, "Preparing metadata updates...")
 
                 layoutSelectAll.isVisible = false
@@ -170,7 +170,7 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
                 btnBulkSearch.isVisible = false
                 btnApply.isVisible = false
                 btnCancel.isEnabled = true
-                btnCancel.text = "Stop"
+                btnCancel.text = getString(R.string.stop)
 
                 var isCancelledByUser = false
 
@@ -200,12 +200,12 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
                 val permissionJob = viewLifecycleOwner.lifecycleScope.launch {
                     viewModel.pendingWriteIntent.collectLatest { intent ->
                         if (intent != null && !isCancelledByUser) {
-                            tvTitle.text = "Permission Required"
-                            tvSub.text = "Please grant write permission in the system prompt to save metadata changes..."
+                            tvTitle.text = getString(R.string.janitor_sheet_permission_title)
+                            tvSub.text = getString(R.string.janitor_sheet_permission_sub)
                             showShapeLoading(JanitorLoadingType.WRITING, "Awaiting write permission in system prompt...")
                         } else if (!isCancelledByUser && viewModel.isBulkUpdating.value) {
-                            tvTitle.text = "Applying Metadata Changes"
-                            tvSub.text = "Writing ID3/FLAC tags and updating MediaStore..."
+                            tvTitle.text = getString(R.string.janitor_sheet_applying_title)
+                            tvSub.text = getString(R.string.janitor_sheet_applying_sub)
                         }
                     }
                 }
@@ -223,10 +223,10 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
                     if (!isCancelledByUser) {
                         markAllReviewed()
                         val appliedCount = viewModel.bulkUpdateProgress.value.first.let { if (it > 0) it else selectedEdits.size }
-                        tvTitle.text = "Updates Applied Successfully!"
-                        tvSub.text = "Successfully updated $appliedCount tracks in your music library."
+                        tvTitle.text = getString(R.string.janitor_sheet_applied_title)
+                        tvSub.text = getString(R.string.janitor_sheet_applied_sub, appliedCount)
                         layoutProgress.isVisible = false
-                        btnCancel.text = "Done"
+                        btnCancel.text = getString(R.string.done)
                         btnCancel.setOnClickListener {
                             viewModel.clearJanitorScanState()
                             dismiss()
@@ -249,7 +249,7 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
             }
 
             btnBulkSearch.isEnabled = false
-            btnBulkSearch.text = "Searching online..."
+            btnBulkSearch.text = getString(R.string.janitor_sheet_searching)
             showShapeLoading(JanitorLoadingType.BARS, "Searching online databases for missing artwork & track tags...")
 
             lifecycleScope.launch(Dispatchers.IO) {
@@ -281,7 +281,7 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
                     if (isAdded) {
                         layoutProgress.isVisible = false
                         btnBulkSearch.isEnabled = true
-                        btnBulkSearch.text = "Search All Messy Tracks Online"
+                        btnBulkSearch.text = getString(R.string.janitor_search_all_online)
                         reviewAdapter?.notifyItemRangeChanged(0, reviewAdapter?.itemCount ?: 0)
                         updateApplyButtonText()
                         Toast.makeText(requireContext(), "Found online matches for $foundCount tracks!", Toast.LENGTH_SHORT).show()
@@ -301,7 +301,7 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
                             candidateItems = state.results
 
                             if (candidateItems.isNotEmpty()) {
-                                tvTitle.text = "Review Proposed Updates"
+                                tvTitle.text = getString(R.string.janitor_review_title)
                                 val matchedCount = candidateItems.count { it.proposedEdit.matchConfidence > 0 }
                                 val unmatchedCount = candidateItems.size - matchedCount
                                 tvSub.text = when {
@@ -355,8 +355,8 @@ class JanitorReviewBottomSheet : BottomSheetDialogFragment() {
 
                                 syncSelectAllCheckbox(cbSelectAll)
                             } else {
-                                tvTitle.text = "No Updates Needed"
-                                tvSub.text = "All analyzed tracks are already pristine."
+                                tvTitle.text = getString(R.string.janitor_sheet_no_updates_title)
+                                tvSub.text = getString(R.string.janitor_sheet_no_updates_sub)
                                 layoutProgress.isVisible = false
                             }
                         }
@@ -532,7 +532,7 @@ class JanitorReviewAdapter(
         val etGenre = createInput("Genre", item.proposedEdit.genre)
 
         val btnSearchOnline = MaterialButton(context, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
-            text = "Search Online"
+            text = context.getString(R.string.search_online)
             setIconResource(R.drawable.ic_search)
             setOnClickListener {
                 showManualSearchDialog(context, item, position) { candidate ->

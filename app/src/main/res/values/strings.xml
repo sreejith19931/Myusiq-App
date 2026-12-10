@@ -413,4 +413,81 @@
     <string name="widget_album_art">Album art</string>
     <string name="cd_show_lyrics">Show lyrics</string>
     <string name="cd_show_album_art">Show album art</string>
+
+    <!-- Settings section headers -->
+    <string name="settings_section_sound_personalization">Sound &amp; Personalization</string>
+    <string name="settings_section_library_system">Library &amp; System</string>
+    <string name="settings_section_about">About</string>
+    <string name="settings_section_now_playing_visuals">Now Playing &amp; Visuals</string>
+    <string name="settings_section_theme_colors">Theme &amp; Colors</string>
+    <string name="settings_section_typography">Typography</string>
+    <string name="settings_section_display_guides">Display &amp; Guides</string>
+    <string name="settings_section_hardware_devices">Hardware &amp; Devices</string>
+    <string name="settings_section_playback_queue">Playback &amp; Queue</string>
+    <string name="settings_section_audio_processing">Sound &amp; Audio Processing</string>
+    <string name="settings_section_scanner_filters">Scanner &amp; Filters</string>
+    <string name="settings_section_storage_cleanup">Storage &amp; Cleanup</string>
+    <string name="settings_section_display_mode">Display Mode</string>
+    <string name="settings_section_interactivity_effects">Interactivity &amp; Effects</string>
+    <string name="settings_section_danger_zone">Danger Zone</string>
+    <string name="settings_section_data_management">Data Management</string>
+
+    <!-- Settings library rows -->
+    <string name="settings_row_scan_device">Scan device storage for new or updated songs</string>
+    <string name="settings_row_reset_folder_restrictions">Reset Folder Restrictions</string>
+    <string name="settings_row_reset_folder_restrictions_desc">Clear custom folder limits and scan all device music</string>
+    <string name="settings_row_filter_short_audio">Filter Short Audio</string>
+    <string name="settings_row_filter_short_audio_desc">Hide ringtones and short clips under 30s</string>
+    <string name="settings_row_auto_improve_metadata">Auto-Improve Metadata</string>
+    <string name="settings_row_auto_improve_metadata_desc">Automatically fetch missing album art and track tags on-the-fly and in background (Wi-Fi &amp; Charging)</string>
+    <string name="settings_row_metadata_edit_history">Metadata Edit History</string>
+    <string name="settings_row_metadata_edit_history_desc">View past track edits and rollback individual tracks</string>
+
+    <!-- Settings maintenance rows -->
+    <string name="settings_row_clear_lyrics_files">Clear Lyrics Files</string>
+    <string name="settings_row_clear_lyrics_files_desc">Remove saved lyrics files or select specific songs</string>
+
+    <!-- Setup folders -->
+    <string name="setup_section_smart_noise_filters">Smart Noise Filters</string>
+    <string name="setup_row_exclude_voice_notes">Exclude Voice Notes</string>
+    <string name="setup_row_exclude_whatsapp_telegram">Exclude WhatsApp &amp; Telegram</string>
+    <string name="setup_row_exclude_ringtones">Exclude Ringtones</string>
+    <string name="setup_section_discovered_directories">Discovered Music Directories</string>
+    <string name="setup_section_allowed_directories">Allowed Whitelist Directories</string>
+    <string name="setup_desc_allowed_directories">Only audio tracks inside the selected custom directories below will be added to your library.</string>
+    <string name="setup_no_custom_directories">No custom directories added yet. Tap below to choose a folder.</string>
+    <string name="setup_scan_all_audio">Scan All Audio</string>
+    <string name="setup_scanning_audio">Scanning audio files...</string>
+    <string name="setup_whitelist_only">Whitelist Only</string>
+
+    <!-- Metadata history -->
+    <string name="history_applied">Applied</string>
+    <string name="history_previous">Previous</string>
+    <string name="history_rollback_changes">Rollback Changes</string>
+    <string name="history_no_history_found">No metadata edit history found.</string>
+
+    <!-- Listening insights -->
+    <string name="insights_listening_time">Listening Time</string>
+    <string name="insights_tracks_played">Tracks Played</string>
+    <string name="insights_title">Your Listening Journey</string>
+
+    <!-- Replay banner -->
+    <string name="banner_listen_now">Listen Now</string>
+
+    <!-- Item folder -->
+    <string name="item_music_folder">Music Folder</string>
+    <string name="item_music">Music</string>
+    <string name="remove_folder">Remove Folder</string>
+
+    <!-- Changelog dialog -->
+    <string name="changelog_title">What\'s New in Myusiq</string>
+    <string name="changelog_version_1_7_0">Version 1.7.0</string>
+    <string name="changelog_trimmer_title">Interactive Touch Waveform Trimmer</string>
+    <string name="changelog_trimmer_desc">Direct touch waveform dragging for trim points, 1x-16x zoom, duration counter, and quick Ringtone/Notification export.</string>
+    <string name="changelog_janitor_title">Library Janitor Quick Filters &amp; Full Sheet</string>
+    <string name="changelog_janitor_desc">Horizontal filter chips (All, Missing Art, Unknown Artist, Messy Titles) inside spacious full-page review sheet.</string>
+    <string name="changelog_eq_title">Studio Equalizer Preset Export</string>
+    <string name="changelog_eq_desc">1-tap export of 10-band frequency gains, bass boost, and virtualizer settings to shareable JSON preset files.</string>
+    <string name="changelog_storage_title">Scoped Storage &amp; Engine Polish</string>
+    <string name="changelog_storage_desc">Enhanced Android 14+ / Xiaomi HyperOS directory fallback scanning and zero-latency playback startup.</string>
 </resources>

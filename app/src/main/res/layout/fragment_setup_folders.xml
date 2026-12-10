@@ -76,7 +76,7 @@
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="Scanning audio files..."
+                    android:text="@string/setup_scanning_audio"
                     android:textAppearance="?attr/textAppearanceTitleSmall"
                     android:textColor="?attr/colorOnSecondaryContainer"
                     android:textStyle="bold"
@@ -100,7 +100,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Scan All Audio"
+                android:text="@string/setup_scan_all_audio"
                 android:textAppearance="?attr/textAppearanceLabelMedium"
                 tools:ignore="HardcodedText" />
 
@@ -110,7 +110,7 @@
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Whitelist Only"
+                android:text="@string/setup_whitelist_only"
                 android:textAppearance="?attr/textAppearanceLabelMedium"
                 tools:ignore="HardcodedText" />
         </com.google.android.material.button.MaterialButtonToggleGroup>
@@ -135,7 +135,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Smart Noise Filters"
+                    android:text="@string/setup_section_smart_noise_filters"
                     android:textAppearance="?attr/textAppearanceTitleSmall"
                     android:textColor="?attr/colorPrimary"
                     android:textStyle="bold"
@@ -151,7 +151,7 @@
                         style="@style/Widget.Myusiq.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Exclude Voice Notes"
+                        android:text="@string/setup_row_exclude_voice_notes"
                         tools:ignore="HardcodedText" />
 
                     <com.google.android.material.chip.Chip
@@ -159,7 +159,7 @@
                         style="@style/Widget.Myusiq.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Exclude WhatsApp &amp; Telegram"
+                        android:text="@string/setup_row_exclude_whatsapp_telegram"
                         tools:ignore="HardcodedText" />
 
                     <com.google.android.material.chip.Chip
@@ -167,7 +167,7 @@
                         style="@style/Widget.Myusiq.Chip.Filter"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="Exclude Ringtones"
+                        android:text="@string/setup_row_exclude_ringtones"
                         tools:ignore="HardcodedText" />
                 </com.google.android.material.chip.ChipGroup>
             </LinearLayout>
@@ -204,7 +204,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:text="Discovered Music Directories"
+                    android:text="@string/setup_section_discovered_directories"
                     android:textAppearance="?attr/textAppearanceTitleSmall"
                     android:textColor="?attr/colorPrimary"
                     android:textStyle="bold"
@@ -240,7 +240,7 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
-                    android:text="Allowed Whitelist Directories"
+                    android:text="@string/setup_section_allowed_directories"
                     android:textAppearance="?attr/textAppearanceTitleSmall"
                     android:textColor="?attr/colorPrimary"
                     android:textStyle="bold"
@@ -250,7 +250,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="12dp"
-                    android:text="Only audio tracks inside the selected custom directories below will be added to your library."
+                    android:text="@string/setup_desc_allowed_directories"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     tools:ignore="HardcodedText" />
@@ -262,7 +262,7 @@
                     android:layout_marginBottom="12dp"
                     android:gravity="center"
                     android:padding="16dp"
-                    android:text="No custom directories added yet. Tap below to choose a folder."
+                    android:text="@string/setup_no_custom_directories"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:visibility="gone"

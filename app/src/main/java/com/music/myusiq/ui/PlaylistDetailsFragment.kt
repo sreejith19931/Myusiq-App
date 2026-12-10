@@ -47,6 +47,8 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
     private var playlistName: String = ""
     private var moodKey: String? = null
     private var customSmartId: Long = -1L
+    private var moodFullSongs: List<Song> = emptyList()
+    private var moodShowingAll = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -126,6 +128,7 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
         rvTracks.layoutManager = LinearLayoutManager(requireContext())
         rvTracks.adapter = trackAdapter
         setupDragReorder(rvTracks)
+        view.findViewById<View>(R.id.btnShowAllMood).setOnClickListener { expandMoodMix() }
 
         // Empty-playlist state: message + CTA that jumps to the Tracks tab.
         // Smart playlists fill themselves from rules, so they get no CTA.
@@ -265,7 +268,7 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                             when {
                                 // Mood Engine playlists (Energize, Relax, Party, Focus, Romance, Drive):
                                 // engine-ranked tracks, refined by learned playlist profiles
-                                moodKey != null -> viewModel.getMoodMix(moodKey)
+                                moodKey != null -> viewModel.getMoodMix(moodKey, Int.MAX_VALUE)
                                 customSmartId != -1L -> viewModel.evaluateCustomSmartPlaylist(customSmartId)
                                 playlistName == "Recently Added" -> viewModel.getRecentlyAddedTracks()
                                 playlistName == "Most Popular" -> viewModel.getMostPopularTracks()
@@ -284,6 +287,13 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                                 Toast.LENGTH_SHORT
                             ).show()
                         }
+                        if (moodKey != null) {
+                            moodFullSongs = currentPlaylistSongs
+                            if (!moodShowingAll) {
+                                currentPlaylistSongs = moodFullSongs.take(MOOD_CURATED_LIMIT)
+                            }
+                        }
+                        updateShowAllMoodButton()
                         updateAdapterItems()
                         togglePlaylistEmptyState()
                         tvSubtitle.text = resources.getQuantityString(R.plurals.number_of_tracks, currentPlaylistSongs.size, currentPlaylistSongs.size)
@@ -291,6 +301,7 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                     } else {
                         viewModel.getOrderedPlaylistTracks(playlistId).collectLatest { tracks ->
                             currentPlaylistSongs = tracks.mapNotNull { t -> viewModel.originalTrackList.find { it.id.toString() == t.id } }
+                            updateShowAllMoodButton()
                             updateAdapterItems()
                             togglePlaylistEmptyState()
                             tvSubtitle.text = resources.getQuantityString(R.plurals.number_of_tracks, currentPlaylistSongs.size, currentPlaylistSongs.size)
@@ -312,6 +323,30 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
         // Nothing to shuffle on an empty playlist
         view?.findViewById<View>(R.id.fabShuffleAll)?.visibility =
             if (currentPlaylistSongs.isEmpty()) View.GONE else View.VISIBLE
+    }
+
+    /** Shows "Show all N" only when a mood mix has more tracks than the curated page. */
+    private fun updateShowAllMoodButton() {
+        val btn = view?.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnShowAllMood)
+            ?: return
+        val canExpand = moodKey != null && !moodShowingAll &&
+            moodFullSongs.size > currentPlaylistSongs.size
+        btn.isVisible = canExpand
+        if (canExpand) {
+            btn.text = getString(R.string.show_all_tracks, moodFullSongs.size)
+        }
+    }
+
+    /** Expands the curated 40-track mood page to the full ranked pool. */
+    private fun expandMoodMix() {
+        if (moodFullSongs.isEmpty()) return
+        moodShowingAll = true
+        currentPlaylistSongs = moodFullSongs
+        updateShowAllMoodButton()
+        updateAdapterItems()
+        togglePlaylistEmptyState()
+        view?.findViewById<TextView>(R.id.tvHeaderSubtitle)?.text =
+            resources.getQuantityString(R.plurals.number_of_tracks, currentPlaylistSongs.size, currentPlaylistSongs.size)
     }
 
     private fun updateAdapterItems() {
@@ -361,5 +396,10 @@ class PlaylistDetailsFragment : Fragment(R.layout.fragment_tracks) {
                 startPostponedEnterTransition()
             }
         }
+    }
+
+    private companion object {
+        /** Mood pages keep this curated length; "Show all N" reveals the rest. */
+        const val MOOD_CURATED_LIMIT = 40
     }
 }

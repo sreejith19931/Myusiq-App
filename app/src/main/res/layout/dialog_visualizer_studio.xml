@@ -10,7 +10,7 @@
     <TextView
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="Visualizer Studio 60fps"
+        android:text="@string/visualizer_studio_title"
         android:textAppearance="?attr/textAppearanceTitleMedium"
         android:textStyle="bold"
         android:layout_marginBottom="12dp" />
@@ -28,7 +28,7 @@
             style="@style/Widget.Myusiq.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Spectrum"
+            android:text="@string/visualizer_style_spectrum"
             android:checked="true" />
 
         <com.google.android.material.chip.Chip
@@ -36,21 +36,21 @@
             style="@style/Widget.Myusiq.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Circular Pulse" />
+            android:text="@string/visualizer_style_circular_pulse" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipWaveform"
             style="@style/Widget.Myusiq.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Waveform" />
+            android:text="@string/visualizer_style_waveform" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/chipParticles"
             style="@style/Widget.Myusiq.Chip.Filter"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Particle Field" />
+            android:text="@string/visualizer_style_particle_field" />
     </com.google.android.material.chip.ChipGroup>
 
     <FrameLayout
@@ -70,6 +70,6 @@
         style="@style/Widget.Material3.Button.TonalButton"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:text="Close Studio" />
+        android:text="@string/close_studio" />
 
 </LinearLayout>

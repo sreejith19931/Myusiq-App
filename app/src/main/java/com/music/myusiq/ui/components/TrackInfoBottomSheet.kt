@@ -27,12 +27,14 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import android.net.Uri
+import android.widget.Toast
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import com.google.android.material.color.MaterialColors
 import com.music.myusiq.R
 import com.music.myusiq.ui.viewmodels.PlaybackViewModel
 import com.music.myusiq.domain.models.Song
+import com.music.myusiq.domain.usecase.MoodClassifier
 import com.music.myusiq.utils.fetchTrackDetailedInfo
 
 class TrackInfoBottomSheet : BottomSheetDialogFragment() {
@@ -139,7 +141,66 @@ class TrackInfoBottomSheet : BottomSheetDialogFragment() {
                 btnEdit.setOnClickListener {
                     displayEditTagsDialog(song)
                 }
+                view.findViewById<MaterialButton>(R.id.btnSetMood).setOnClickListener {
+                    showMoodDialog(song)
+                }
             }
+        }
+    }
+
+    private fun moodLabel(mood: String): String = when (mood) {
+        MoodClassifier.MOOD_ENERGIZE -> getString(R.string.mood_energize)
+        MoodClassifier.MOOD_RELAX -> getString(R.string.mood_relax)
+        MoodClassifier.MOOD_PARTY -> getString(R.string.mood_party)
+        MoodClassifier.MOOD_FOCUS -> getString(R.string.mood_focus)
+        MoodClassifier.MOOD_ROMANCE -> getString(R.string.mood_romance)
+        MoodClassifier.MOOD_DRIVE -> getString(R.string.mood_drive)
+        else -> mood
+    }
+
+    /**
+     * Manual mood override: writes a USER-sourced profile so the track lands
+     * in the chosen mood mix, or clears it to restore engine classification.
+     */
+    private fun showMoodDialog(song: Song) {
+        lifecycleScope.launch {
+            val profile = withContext(Dispatchers.IO) { viewModel.getTrackMood(song.id) }
+            val hasOverride = profile?.sources
+                ?.split(',')
+                ?.any { it.trim() == "USER" } == true
+            val moods = MoodClassifier.ALL_MOODS
+            val labels = moods.map { moodLabel(it) }.toTypedArray()
+            val checked = moods.indexOf(profile?.primaryMood).coerceAtLeast(0)
+
+            val builder = MaterialAlertDialogBuilder(requireContext())
+                .setTitle(R.string.set_mood_title)
+                .setSingleChoiceItems(labels, checked) { dialog, which ->
+                    dialog.dismiss()
+                    lifecycleScope.launch {
+                        viewModel.setTrackMood(song.id, moods[which])
+                        Toast.makeText(
+                            requireContext(),
+                            getString(R.string.mood_override_set, labels[which]),
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+                .setNegativeButton(R.string.cancel, null)
+
+            if (hasOverride) {
+                builder.setNeutralButton(R.string.clear_mood_override) { dialog, _ ->
+                    dialog.dismiss()
+                    lifecycleScope.launch {
+                        viewModel.clearTrackMood(song.id)
+                        Toast.makeText(
+                            requireContext(),
+                            R.string.mood_override_cleared,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+            builder.show()
         }
     }
 

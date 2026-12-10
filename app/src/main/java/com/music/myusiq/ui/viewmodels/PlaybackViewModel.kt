@@ -1959,15 +1959,27 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     fun isActiveAutoDj(): Boolean = moodAutoDj.activeMood != null
 
-    suspend fun getMoodMix(mood: String): List<Song> {
+    suspend fun getMoodMix(mood: String, limit: Int = 40): List<Song> {
         val engineMix = try {
-            moodEngine.getMoodMix(originalTrackList, mood)
+            moodEngine.getMoodMix(originalTrackList, mood, limit)
         } catch (_: Exception) {
             null
         }
         if (!engineMix.isNullOrEmpty()) return engineMix
-        return smartPlaylistUseCase.getMoodMix(originalTrackList, mood)
+        return smartPlaylistUseCase.getMoodMix(originalTrackList, mood, limit)
     }
+
+    /** Manual mood override: persists a USER-sourced profile for the track. */
+    suspend fun setTrackMood(songId: Long, mood: String) =
+        moodEngine.setMoodOverride(songId.toString(), mood)
+
+    /** Removes a manual mood override and restores engine classification. */
+    suspend fun clearTrackMood(songId: Long) =
+        moodEngine.clearMoodOverride(songId.toString())
+
+    /** Current mood profile for a track (null until classified). */
+    suspend fun getTrackMood(songId: Long) =
+        moodEngine.getMoodProfile(songId.toString())
 
     /** True once a mood classification pass has completed this session. */
     private val _moodEngineReady = androidx.lifecycle.MutableLiveData(false)
@@ -2002,10 +2014,13 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
     private fun scheduleMoodClassification(enrichOnline: Boolean) {
         try {
             val constraints = androidx.work.Constraints.Builder()
+                // Genre enrichment hits the network and the classification
+                // pass is CPU-heavy: only run unplugged-safe and on Wi-Fi.
                 .setRequiredNetworkType(
-                    if (enrichOnline) androidx.work.NetworkType.CONNECTED
+                    if (enrichOnline) androidx.work.NetworkType.UNMETERED
                     else androidx.work.NetworkType.NOT_REQUIRED
                 )
+                .setRequiresBatteryNotLow(true)
                 .build()
             val request = androidx.work.OneTimeWorkRequestBuilder<com.music.myusiq.service.MoodClassificationWorker>()
                 .setInputData(

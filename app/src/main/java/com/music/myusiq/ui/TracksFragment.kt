@@ -502,7 +502,7 @@ class TracksFragment : Fragment(), BackPressHandler {
 
                             val folderPath = arguments?.getString("folder_path")
                             val songs = if (folderPath != null) {
-                                allSongs.filter { it.path.startsWith(folderPath, ignoreCase = true) }
+                                allSongs.filter { PathMatch.isUnder(it.path.lowercase(), folderPath.lowercase()) }
                             } else {
                                 allSongs
                             }

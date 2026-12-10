@@ -11,6 +11,9 @@ import kotlinx.coroutines.flow.Flow
 interface PlaylistDao {
     @Query("SELECT * FROM library_tracks WHERE isFavorite = 1")
     fun getFavoriteTracks(): Flow<List<TrackEntity>>
+
+    @Query("SELECT id FROM library_tracks WHERE isFavorite = 1")
+    suspend fun getFavoriteTrackIds(): List<String>
     @Query("UPDATE library_tracks SET isFavorite = :isFav WHERE id = :trackId")
     suspend fun updateFavoriteStatus(trackId: String, isFav: Boolean)
 

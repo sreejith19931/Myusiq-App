@@ -545,7 +545,7 @@
                 android:id="@+id/tvAudioQualityText"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="FLAC • 24-bit / 96 kHz"
+                tools:text="FLAC · 24-bit / 96 kHz"
                 android:textAppearance="?attr/textAppearanceLabelSmall"
                 android:textColor="?attr/colorOnSurface"
                 android:textStyle="bold" />

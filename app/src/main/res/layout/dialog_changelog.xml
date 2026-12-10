@@ -29,7 +29,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:text="What's New in Myusiq"
+                android:text="@string/changelog_title"
                 android:textAppearance="?attr/textAppearanceTitleLarge"
                 android:textStyle="bold" />
         </LinearLayout>
@@ -40,7 +40,7 @@
             android:layout_height="wrap_content"
             android:layout_marginStart="44dp"
             android:layout_marginBottom="16dp"
-            android:text="Version 1.7.0"
+            android:text="@string/changelog_version_1_7_0"
             android:textAppearance="?attr/textAppearanceLabelMedium"
             android:textColor="?attr/colorOnSurfaceVariant" />
 
@@ -68,14 +68,14 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Interactive Touch Waveform Trimmer"
+                    android:text="@string/trim_audio"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Direct touch waveform dragging for trim points, 1x-16x zoom, duration counter, and quick Ringtone/Notification export."
+                    android:text="@string/changelog_trimmer_desc"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
@@ -105,14 +105,14 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Library Janitor Quick Filters &amp; Full Sheet"
+                    android:text="@string/changelog_janitor_title"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Horizontal filter chips (All, Missing Art, Unknown Artist, Messy Titles) inside spacious full-page review sheet."
+                    android:text="@string/changelog_janitor_desc"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
@@ -142,14 +142,14 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Studio Equalizer Preset Export"
+                    android:text="@string/changelog_eq_title"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="1-tap export of 10-band frequency gains, bass boost, and virtualizer settings to shareable JSON preset files."
+                    android:text="@string/changelog_eq_desc"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
@@ -179,14 +179,14 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Scoped Storage &amp; Engine Polish"
+                    android:text="@string/changelog_storage_title"
                     android:textAppearance="?attr/textAppearanceBodyMedium"
                     android:textStyle="bold" />
 
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Enhanced Android 14+ / Xiaomi HyperOS directory fallback scanning and zero-latency playback startup."
+                    android:text="@string/changelog_storage_desc"
                     android:textAppearance="?attr/textAppearanceBodySmall"
                     android:textColor="?attr/colorOnSurfaceVariant" />
             </LinearLayout>

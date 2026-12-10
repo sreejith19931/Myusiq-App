@@ -6,8 +6,8 @@ package com.music.myusiq.utils
 object PathMatch {
     /** True when [path] is [root] itself or lies beneath it. "/a/Music" does not match "/a/Music Live". */
     fun isUnder(path: String, root: String): Boolean {
-        val base = root.trimEnd('/')
-        if (base.isEmpty()) return false
+        val base = root.trimEnd('/').ifEmpty { "/" }
+        if (base == "/") return path.startsWith('/')
         return path == base || path.startsWith("$base/")
     }
 

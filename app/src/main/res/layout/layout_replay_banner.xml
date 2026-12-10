@@ -81,7 +81,7 @@
                 style="@style/Widget.Material3.Button.TonalButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="Listen Now"
+                android:text="@string/banner_listen_now"
                 app:icon="@drawable/ic_play"
                 app:cornerRadius="12dp"
                 tools:ignore="HardcodedText" />
@@ -92,7 +92,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="12dp"
-                android:text="Dismiss"
+                android:text="@string/dismiss"
                 tools:ignore="HardcodedText" />
         </LinearLayout>
 

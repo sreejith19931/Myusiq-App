@@ -52,7 +52,7 @@
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
                         android:layout_marginStart="8dp"
-                        android:text="LIVE FREQUENCY RESPONSE"
+                        android:text="@string/eq_live_response"
                         android:textAppearance="?attr/textAppearanceLabelMedium"
                         android:textColor="?attr/colorOnSurface"
                         android:textStyle="bold"
@@ -61,7 +61,7 @@
                     <TextView
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="10-BAND FFT"
+                        android:text="@string/eq_fft_band"
                         android:textAppearance="?attr/textAppearanceLabelSmall"
                         android:textColor="?attr/colorPrimary"
                         android:background="@drawable/bg_chip_selected"
@@ -106,7 +106,7 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="Master Equalizer"
+                        android:text="@string/eq_master"
                         android:textAppearance="?attr/textAppearanceTitleMedium"
                         android:textColor="?attr/colorOnSurface"
                         android:textStyle="bold" />
@@ -120,7 +120,7 @@
                 <TextView
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="Audio Output Target"
+                    android:text="@string/eq_output_target"
                     android:textAppearance="?attr/textAppearanceLabelMedium"
                     android:textColor="?attr/colorOnSurfaceVariant"
                     android:layout_marginBottom="6dp" />
@@ -148,7 +148,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="Acoustic Presets"
+            android:text="@string/eq_acoustic_presets"
             android:textAppearance="?attr/textAppearanceLabelMedium"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:layout_marginBottom="10dp" />
@@ -173,7 +173,7 @@
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="10-Band Equalizer Console"
+                android:text="@string/eq_console"
                 android:textAppearance="?attr/textAppearanceLabelMedium"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:layout_marginBottom="8dp" />
@@ -210,7 +210,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"
-                    android:text="Export Equalizer Preset"
+                    android:text="@string/eq_export_preset"
                     app:icon="@drawable/ic_edit" />
             </com.google.android.material.card.MaterialCardView>
         </LinearLayout>
@@ -248,7 +248,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="Bass Boost"
+                            android:text="@string/eq_bass_boost"
                             android:textAppearance="?attr/textAppearanceBodyMedium"
                             android:textColor="?attr/colorOnSurface"
                             android:textStyle="bold" />
@@ -257,7 +257,6 @@
                             android:id="@+id/tvBassValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0%"
                             android:textAppearance="?attr/textAppearanceLabelMedium"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold" />
@@ -287,7 +286,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="3D Virtualizer"
+                            android:text="@string/eq_virtualizer"
                             android:textAppearance="?attr/textAppearanceBodyMedium"
                             android:textColor="?attr/colorOnSurface"
                             android:textStyle="bold" />
@@ -296,7 +295,6 @@
                             android:id="@+id/tvVirtualizerValue"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="0%"
                             android:textAppearance="?attr/textAppearanceLabelMedium"
                             android:textColor="?attr/colorPrimary"
                             android:textStyle="bold" />

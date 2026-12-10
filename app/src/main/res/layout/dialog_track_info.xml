@@ -55,6 +55,15 @@
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSetMood"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="16dp"
+            android:text="@string/set_mood"
+            app:icon="@drawable/ic_party" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/btnEditFromInfo"
             style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
