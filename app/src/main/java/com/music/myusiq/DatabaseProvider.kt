@@ -99,9 +99,16 @@ object DatabaseProvider {
         }
     }
 
+    /** 18 → 19 drops the unused `songs` table. */
+    val MIGRATION_18_19 = object : Migration(18, 19) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            LibrarySchema.migrate18to19(SupportSchemaSession(db))
+        }
+    }
+
     private val ORDERED_MIGRATIONS: Array<Migration> by lazy {
         val legacy = (1..12).map { startVersion -> catchUpMigration(startVersion) }
-        (legacy + MIGRATION_13_14 + MIGRATION_14_15 + MIGRATION_15_16 + MIGRATION_16_17 + MIGRATION_17_18)
+        (legacy + MIGRATION_13_14 + MIGRATION_14_15 + MIGRATION_15_16 + MIGRATION_16_17 + MIGRATION_17_18 + MIGRATION_18_19)
             .toTypedArray()
     }
 

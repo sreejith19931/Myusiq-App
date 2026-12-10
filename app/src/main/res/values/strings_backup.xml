@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="restore_folders_missing">
+        <item quantity="one">%1$d restored folder could not be read on this device. Pick that folder again to scan it.</item>
+        <item quantity="other">%1$d restored folders could not be read on this device. Pick those folders again to scan them.</item>
+    </plurals>
+</resources>

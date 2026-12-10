@@ -619,6 +619,37 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
 
     fun createNewPlaylist(name: String) { viewModelScope.launch(Dispatchers.IO) { musicRepository.createPlaylist(Playlist(name = name)) } }
 
+    /**
+     * Creates a playlist and adds [trackId] using the id the insert returns.
+     * The old flow waited 500 ms and looked the playlist up by name, so a
+     * second playlist with the same name could receive the track instead
+     * (fix list UI 12).
+     */
+    fun createPlaylistAndAddTrack(
+        name: String,
+        trackId: String?,
+        onResult: ((Boolean) -> Unit)? = null,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            var ok = false
+            try {
+                val id = musicRepository.createPlaylist(Playlist(name = name))
+                if (trackId == null) {
+                    ok = true
+                } else {
+                    val song = originalTrackList.find { it.id.toString() == trackId }
+                    if (song != null && musicRepository.getTrackByIdSync(trackId) == null) {
+                        musicRepository.upsertTrack(TrackEntity(trackId, song.title, song.artist))
+                    }
+                    ok = musicRepository.addTrackToPlaylist(PlaylistTrackCrossRef(id, trackId, 0))
+                }
+            } catch (t: Throwable) {
+                Log.w("PlaybackViewModel", "Could not create the playlist", t)
+            }
+            onResult?.let { withContext(Dispatchers.Main) { it(ok) } }
+        }
+    }
+
     // ---- M3U playlist export / import -----------------------------------
 
     /** Resolves a playlist's tracks against the library and hands the songs
@@ -659,15 +690,17 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                         ?: "Imported " + java.text.SimpleDateFormat("MMM d", java.util.Locale.getDefault())
                             .format(java.util.Date())
                     val playlistId = musicRepository.createPlaylist(Playlist(name = pName))
+                    val refs = mutableListOf<PlaylistTrackCrossRef>()
                     matched.forEach { song ->
                         val trackId = song.id.toString()
                         val existing = musicRepository.getTrackByIdSync(trackId)
                         if (existing == null) {
                             musicRepository.upsertTrack(TrackEntity(trackId, song.title, song.artist))
                         }
-                        val nextPosition = musicRepository.getNextPlaylistPosition(playlistId)
-            musicRepository.addTrackToPlaylist(PlaylistTrackCrossRef(playlistId, trackId, nextPosition))
+                        refs.add(PlaylistTrackCrossRef(playlistId, trackId, 0))
                     }
+                    // One transaction for the whole import: no repeated positions.
+                    musicRepository.addTracksToPlaylist(refs)
                 }
                 matchedCount = matched.size
             } catch (t: Throwable) {
@@ -677,29 +710,65 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         }
     }
 
-    fun addTrackToPlaylist(trackId: String, playlistId: Long) {
-        viewModelScope.launch(Dispatchers.IO) {
-            val song = originalTrackList.find { it.id.toString() == trackId }
-            if (song != null) {
-                val existing = musicRepository.getTrackByIdSync(trackId)
-                if (existing == null) {
-                    musicRepository.upsertTrack(TrackEntity(trackId, song.title, song.artist))
-                }
+    /**
+     * Adds one track. [onResult] runs on the main thread with the real result,
+     * so a screen never says "Added" before the row is written, and a failed
+     * write is reported as a failure.
+     */
+    /**
+     * A seek sent while the restored item is still preparing is lost, so the
+     * player opens at 0:00. Retry until the media is ready and the position
+     * has been taken, then stop.
+     */
+    private fun applyRestoredPosition(index: Int, positionMs: Long) {
+        if (positionMs <= 0L) return
+        viewModelScope.launch {
+            repeat(8) {
+                delay(400)
+                val c = mediaController ?: return@launch
+                if (c.currentMediaItemIndex != index) return@launch
+                if (c.currentPosition >= 1_500L) return@launch
+                c.seekTo(index, positionMs)
             }
+        }
+    }
 
-            val nextPosition = musicRepository.getNextPlaylistPosition(playlistId)
-            musicRepository.addTrackToPlaylist(PlaylistTrackCrossRef(playlistId, trackId, nextPosition))
-            
-            val playlists = musicRepository.getAllPlaylists().first()
-            if (playlists.find { it.id == playlistId }?.name == "Favorites") {
+    fun addTrackToPlaylist(
+        trackId: String,
+        playlistId: Long,
+        onResult: ((Boolean) -> Unit)? = null,
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            var added = false
+            try {
+                val song = originalTrackList.find { it.id.toString() == trackId }
                 if (song != null) {
-                    musicRepository.updateFavoriteStatus(trackId, true)
+                    val existing = musicRepository.getTrackByIdSync(trackId)
+                    if (existing == null) {
+                        musicRepository.upsertTrack(TrackEntity(trackId, song.title, song.artist))
+                    }
                 }
+
+                // The position and the insert are one transaction in the DAO.
+                added = musicRepository.addTrackToPlaylist(PlaylistTrackCrossRef(playlistId, trackId, 0))
+
+                val playlists = musicRepository.getAllPlaylists().first()
+                if (playlists.find { it.id == playlistId }?.name == "Favorites") {
+                    if (song != null) {
+                        musicRepository.updateFavoriteStatus(trackId, true)
+                    }
+                }
+
+                if ((trackId == _currentPlayingSong.value?.id?.toString()) &&
+                    (playlists.find { it.id == playlistId }?.name == "Favorites")
+                ) {
+                    withContext(Dispatchers.Main) { _isCurrentTrackFavorite.value = true }
+                }
+            } catch (t: Throwable) {
+                Log.w("PlaybackViewModel", "Could not add the track to the playlist", t)
+                added = false
             }
-            
-            if ((trackId == _currentPlayingSong.value?.id?.toString()) && (playlists.find { it.id == playlistId }?.name == "Favorites")) {
-                withContext(Dispatchers.Main) { _isCurrentTrackFavorite.value = true }
-            }
+            onResult?.let { withContext(Dispatchers.Main) { it(added) } }
         }
     }
 
@@ -1514,6 +1583,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                             playSong(restoredQueue, restoredIdx, false)
                             controller.seekTo(restoredIdx, lastPos)
                             syncServiceStateWithLiveData()
+                            applyRestoredPosition(restoredIdx, lastPos)
                         }
                     }
                     return@launch
@@ -1533,6 +1603,7 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                             playSong(originalTrackList, idx, false)
                             controller.seekTo(idx, lastPos)
                             syncServiceStateWithLiveData()
+                            applyRestoredPosition(idx, lastPos)
                         } else {
                             playSong(originalTrackList, 0, false)
                         }
@@ -2104,7 +2175,8 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
         progressJob?.cancel()
         sleepTimerJob?.cancel()
         
-        // 5. Release Hardware Resources
-        EqualizerManager.release()
+        // The equalizer and the FFT engine belong to PlaybackService now:
+        // they must survive a closed screen, and they are released in
+        // PlaybackService.onDestroy().
     }
 }

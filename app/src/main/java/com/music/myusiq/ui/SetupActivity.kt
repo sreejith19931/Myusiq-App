@@ -326,6 +326,9 @@ class SetupActivity : AppCompatActivity() {
             selectedFolders.forEach { uri ->
                 folderPreferences.addAllowedFolderUri(uri.toString())
             }
+            // The library is scanned right after setup; drop the cache so the
+            // folders chosen here are visible at once.
+            com.music.myusiq.data.platform.AndroidMusicScanner.invalidateCache()
 
             val cachedFont = getSharedPreferences("app_prefs", MODE_PRIVATE).getBoolean("cached_use_custom_font", true)
 

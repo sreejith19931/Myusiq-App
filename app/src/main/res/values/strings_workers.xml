@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for the background workers (Library Janitor scan notification). -->
+<resources>
+    <string name="janitor_channel_name">Library Janitor Background Scans</string>
+    <string name="janitor_channel_desc">Notifications when library metadata updates or album artwork are ready for review.</string>
+    <string name="janitor_notification_title">Library Janitor Updates Ready</string>
+    <string name="janitor_notification_body">Found %1$d tracks needing metadata or artwork updates. Tap to review.</string>
+</resources>

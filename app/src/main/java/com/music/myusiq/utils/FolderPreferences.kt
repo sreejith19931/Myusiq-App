@@ -2,9 +2,19 @@ package com.music.myusiq.utils
 
 import android.content.Context
 import androidx.core.content.edit
+import com.music.myusiq.data.platform.ScannerCache
 
 class FolderPreferences(context: Context) {
     private val prefs = context.getSharedPreferences("music_player_folders", Context.MODE_PRIVATE)
+
+    /**
+     * Every folder choice changes what a scan returns, so the 10 second scan
+     * cache must go with it. Without this the user adds a folder and still
+     * sees the old library until the cache expires.
+     */
+    private fun invalidateScanCache() {
+        ScannerCache.invalidate()
+    }
 
     companion object {
         private const val KEY_ALLOWED_URIS = "scannable_folder_uris"
@@ -56,6 +66,7 @@ class FolderPreferences(context: Context) {
 
     fun setScanMode(mode: String) {
         prefs.edit { putString(KEY_SCAN_MODE, mode) }
+        invalidateScanCache()
     }
 
     fun isExcludeVoiceNotesEnabled(): Boolean {
@@ -64,6 +75,7 @@ class FolderPreferences(context: Context) {
 
     fun setExcludeVoiceNotesEnabled(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_EXCLUDE_VOICE_NOTES, enabled) }
+        invalidateScanCache()
     }
 
     fun isExcludeMessagingEnabled(): Boolean {
@@ -72,6 +84,7 @@ class FolderPreferences(context: Context) {
 
     fun setExcludeMessagingEnabled(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_EXCLUDE_MESSAGING, enabled) }
+        invalidateScanCache()
     }
 
     fun isExcludeRingtonesEnabled(): Boolean {
@@ -80,6 +93,7 @@ class FolderPreferences(context: Context) {
 
     fun setExcludeRingtonesEnabled(enabled: Boolean) {
         prefs.edit { putBoolean(KEY_EXCLUDE_RINGTONES, enabled) }
+        invalidateScanCache()
     }
 
     fun getAllowedFolderUris(): Set<String> {
@@ -90,16 +104,19 @@ class FolderPreferences(context: Context) {
         val current = getAllowedFolderUris().toMutableSet()
         current.add(uriString)
         prefs.edit { putStringSet(KEY_ALLOWED_URIS, current) }
+        invalidateScanCache()
     }
 
     fun removeAllowedFolderUri(uriString: String) {
         val current = getAllowedFolderUris().toMutableSet()
         current.remove(uriString)
         prefs.edit { putStringSet(KEY_ALLOWED_URIS, current) }
+        invalidateScanCache()
     }
 
     fun clearAllowedFolderUris() {
         prefs.edit { remove(KEY_ALLOWED_URIS) }
+        invalidateScanCache()
     }
 
     fun getBlacklistedFolderPaths(): Set<String> {
@@ -108,6 +125,7 @@ class FolderPreferences(context: Context) {
 
     fun setBlacklistedFolderPaths(paths: Set<String>) {
         prefs.edit { putStringSet(KEY_BLACKLISTED_PATHS, paths) }
+        invalidateScanCache()
     }
 
     fun toggleFolderBlacklist(absolutePath: String, isIncluded: Boolean) {
@@ -118,5 +136,6 @@ class FolderPreferences(context: Context) {
             current.add(absolutePath)    // If excluded, add to blacklist
         }
         prefs.edit { putStringSet(KEY_BLACKLISTED_PATHS, current) }
+        invalidateScanCache()
     }
 }

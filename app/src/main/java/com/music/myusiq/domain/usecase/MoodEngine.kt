@@ -135,7 +135,7 @@ class MoodEngine(
         } catch (_: Exception) {
             emptyMap()
         }
-        val existingProfiles = moodDao.getAllMoodProfiles().associateBy { it.trackId }
+        val existingProfiles = allProfiles().associateBy { it.trackId }
 
         val now = System.currentTimeMillis()
         val toClassify = mutableListOf<Song>()
@@ -249,7 +249,7 @@ class MoodEngine(
         } catch (_: Exception) {
             return@withContext 0
         }
-        val profilesById = moodDao.getAllMoodProfiles().associateBy { it.trackId }
+        val profilesById = allProfiles().associateBy { it.trackId }
         val tracksById = repository.getAllLibraryTracksSync().associateBy { it.id }
         val now = System.currentTimeMillis()
         var learned = 0
@@ -307,6 +307,30 @@ class MoodEngine(
         } catch (_: Exception) {
             null
         }
+    }
+
+    // One loaded copy of mood_profiles serves a classification pass; three
+    // full loads per run made the organize pass slower than it needed to be.
+    private var profileCache: List<MoodProfile>? = null
+    private var profileCacheAt = 0L
+
+    private suspend fun allProfiles(): List<MoodProfile> {
+        val now = System.currentTimeMillis()
+        val cached = profileCache
+        if (cached != null && now - profileCacheAt < PROFILE_CACHE_TTL_MS) return cached
+        val fresh = moodDao.getAllMoodProfiles()
+        profileCache = fresh
+        profileCacheAt = now
+        return fresh
+    }
+
+    /** Drops the cached list after a write, so the next read sees the new row. */
+    private fun invalidateProfileCache() {
+        profileCache = null
+    }
+
+    private companion object {
+        const val PROFILE_CACHE_TTL_MS = 5_000L
     }
 
     /**
@@ -391,7 +415,10 @@ class MoodEngine(
      */
     suspend fun invalidateProfile(trackId: String) = withContext(Dispatchers.IO) {
         try {
-            if (trackId.isNotBlank()) moodDao.deleteMoodProfile(trackId)
+            if (trackId.isNotBlank()) {
+                moodDao.deleteMoodProfile(trackId)
+                invalidateProfileCache()
+            }
         } catch (_: Exception) {}
     }
 
@@ -444,7 +471,7 @@ class MoodEngine(
      *  Auto-DJ excludes these so the endless queue respects learned taste. */
     suspend fun penalizedTrackIds(): Set<String> =
         try {
-            moodDao.getAllMoodProfiles()
+            allProfiles()
                 .filter { it.listenFeedback <= -0.6 }
                 .map { it.trackId }
                 .toSet()
@@ -455,7 +482,7 @@ class MoodEngine(
     suspend fun getMoodMix(songs: List<Song>, mood: String, limit: Int = 40): List<Song>? =
         withContext(Dispatchers.Default) {
             if (songs.isEmpty()) return@withContext null
-            val profiles = moodDao.getAllMoodProfiles().associateBy { it.trackId }
+            val profiles = allProfiles().associateBy { it.trackId }
             if (profiles.isEmpty()) return@withContext null
 
             val learned = moodDao.getPlaylistProfile("learned:$mood")
@@ -607,7 +634,7 @@ class MoodEngine(
             ?: return@withContext emptyList()
         if (profile.sampleSize < 3) return@withContext emptyList()
 
-        val profiles = moodDao.getAllMoodProfiles().associateBy { it.trackId }
+        val profiles = allProfiles().associateBy { it.trackId }
         val tracksById = repository.getAllLibraryTracksSync().associateBy { it.id }
 
         songs.asSequence()

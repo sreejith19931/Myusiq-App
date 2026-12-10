@@ -64,6 +64,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.launch
@@ -171,6 +173,7 @@ class PlaybackService : MediaLibraryService() {
     var isUpdatingMetadataInPlace = false
     private var lastBluetoothConnectionTime: Long = 0L
     private var consecutiveErrorCount = 0
+    private var lastHistoryPrune = 0L
     
     var stopAfterCurrentTrack: Boolean = false
     private var isFadingForSleep = false
@@ -221,6 +224,14 @@ class PlaybackService : MediaLibraryService() {
     }
     private var wasPlayingBeforeFocusLoss = false
     private var lastMediaCommandTime = 0L
+    /** True while this service holds an audio-focus request. */
+    private var hasAudioFocus = false
+    /** Position restored from the last session, applied once the player is ready. */
+    private var pendingStartPositionMs = 0L
+    private var positionSaveJob: Job? = null
+
+    /** The player the user is hearing: the Cast player while casting, else the local one. */
+    private fun sessionPlayer(): Player = mediaSession?.player ?: exoPlayer
 
     private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
         when (focusChange) {
@@ -234,13 +245,15 @@ class PlaybackService : MediaLibraryService() {
             }
             AudioManager.AUDIOFOCUS_LOSS -> {
                 wasPlayingBeforeFocusLoss = false
-                exoPlayer.pause()
-                inactivePlayer.pause()
+                // Act on the session player so a cast session pauses too.
+                sessionPlayer().pause()
+                hasAudioFocus = false
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-                wasPlayingBeforeFocusLoss = exoPlayer.isPlaying
-                exoPlayer.pause()
-                inactivePlayer.pause()
+                val player = sessionPlayer()
+                wasPlayingBeforeFocusLoss = player.isPlaying
+                player.pause()
+                hasAudioFocus = false
             }
             AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
                 duckingFactor = 0.2f
@@ -258,23 +271,61 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /**
+     * Requests audio focus once for the life of the service. Every later call
+     * is a no-op while focus is held, so play, next, previous and a Bluetooth
+     * resume no longer build a new request each time.
+     */
     private fun requestAudioFocus(): Boolean {
+        if (hasAudioFocus) return true
         val attr = android.media.AudioAttributes.Builder()
             .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
             .build()
-        audioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-            .setAudioAttributes(attr)
-            .setAcceptsDelayedFocusGain(true)
-            .setOnAudioFocusChangeListener(audioFocusChangeListener)
-            .build()
+        if (audioFocusRequest == null) {
+            audioFocusRequest = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                .setAudioAttributes(attr)
+                .setAcceptsDelayedFocusGain(true)
+                .setOnAudioFocusChangeListener(audioFocusChangeListener)
+                .build()
+        }
         val res = audioManager.requestAudioFocus(audioFocusRequest!!)
-        
+
         if (res == AudioManager.AUDIOFOCUS_REQUEST_DELAYED) {
             wasPlayingBeforeFocusLoss = true
+            hasAudioFocus = true
             return true
         }
-        return res == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        hasAudioFocus = res == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+        return hasAudioFocus
+    }
+
+    /** Gives focus back once, so other apps can resume after Myusiq stops. */
+    private fun abandonAudioFocus() {
+        val request = audioFocusRequest ?: return
+        if (!hasAudioFocus) return
+        try {
+            audioManager.abandonAudioFocusRequest(request)
+        } catch (e: Exception) {
+            Log.w("PlaybackService", "Audio focus was already abandoned", e)
+        }
+        hasAudioFocus = false
+    }
+
+    /**
+     * Saves the position every 15 s while a track plays, so a kill from the
+     * recents list returns to the right place. Pausing and a track change
+     * still save at once through savePlaybackState().
+     */
+    private fun startPositionSaveLoop() {
+        positionSaveJob?.cancel()
+        positionSaveJob = serviceScope.launch {
+            while (isActive) {
+                delay(15_000)
+                val playing = withContext(Dispatchers.Main) { exoPlayer.isPlaying }
+                if (playing) savePlaybackState()
+            }
+        }
     }
     
     private fun fadeIn(player: ExoPlayer, duration: Long = 1000L) {
@@ -1485,6 +1536,7 @@ class PlaybackService : MediaLibraryService() {
             Log.d("PlaybackService", "POST_NOTIFICATIONS permission status: $status (0 is granted)")
         }
         restorePlaybackState()
+        startPositionSaveLoop()
         syncStateToWearables()
     }
 
@@ -1601,7 +1653,12 @@ class PlaybackService : MediaLibraryService() {
                 } else {
                     setReplayGain(player, 1.0f)
                 }
-                EqualizerManager.initEqualizer(applicationContext, player.audioSessionId)
+                // Building an AudioEffect chain is not UI work: keep it off
+                // the main thread so the transition does not stutter.
+                val sessionId = player.audioSessionId
+                serviceScope.launch(Dispatchers.Default) {
+                    EqualizerManager.initEqualizer(applicationContext, sessionId)
+                }
 
                 if (crossfadeAnimator?.isRunning != true) {
                     if (fadeInEnabled || (crossfadeEnabled && reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)) {
@@ -1645,6 +1702,13 @@ class PlaybackService : MediaLibraryService() {
                 if (exoPlayer !== player) return
                 if (playbackState == Player.STATE_READY) {
                     consecutiveErrorCount = 0
+                    // A restored track can report 0:00 before the buffer is
+                    // ready. Apply the saved place once, when it is.
+                    if (pendingStartPositionMs > 0L) {
+                        val target = pendingStartPositionMs
+                        pendingStartPositionMs = 0L
+                        if (player.currentPosition < 1_500L) player.seekTo(target)
+                    }
                     if (exoPlayer.isPlaying) {
                         startPlaybackMonitoring()
                     }
@@ -1696,35 +1760,24 @@ class PlaybackService : MediaLibraryService() {
                 
                 serviceScope.launch {
                     withContext(Dispatchers.Main) {
-                        if (consecutiveErrorCount >= 5) {
-                            // Actually stop: pausing breaks the skip cycle and
-                            // resets on the next successful STATE_READY.
-                            Toast.makeText(applicationContext, getString(R.string.playback_repeated_errors), Toast.LENGTH_LONG).show()
-                            player.pause()
-                            consecutiveErrorCount = 0
-                            return@withContext
+                        // Stop on the first error instead of skipping five
+                        // tracks. The user decides whether to go on: Next is
+                        // in the player and in the notification.
+                        player.pause()
+                        val message = when (error.errorCode) {
+                            PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> getString(R.string.playback_err_not_found)
+                            PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+                            PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> getString(R.string.playback_err_network)
+                            PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
+                            PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED -> getString(R.string.playback_err_codec)
+                            else -> getString(R.string.playback_err_generic)
                         }
-
-                        // Only toast the first error of a burst — a corrupted
-                        // batch would otherwise flash five toasts in 5 seconds.
-                        if (consecutiveErrorCount == 1) {
-                            val message = when (error.errorCode) {
-                                PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND -> getString(R.string.playback_err_not_found)
-                                PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
-                                PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED -> getString(R.string.playback_err_network)
-                                PlaybackException.ERROR_CODE_DECODER_INIT_FAILED,
-                                PlaybackException.ERROR_CODE_DECODER_QUERY_FAILED -> getString(R.string.playback_err_codec)
-                                else -> getString(R.string.playback_err_generic)
-                            }
-                            Toast.makeText(applicationContext, message, Toast.LENGTH_SHORT).show()
-                        }
-
-                        if (player.hasNextMediaItem()) {
-                            delay(1000.milliseconds)
-                            player.seekToNextMediaItem()
-                            player.prepare()
-                            player.play()
-                        }
+                        Toast.makeText(
+                            applicationContext,
+                            getString(R.string.playback_err_stopped, message),
+                            Toast.LENGTH_LONG,
+                        ).show()
+                        consecutiveErrorCount = 0
                     }
                 }
             }
@@ -2075,17 +2128,38 @@ class PlaybackService : MediaLibraryService() {
                 }
             }
 
-            withContext(Dispatchers.IO) {
-                val currentSong = item?.mediaId?.let { musicRepository.getTrackByIdSync(it) }
-                if (currentSong != null) {
-                    delay(10.seconds) // Track after 10 seconds of listening
-                    songHistoryDao.insertPlayEvent(SongHistory(
-                        songId = currentSong.id,
-                        title = currentSong.title,
-                        artist = currentSong.artist,
-                        durationMs = if (duration > 0) duration else 0L,
-                        timestamp = System.currentTimeMillis()
-                    ))
+            // A play is counted at half the track or 30 s, whichever comes
+            // first. Ten seconds counted a skip as a play and skewed the
+            // mixes. The wait uses the real position, so a paused track does
+            // not age into a play.
+            val currentSong = withContext(Dispatchers.IO) {
+                item?.mediaId?.let { musicRepository.getTrackByIdSync(it) }
+            }
+            if (currentSong != null) {
+                val playThresholdMs = if (duration > 0) minOf(30_000L, duration / 2) else 30_000L
+                while (trackingJob?.isActive == true) {
+                    delay(1_000)
+                    val position = withContext(Dispatchers.Main) {
+                        if (exoPlayer.isPlaying) exoPlayer.currentPosition else -1L
+                    }
+                    if (position >= playThresholdMs) {
+                        withContext(Dispatchers.IO) {
+                            songHistoryDao.insertPlayEvent(SongHistory(
+                                songId = currentSong.id,
+                                title = currentSong.title,
+                                artist = currentSong.artist,
+                                durationMs = if (duration > 0) duration else 0L,
+                                timestamp = System.currentTimeMillis()
+                            ))
+                            // Keep the history table small, at most once a day.
+                            val now = System.currentTimeMillis()
+                            if (now - lastHistoryPrune > 24L * 60 * 60 * 1000) {
+                                lastHistoryPrune = now
+                                songHistoryDao.pruneBefore(now - 365L * 24 * 60 * 60 * 1000)
+                            }
+                        }
+                        break
+                    }
                 }
             }
 
@@ -2226,12 +2300,37 @@ class PlaybackService : MediaLibraryService() {
         }
     }
 
+    /** Same data as savePlaybackState(), awaited, for onDestroy(). */
+    private suspend fun savePlaybackStateNow() {
+        val item = withContext(Dispatchers.Main) { exoPlayer.currentMediaItem }
+        val pos = withContext(Dispatchers.Main) { exoPlayer.currentPosition.toLong() }
+        val count = withContext(Dispatchers.Main) { exoPlayer.mediaItemCount }
+        val paths = mutableListOf<String>()
+        for (i in 0 until count) {
+            val mediaItem = withContext(Dispatchers.Main) { exoPlayer.getMediaItemAt(i) }
+            val path = mediaItem.mediaMetadata.extras?.getString("path")
+                ?: mediaItem.requestMetadata.mediaUri?.path
+                ?: mediaItem.localConfiguration?.uri?.path
+            if (!path.isNullOrBlank()) paths.add(path)
+        }
+        val currentPath = item?.mediaMetadata?.extras?.getString("path")
+            ?: item?.requestMetadata?.mediaUri?.path
+            ?: item?.localConfiguration?.uri?.path
+        if (currentPath.isNullOrBlank()) return
+        withContext(Dispatchers.IO) {
+            persistence.saveLastSongPath(currentPath)
+            persistence.saveLastPosition(pos)
+            if (paths.isNotEmpty()) persistence.saveCurrentQueue(paths)
+        }
+    }
+
     private fun restorePlaybackState() {
         serviceScope.launch {
             val restoredData = loadSavedQueueData()
             if (restoredData != null) {
                 withContext(Dispatchers.Main) {
                     if (playerA.mediaItemCount == 0 && playerB.mediaItemCount == 0) {
+                        pendingStartPositionMs = restoredData.startPositionMs.coerceAtLeast(0L)
                         playerA.setMediaItems(restoredData.mediaItems, restoredData.startIndex, restoredData.startPositionMs)
                         playerA.playWhenReady = false
                         playerA.prepare()
@@ -2245,11 +2344,22 @@ class PlaybackService : MediaLibraryService() {
 
     override fun onDestroy() {
         if (activeInstance?.get() === this) activeInstance = null
+        // Save the place before the scope dies, then give focus back.
+        try {
+            kotlinx.coroutines.runBlocking { withTimeoutOrNull(2_000) { savePlaybackStateNow() } }
+        } catch (e: Exception) {
+            Log.w("PlaybackService", "Could not save the position on destroy", e)
+        }
+        abandonAudioFocus()
+        positionSaveJob?.cancel()
         serviceScope.cancel()
         trackingJob?.cancel()
         playbackMonitorJob?.cancel()
         playerA.release()
         playerB.release()
+        // The effects chain belongs to the service, not to a screen, so it
+        // is released here and not only in the ViewModel.
+        EqualizerManager.release()
         mediaSession?.release()
         try {
             audioManager.unregisterAudioDeviceCallback(audioDeviceCallback)
@@ -2380,12 +2490,18 @@ class PlaybackService : MediaLibraryService() {
     }
 
     private fun createNotificationChannel() {
-        val name = "Playback"
-        val descriptionText = "Music playback controls"
-        val importance = NotificationManager.IMPORTANCE_LOW
-        val channel = NotificationChannel("PLAYBACK_CHANNEL", name, importance).apply {
-            description = descriptionText
+        // DEFAULT, not LOW: several phone brands (Xiaomi, HyperOS) leave a LOW
+        // importance media notification out of the shade and the lock screen,
+        // so no media card appeared even though the session was correct.
+        val importance = NotificationManager.IMPORTANCE_DEFAULT
+        val channel = NotificationChannel(
+            "PLAYBACK_CHANNEL",
+            getString(R.string.playback_channel_name),
+            importance,
+        ).apply {
+            description = getString(R.string.playback_channel_description)
             setShowBadge(false)
+            lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
         }
         val notificationManager: NotificationManager =
             getSystemService(NOTIFICATION_SERVICE) as NotificationManager

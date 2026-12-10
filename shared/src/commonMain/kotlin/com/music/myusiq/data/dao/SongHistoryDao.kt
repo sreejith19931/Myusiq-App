@@ -49,8 +49,19 @@ interface SongHistoryDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertHistory(history: List<SongHistory>)
 
-    @Query("SELECT songId, COUNT(*) as playCount FROM song_history WHERE strftime('%H', timestamp / 1000, 'unixepoch', 'localtime') BETWEEN :startHour AND :endHour GROUP BY songId ORDER BY playCount DESC LIMIT :limit")
-    suspend fun getSongIdsByTimeRange(startHour: String, endHour: String, limit: Int): List<PlayCountInfo>
+    /**
+     * Time-of-day mix. The timestamp window comes first, so the timestamp
+     * index does the work and strftime only looks at a bounded set of rows.
+     */
+    @Query("SELECT songId, COUNT(*) as playCount FROM song_history WHERE timestamp >= :sinceMs AND strftime('%H', timestamp / 1000, 'unixepoch', 'localtime') BETWEEN :startHour AND :endHour GROUP BY songId ORDER BY playCount DESC LIMIT :limit")
+    suspend fun getSongIdsByTimeRange(sinceMs: Long, startHour: String, endHour: String, limit: Int): List<PlayCountInfo>
+
+    /** Drops history older than [cutoffMs]. Returns the number of rows removed. */
+    @Query("DELETE FROM song_history WHERE timestamp < :cutoffMs")
+    suspend fun pruneBefore(cutoffMs: Long): Int
+
+    @Query("SELECT COUNT(*) FROM song_history")
+    suspend fun getRowCount(): Int
 
     @Query("DELETE FROM song_history")
     suspend fun deleteAllHistory()

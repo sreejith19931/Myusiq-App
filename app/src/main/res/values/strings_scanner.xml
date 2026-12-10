@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <plurals name="scan_unreadable_folders">
+        <item quantity="one">%1$d folder could not be read. Some songs may be missing.</item>
+        <item quantity="other">%1$d folders could not be read. Some songs may be missing.</item>
+    </plurals>
+</resources>

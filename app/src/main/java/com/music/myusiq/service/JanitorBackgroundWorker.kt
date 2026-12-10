@@ -1,12 +1,17 @@
 package com.music.myusiq.service
 
+import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.net.Uri
+import android.os.Build
+import android.util.Log
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import androidx.work.CoroutineWorker
 import androidx.work.ListenableWorker
 import androidx.work.WorkerParameters
@@ -34,6 +39,7 @@ class JanitorBackgroundWorker(
 
     override suspend fun doWork(): ListenableWorker.Result {
         return try {
+            removeStaleTempArt()
             val rawSongs = AndroidMusicScanner(context).scanAllSongs()
             val songs = rawSongs.map { raw ->
                 Song(
@@ -72,46 +78,92 @@ class JanitorBackgroundWorker(
                 // directly instead of re-running the entire network scan.
                 com.music.myusiq.utils.JanitorResultsCache.save(context, results)
                 showJanitorNotification(results.size)
+            } else {
+                Log.i(TAG, "Background janitor scan finished with nothing to review")
             }
 
             ListenableWorker.Result.success()
-        } catch (_: Exception) {
+        } catch (e: Exception) {
+            // A failure used to vanish without a trace; log it so the reason
+            // (no network, unreadable folder, full disk) can be found.
+            Log.e(TAG, "Background janitor scan failed", e)
             ListenableWorker.Result.failure()
+        }
+    }
+
+    /** Deletes artwork files left behind by older versions or a killed run. */
+    private fun removeStaleTempArt() {
+        try {
+            context.cacheDir.listFiles()?.forEach { file ->
+                if (file.isFile && (file.name.startsWith(TEMP_ART_PREFIX) || file.name == TEMP_ART_NAME)) {
+                    if (!file.delete()) Log.w(TAG, "Could not delete ${file.name}")
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "Could not clean the artwork cache", e)
         }
     }
 
     private suspend fun downloadAndCacheImage(context: Context, imageUrl: String): Uri? {
         return withContext(Dispatchers.IO) {
             var connection: HttpURLConnection? = null
+            // One fixed file instead of one per artwork: a weekly scan used to
+            // leave a new temp_art_<timestamp>.jpg in the cache for every hit.
+            val tempFile = File(context.cacheDir, TEMP_ART_NAME)
             try {
                 val url = URL(imageUrl)
                 connection = url.openConnection() as HttpURLConnection
                 connection.connectTimeout = 5000
                 connection.readTimeout = 5000
-                val tempFile = File(context.cacheDir, "temp_art_${System.currentTimeMillis()}.jpg")
                 connection.inputStream.use { input ->
                     tempFile.outputStream().use { output ->
                         input.copyTo(output)
                     }
                 }
                 Uri.fromFile(tempFile)
-            } catch (_: Exception) { null }
-            finally {
+            } catch (e: Exception) {
+                Log.w(TAG, "Could not download artwork: $imageUrl", e)
+                try {
+                    if (tempFile.exists()) tempFile.delete()
+                } catch (_: Exception) {
+                }
+                null
+            } finally {
                 connection?.disconnect()
             }
         }
     }
 
+    private fun canPostNotifications(): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
+        return ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.POST_NOTIFICATIONS
+        ) == PackageManager.PERMISSION_GRANTED
+    }
+
     private fun showJanitorNotification(count: Int) {
+        // Without the permission the post is dropped by the system, so the
+        // result would be lost without a trace. The results are already in
+        // JanitorResultsCache, which the Library Janitor screen reads, so
+        // skipping the notification is safe; log it so the case is visible.
+        if (!canPostNotifications()) {
+            Log.i(
+                TAG,
+                "POST_NOTIFICATIONS not granted; $count janitor results kept in the cache for the in-app review sheet",
+            )
+            return
+        }
+
         val notificationManager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        val channelId = "janitor_background_channel"
+        val channelId = CHANNEL_ID
 
         val channel = NotificationChannel(
             channelId,
-            "Library Janitor Background Scans",
+            context.getString(R.string.janitor_channel_name),
             NotificationManager.IMPORTANCE_DEFAULT
         ).apply {
-            description = "Notifications when library metadata updates or album artwork are ready for review."
+            description = context.getString(R.string.janitor_channel_desc)
         }
         notificationManager.createNotificationChannel(channel)
 
@@ -129,13 +181,20 @@ class JanitorBackgroundWorker(
 
         val notification = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_music_note_2)
-            .setContentTitle("Library Janitor Updates Ready")
-            .setContentText("Found $count tracks needing metadata or artwork updates. Tap to review.")
+            .setContentTitle(context.getString(R.string.janitor_notification_title))
+            .setContentText(context.getString(R.string.janitor_notification_body, count))
             .setContentIntent(pendingIntent)
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
             .build()
 
         notificationManager.notify(1001, notification)
+    }
+
+    private companion object {
+        const val TAG = "JanitorWorker"
+        const val CHANNEL_ID = "janitor_background_channel"
+        const val TEMP_ART_NAME = "janitor_temp_art.jpg"
+        const val TEMP_ART_PREFIX = "temp_art_"
     }
 }

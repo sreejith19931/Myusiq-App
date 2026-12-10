@@ -9,15 +9,22 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 class SearchUseCase(context: Context) {
-    private val searchDao = DatabaseProvider.getDatabase(context).searchHistoryDao()
+    // The database is opened inside the IO blocks. A field initialiser ran on
+    // the main thread and made the first search wait for a cold open (and any
+    // pending migration).
+    private val appContext = context.applicationContext
+
+    private fun searchDao() = DatabaseProvider.getDatabase(appContext).searchHistoryDao()
 
     suspend fun getRecentSearches(limit: Int): List<String> = withContext(Dispatchers.IO) {
-        searchDao.getRecentSearches(limit)
+        searchDao().getRecentSearches(limit)
     }
 
     suspend fun saveSearchQuery(query: String) = withContext(Dispatchers.IO) {
         if (query.length >= 3) {
-            searchDao.upsertSearch(SearchHistory(query))
+            searchDao().upsertSearch(SearchHistory(query))
+            // Keep the table bounded: the newest 100 queries only.
+            searchDao().trimToNewest(100)
         }
     }
 

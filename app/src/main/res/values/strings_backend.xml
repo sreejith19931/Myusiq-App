@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for the playback and data-layer fixes. -->
+<resources>
+    <string name="playback_err_stopped">%1$s. Playback stopped – tap Next to skip.</string>
+    <string name="restore_folders_missing">%1$d restored folders cannot be read on this phone. Pick your folders again in Settings.</string>
+    <string name="add_to_playlist_failed">Could not add the track to the playlist</string>
+    <string name="playback_channel_name">Playback</string>
+    <string name="playback_channel_description">Music playback controls</string>
+    <string name="tracks_batch_actions">Batch Actions (%1$d items)</string>
+    <string name="tracks_batch_edit">Batch Edit (%1$d tracks)</string>
+    <string name="tracks_added_to_playlist">Added %1$d tracks to %2$s</string>
+    <string name="tracks_delete_title">Delete tracks?</string>
+    <string name="tracks_delete_message">Are you sure you want to delete %1$d tracks from your device? This cannot be undone.</string>
+    <string name="tracks_option_edit_metadata">Edit Metadata</string>
+    <string name="tracks_option_delete_device">Delete from Device</string>
+    <string name="tracks_clear_selection">Clear Selection</string>
+    <string name="folder_chip">Folder</string>
+    <string name="removed_from_playlist">Removed from playlist</string>
+    <string name="lyrics_no_poster">No lyrics available to create poster</string>
+    <string name="lyrics_max_lines">Maximum 4 lines allowed</string>
+    <string name="lyrics_select_lines">Select lines below</string>
+    <string name="lyrics_poster_share_failed">Failed to share lyric poster</string>
+    <string name="folder_playing_contents">Playing folder contents</string>
+    <string name="folder_no_audio">No valid audio tracks found in this directory</string>
+    <string name="queue_header_track_of">Track %1$d / %2$d</string>
+    <plurals name="queue_tracks_count">
+        <item quantity="one">%1$d Track</item>
+        <item quantity="other">%1$d Tracks</item>
+    </plurals>
+    <string name="playback_error_skip">Skip</string>
+    <string name="playback_error_remove">Remove from library</string>
+</resources>

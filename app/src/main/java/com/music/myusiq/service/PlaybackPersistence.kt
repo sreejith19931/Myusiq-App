@@ -14,6 +14,63 @@ import com.music.myusiq.utils.PlatformUtils
 
 val Context.playbackDataStore: DataStore<Preferences> by preferencesDataStore(name = "player_prefs_v4")
 
+/**
+ * Encodes the saved queue as a small JSON array of strings, and reads the old
+ * "a|b|c" form left by 1.8.x builds. A file name can contain a pipe, so the
+ * old form split real paths in two (fix list item 14). Pure Kotlin, so a plain
+ * JVM test covers it.
+ */
+object QueueCodec {
+
+    fun encode(paths: List<String>): String = buildString {
+        append('[')
+        paths.forEachIndexed { index, path ->
+            if (index > 0) append(',')
+            append('"')
+            path.forEach { ch ->
+                when (ch) {
+                    '\\' -> append("\\\\")
+                    '"' -> append("\\\"")
+                    else -> append(ch)
+                }
+            }
+            append('"')
+        }
+        append(']')
+    }
+
+    fun decode(raw: String): List<String> {
+        val text = raw.trim()
+        if (text.isEmpty()) return emptyList()
+        if (!text.startsWith("[")) {
+            // The old form.
+            return text.split("|").filter { it.isNotEmpty() }
+        }
+        val out = mutableListOf<String>()
+        val current = StringBuilder()
+        var inString = false
+        var escaped = false
+        for (ch in text) {
+            when {
+                escaped -> {
+                    current.append(ch)
+                    escaped = false
+                }
+                ch == '\\' && inString -> escaped = true
+                ch == '"' -> {
+                    if (inString) {
+                        out.add(current.toString())
+                        current.setLength(0)
+                    }
+                    inString = !inString
+                }
+                inString -> current.append(ch)
+            }
+        }
+        return out.filter { it.isNotEmpty() }
+    }
+}
+
 class PlaybackPersistence(private val context: Context) {
 
     companion object {
@@ -44,18 +101,24 @@ class PlaybackPersistence(private val context: Context) {
         preferences[KEY_LAST_POSITION] ?: 0L
     }
 
+    /**
+     * The queue is stored as a JSON array. A file name can contain a pipe, so
+     * the old "a|b|c" form split real paths in two.
+     */
     suspend fun saveCurrentQueue(queuePaths: List<String>) {
         val normalizedPaths = queuePaths.map { PlatformUtils.normalizePath(it) }
-        val pathString = normalizedPaths.joinToString(separator = "|")
+        val encoded = QueueCodec.encode(normalizedPaths)
         context.playbackDataStore.edit { preferences ->
-            preferences[KEY_SAVED_QUEUE_PATHS] = pathString
+            preferences[KEY_SAVED_QUEUE_PATHS] = encoded
         }
     }
 
     suspend fun getSavedQueuePaths(): List<String> {
         val prefs = context.playbackDataStore.data.firstOrNull() ?: return emptyList()
-        val pathString = prefs[KEY_SAVED_QUEUE_PATHS] ?: return emptyList()
-        if (pathString.isEmpty()) return emptyList()
-        return pathString.split("|")
+        val raw = prefs[KEY_SAVED_QUEUE_PATHS] ?: return emptyList()
+        if (raw.isEmpty()) return emptyList()
+        return QueueCodec.decode(raw)
     }
+
+
 }

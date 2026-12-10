@@ -20,7 +20,6 @@ class PermissionManager(private val activity: AppCompatActivity) {
     var onStoragePermissionGranted: (() -> Unit)? = null
     var onStoragePermissionDenied: (() -> Unit)? = null
     var onNotificationPermissionResult: ((Boolean) -> Unit)? = null
-    var onAudioPermissionResult: ((Boolean) -> Unit)? = null
 
     val storagePermissionLauncher = activity.registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
@@ -32,13 +31,6 @@ class PermissionManager(private val activity: AppCompatActivity) {
         ActivityResultContracts.RequestPermission(),
     ) { isGranted ->
         onNotificationPermissionResult?.invoke(isGranted)
-    }
-
-    val audioPermissionLauncher = activity.registerForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) { results ->
-        val granted = results.isNotEmpty() && results.values.all { it }
-        onAudioPermissionResult?.invoke(granted)
     }
 
     fun mediaPermission(): String =
@@ -69,21 +61,6 @@ class PermissionManager(private val activity: AppCompatActivity) {
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-        }
-    }
-
-    fun checkAndRequestAudioPermission() {
-        val permissions = mutableListOf(Manifest.permission.RECORD_AUDIO)
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            permissions.add(Manifest.permission.BLUETOOTH_CONNECT)
-        }
-        val missing = permissions.filter {
-            ContextCompat.checkSelfPermission(activity, it) != PackageManager.PERMISSION_GRANTED
-        }
-        if (missing.isEmpty()) {
-            onAudioPermissionResult?.invoke(true)
-        } else {
-            audioPermissionLauncher.launch(missing.toTypedArray())
         }
     }
 

@@ -131,6 +131,14 @@ object LibrarySchema {
         )
     }
 
+    /**
+     * 18 → 19: the `songs` table is not read or written by any DAO, so it is
+     * dropped instead of being carried along in every schema.
+     */
+    fun migrate18to19(session: SchemaSession) {
+        session.exec("DROP TABLE IF EXISTS `songs`")
+    }
+
     /** Full catch-up used by the 1..12 → 18 path and by the migration test. */
     fun migrateTo18(session: SchemaSession) {
         ensureSchemaIntegrity(session)

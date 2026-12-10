@@ -2,6 +2,10 @@ package com.music.myusiq.utils
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.net.Uri
+import android.util.Log
+import androidx.documentfile.provider.DocumentFile
+import androidx.room.withTransaction
 import com.music.myusiq.DatabaseProvider
 import com.music.myusiq.domain.models.Playlist
 import com.music.myusiq.domain.models.PlaylistTrackCrossRef
@@ -28,6 +32,8 @@ import java.io.OutputStream
  */
 object BackupManager {
 
+    private const val TAG = "BackupManager"
+
     /** REPLACE clears the current user data first; MERGE adds to it. */
     enum class RestoreMode { REPLACE, MERGE }
 
@@ -37,6 +43,12 @@ object BackupManager {
             val favorites: Int,
             val historyEntries: Int,
             val mode: RestoreMode,
+            /**
+             * Folders from the backup that cannot be read on this device. A
+             * restored library is empty when its folders do not resolve, so
+             * the caller must tell the user.
+             */
+            val missingFolders: Int = 0,
         ) : RestoreResult
 
         /** The file is encrypted and no password was given. */
@@ -54,6 +66,9 @@ object BackupManager {
     private const val PREFS_APP = "app_prefs"
     private const val PREFS_FOLDERS = "music_player_folders"
     private const val STRING_SET_SEPARATOR = "\n"
+
+    /** Key in [PREFS_FOLDERS] that holds the tree URIs the user picked. */
+    private const val KEY_ALLOWED_FOLDER_URIS = "scannable_folder_uris"
 
     // ---------------------------------------------------------------- export
 
@@ -154,6 +169,15 @@ object BackupManager {
         }
     }
 
+    /**
+     * Writes a backup payload into the database.
+     *
+     * Every database write runs inside ONE Room transaction: a failure in the
+     * middle (full disk, killed process, bad row) rolls the whole restore back
+     * and the user keeps the library they had. Preferences are written with
+     * SharedPreferences, which Room cannot cover; they are applied only after
+     * the database part has committed.
+     */
     private suspend fun apply(
         context: Context,
         payload: BackupPayload,
@@ -174,61 +198,71 @@ object BackupManager {
 
         var playlistCount = 0
 
-        if (mode == RestoreMode.REPLACE) {
-            playlistDao.deleteAllCrossRefs()
-            playlistDao.deleteAllPlaylists()
-            playlistDao.clearAllFavorites()
-            historyDao.deleteAllHistory()
-            songDao.deleteAllOverrides()
-            songDao.deleteAllLyricsOverrides()
-            smartDao.deleteAll()
-            moodDao.clearMoodProfiles()
-            moodDao.clearPlaylistProfiles()
-        } else {
-            smart.forEach { entry ->
-                val existing = smartDao.getAllSync().any { it.name.equals(entry.name, ignoreCase = true) }
-                if (existing) return@forEach
-                smartDao.insert(entry.copy(id = 0))
+        try {
+            db.withTransaction {
+                if (mode == RestoreMode.REPLACE) {
+                    playlistDao.deleteAllCrossRefs()
+                    playlistDao.deleteAllPlaylists()
+                    playlistDao.clearAllFavorites()
+                    historyDao.deleteAllHistory()
+                    songDao.deleteAllOverrides()
+                    songDao.deleteAllLyricsOverrides()
+                    smartDao.deleteAll()
+                    moodDao.clearMoodProfiles()
+                    moodDao.clearPlaylistProfiles()
+                } else {
+                    val existingNames = smartDao.getAllSync().map { it.name.lowercase() }.toMutableSet()
+                    smart.forEach { entry ->
+                        if (!existingNames.add(entry.name.lowercase())) return@forEach
+                        smartDao.insert(entry.copy(id = 0))
+                    }
+                }
+
+                if (favorites.isNotEmpty()) playlistDao.insertLibraryTracks(favorites)
+
+                // Only the favorite flag matters here; a scan owns the other columns.
+                payload.tracks.orEmpty().filter { it.isFavorite }.forEach { track ->
+                    track.id?.let { playlistDao.updateFavoriteStatus(it, true) }
+                }
+
+                if (history.isNotEmpty()) {
+                    historyDao.insertHistory(history.map { it.copy(id = 0) })
+                }
+                if (overrides.isNotEmpty()) songDao.insertSongOverrides(overrides)
+                if (lyrics.isNotEmpty()) songDao.insertLyricsOverrides(lyrics)
+
+                if (mode == RestoreMode.REPLACE) {
+                    if (smart.isNotEmpty()) smart.forEach { smartDao.insert(it.copy(id = 0)) }
+                    payload.moodProfiles.orEmpty().mapNotNull(BackupMapper::moodProfile)
+                        .forEach { moodDao.upsertMoodProfile(it) }
+                    payload.playlistProfiles.orEmpty().mapNotNull(BackupMapper::playlistProfile)
+                        .forEach { moodDao.upsertPlaylistProfile(it) }
+                }
+
+                payload.playlists.orEmpty().forEach { entry ->
+                    val name = entry.name?.takeIf { it.isNotBlank() } ?: return@forEach
+                    val newId = playlistDao.createPlaylist(
+                        Playlist(id = 0, name = name, createdAt = entry.createdAt.takeIf { it > 0 } ?: System.currentTimeMillis()),
+                    )
+                    val refs = entry.tracks.orEmpty().mapNotNull { track ->
+                        val id = track.trackId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
+                        PlaylistTrackCrossRef(playlistId = newId, trackId = id, position = track.position)
+                    }
+                    if (refs.isNotEmpty()) playlistDao.insertPlaylistTrackCrossRefs(refs)
+                    playlistCount++
+                }
             }
+        } catch (e: Exception) {
+            // Room rolled the transaction back: the old library is intact.
+            Log.e(TAG, "Restore failed and was rolled back", e)
+            return RestoreResult.Failed(e.message ?: e.javaClass.simpleName)
         }
 
-        if (favorites.isNotEmpty()) playlistDao.insertLibraryTracks(favorites)
-
-        // Only the favorite flag matters here; a scan owns the other columns.
-        payload.tracks.orEmpty().filter { it.isFavorite }.forEach { track ->
-            track.id?.let { playlistDao.updateFavoriteStatus(it, true) }
-        }
-
-        if (history.isNotEmpty()) {
-            historyDao.insertHistory(history.map { it.copy(id = 0) })
-        }
-        if (overrides.isNotEmpty()) songDao.insertSongOverrides(overrides)
-        if (lyrics.isNotEmpty()) songDao.insertLyricsOverrides(lyrics)
-
-        if (mode == RestoreMode.REPLACE) {
-            if (smart.isNotEmpty()) smart.forEach { smartDao.insert(it.copy(id = 0)) }
-            payload.moodProfiles.orEmpty().mapNotNull(BackupMapper::moodProfile)
-                .forEach { moodDao.upsertMoodProfile(it) }
-            payload.playlistProfiles.orEmpty().mapNotNull(BackupMapper::playlistProfile)
-                .forEach { moodDao.upsertPlaylistProfile(it) }
-        }
-
-        payload.playlists.orEmpty().forEach { entry ->
-            val name = entry.name?.takeIf { it.isNotBlank() } ?: return@forEach
-            val newId = playlistDao.createPlaylist(
-                Playlist(id = 0, name = name, createdAt = entry.createdAt.takeIf { it > 0 } ?: System.currentTimeMillis()),
-            )
-            val refs = entry.tracks.orEmpty().mapNotNull { track ->
-                val id = track.trackId?.takeIf { it.isNotBlank() } ?: return@mapNotNull null
-                PlaylistTrackCrossRef(playlistId = newId, trackId = id, position = track.position)
-            }
-            if (refs.isNotEmpty()) playlistDao.insertPlaylistTrackCrossRefs(refs)
-            playlistCount++
-        }
-
+        var missingFolders = 0
         if (mode == RestoreMode.REPLACE) {
             applyPrefs(context, PREFS_APP, payload.prefs.orEmpty())
             applyPrefs(context, PREFS_FOLDERS, payload.folders.orEmpty())
+            missingFolders = countUnreadableFolders(context)
         }
 
         return RestoreResult.Success(
@@ -236,8 +270,50 @@ object BackupManager {
             favorites = payload.tracks.orEmpty().count { it.isFavorite },
             historyEntries = history.size,
             mode = mode,
+            missingFolders = missingFolders,
         )
     }
+
+    // --------------------------------------------------------------- folders
+
+    /** Folder URIs that the just-restored backup expects to scan. */
+    private fun restoredFolderUris(context: Context): List<String> {
+        val prefs = context.getSharedPreferences(PREFS_FOLDERS, Context.MODE_PRIVATE)
+        return prefs.getStringSet(KEY_ALLOWED_FOLDER_URIS, emptySet())
+            .orEmpty()
+            .filter { it.isNotBlank() }
+            .toList()
+    }
+
+    /**
+     * Counts restored folder URIs that cannot be read on this device.
+     *
+     * A tree permission is only valid on the device that granted it, so a
+     * backup moved to a new phone restores URIs that resolve to nothing. The
+     * library then scans empty, and the user needs to know why.
+     */
+    private fun countUnreadableFolders(context: Context): Int {
+        val uris = restoredFolderUris(context)
+        if (uris.isEmpty()) return 0
+        val persisted = context.contentResolver.persistedUriPermissions
+            .filter { it.isReadPermission }
+            .map { it.uri.toString() }
+            .toSet()
+        return countUnreadable(uris) { raw ->
+            if (raw in persisted) {
+                true
+            } else {
+                val uri = runCatching { Uri.parse(raw) }.getOrNull()
+                uri != null && runCatching {
+                    DocumentFile.fromTreeUri(context, uri)?.canRead() == true
+                }.getOrDefault(false)
+            }
+        }
+    }
+
+    /** Pure part of the folder check, so it has a unit test. */
+    internal fun countUnreadable(uris: Collection<String>, canRead: (String) -> Boolean): Int =
+        uris.count { !canRead(it) }
 
     // ----------------------------------------------------------------- prefs
 

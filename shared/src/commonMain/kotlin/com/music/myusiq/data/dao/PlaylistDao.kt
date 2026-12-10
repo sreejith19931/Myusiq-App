@@ -30,6 +30,51 @@ interface PlaylistDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     suspend fun addTrackToPlaylist(crossRef: PlaylistTrackCrossRef)
 
+    @Query("SELECT * FROM playlist_track_cross_ref WHERE playlistId = :playlistId AND trackId = :trackId LIMIT 1")
+    suspend fun getCrossRef(playlistId: Long, trackId: String): PlaylistTrackCrossRef?
+
+    /**
+     * Reads the next position and inserts as one transaction. Two adds at the
+     * same time can no longer take the same position and scramble the order.
+     */
+    @Transaction
+    suspend fun addTrackAtEnd(crossRef: PlaylistTrackCrossRef): Boolean {
+        if (getCrossRef(crossRef.playlistId, crossRef.trackId) != null) return false
+        val position = getNextPlaylistPosition(crossRef.playlistId)
+        addTrackToPlaylist(crossRef.copy(position = position))
+        return true
+    }
+
+    /** Bulk form of [addTrackAtEnd]: one transaction, one position range. */
+    @Transaction
+    suspend fun addTracksAtEnd(refs: List<PlaylistTrackCrossRef>): Int {
+        if (refs.isEmpty()) return 0
+        var position = getNextPlaylistPosition(refs.first().playlistId)
+        var added = 0
+        for (ref in refs) {
+            if (getCrossRef(ref.playlistId, ref.trackId) != null) continue
+            addTrackToPlaylist(ref.copy(position = position))
+            position++
+            added++
+        }
+        return added
+    }
+
+    @Query("DELETE FROM playlist_track_cross_ref WHERE playlistId = :playlistId")
+    suspend fun deletePlaylistCrossRefs(playlistId: Long)
+
+    /** The mood profile for a playlist is stored under "playlist:<id>". */
+    @Query("DELETE FROM playlist_profiles WHERE profileKey = 'playlist:' || :playlistId OR profileKey = CAST(:playlistId AS TEXT)")
+    suspend fun deletePlaylistMoodProfile(playlistId: Long)
+
+    /** Removes the playlist, its rows and its mood profile together. */
+    @Transaction
+    suspend fun deletePlaylistCompletely(playlistId: Long) {
+        deletePlaylistCrossRefs(playlistId)
+        deletePlaylistMoodProfile(playlistId)
+        deletePlaylist(playlistId)
+    }
+
     /** Playlist tracks in their manual order (drag-reorder aware). */
     @Query("SELECT t.* FROM library_tracks t INNER JOIN playlist_track_cross_ref r ON t.id = r.trackId WHERE r.playlistId = :playlistId ORDER BY r.position")
     fun getOrderedPlaylistTracks(playlistId: Long): Flow<List<TrackEntity>>

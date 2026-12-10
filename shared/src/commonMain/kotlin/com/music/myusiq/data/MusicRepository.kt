@@ -42,27 +42,27 @@ class MusicRepository(
             effectiveAllowedPaths.any { allowed -> bl == allowed || PathMatch.isUnder(allowed, bl) }
         }.toSet()
         
-        rawSongs.asSequence().filter { raw ->
+        // The path is normalised once per song and carried to the row builder,
+        // instead of being rebuilt in the filter and again in the map.
+        rawSongs.asSequence().mapNotNull { raw ->
             val normPath = PlatformUtils.normalizePath(raw.path)
             val normPathLower = normPath.lowercase()
-            
+
             // Filter short audio
-            if (filterShortAudio && (raw.duration in 1..29999)) return@filter false
-            
+            if (filterShortAudio && (raw.duration in 1..29999)) return@mapNotNull null
+
             // Check allowed folders
             val isAllowed = effectiveAllowedPaths.isEmpty() || effectiveAllowedPaths.any { PathMatch.isUnder(normPathLower, it) }
-            if (!isAllowed) return@filter false
-            
+            if (!isAllowed) return@mapNotNull null
+
             // Check blacklist: substring match so keyword entries from the
             // exclusion chips ("whatsapp audio", "voice recorder", ...) also
             // apply, not just absolute directory paths.
             val parentFolder = normPath.substringBeforeLast('/', "").lowercase()
-            if (effectiveBlacklist.any { PathMatch.matchesExclusion(parentFolder, it) }) return@filter false
-            
-            true
-        }.map { raw ->
-            val normPath = PlatformUtils.normalizePath(raw.path)
-            val normPathLower = normPath.lowercase()
+            if (effectiveBlacklist.any { PathMatch.matchesExclusion(parentFolder, it) }) return@mapNotNull null
+
+            Triple(raw, normPath, normPathLower)
+        }.map { (raw, normPath, normPathLower) ->
             val override = overrides[normPathLower]
             
             Song(
@@ -144,11 +144,14 @@ class MusicRepository(
     suspend fun getTrackByIdSync(trackId: String) = playlistDao.getTrackByIdSync(trackId)
     suspend fun updateFavoriteStatus(trackId: String, isFavorite: Boolean) = playlistDao.updateFavoriteStatus(trackId, isFavorite)
     suspend fun createPlaylist(playlist: Playlist) = playlistDao.createPlaylist(playlist)
-    suspend fun addTrackToPlaylist(crossRef: PlaylistTrackCrossRef) = playlistDao.addTrackToPlaylist(crossRef)
+    /** Position and insert in one transaction; returns false when the row exists. */
+    suspend fun addTrackToPlaylist(crossRef: PlaylistTrackCrossRef): Boolean = playlistDao.addTrackAtEnd(crossRef)
+    suspend fun addTracksToPlaylist(refs: List<PlaylistTrackCrossRef>): Int = playlistDao.addTracksAtEnd(refs)
     suspend fun getNextPlaylistPosition(playlistId: Long) = playlistDao.getNextPlaylistPosition(playlistId)
     suspend fun reorderPlaylistTracks(playlistId: Long, trackIds: List<String>) = playlistDao.reorderPlaylistTracks(playlistId, trackIds)
     fun getOrderedPlaylistTracks(playlistId: Long) = playlistDao.getOrderedPlaylistTracks(playlistId)
-    suspend fun deletePlaylist(playlistId: Long) = playlistDao.deletePlaylist(playlistId)
+    /** Deletes the playlist, its rows and its mood profile in one transaction. */
+    suspend fun deletePlaylist(playlistId: Long) = playlistDao.deletePlaylistCompletely(playlistId)
     suspend fun removeTrackFromPlaylist(playlistId: Long, trackId: String) = playlistDao.removeTrackFromPlaylist(playlistId, trackId)
     suspend fun removeTrackFromAllPlaylists(trackId: String) = playlistDao.removeTrackFromAllPlaylists(trackId)
     suspend fun deleteLibraryTrack(trackId: String) = playlistDao.deleteLibraryTrack(trackId)
@@ -163,7 +166,21 @@ class MusicRepository(
     suspend fun getRecentSongsByTimeRange(startHour: Int, endHour: Int, limit: Int = 20): List<String> {
         val s = startHour.toString().padStart(2, '0')
         val e = endHour.toString().padStart(2, '0')
-        return songHistoryDao.getSongIdsByTimeRange(s, e, limit).map { it.songId }
+        val since = PlatformUtils.getCurrentTimeMillis() - HISTORY_WINDOW_MS
+        return songHistoryDao.getSongIdsByTimeRange(since, s, e, limit).map { it.songId }
+    }
+
+    /** Removes play history older than [retentionMs]. */
+    suspend fun prunePlayHistory(retentionMs: Long = HISTORY_RETENTION_MS): Int {
+        val cutoff = PlatformUtils.getCurrentTimeMillis() - retentionMs
+        return songHistoryDao.pruneBefore(cutoff)
+    }
+
+    private companion object {
+        /** Time-of-day mixes look at the last 90 days of plays. */
+        const val HISTORY_WINDOW_MS = 90L * 24 * 60 * 60 * 1000
+        /** Play history is kept for 12 months. */
+        const val HISTORY_RETENTION_MS = 365L * 24 * 60 * 60 * 1000
     }
 
     // Folder management

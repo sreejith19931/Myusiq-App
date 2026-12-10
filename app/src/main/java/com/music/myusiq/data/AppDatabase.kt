@@ -7,7 +7,6 @@ import com.music.myusiq.data.dao.*
 
 @Database(
     entities = [
-        Song::class,
         Playlist::class,
         SongHistory::class,
         TrackEntity::class,
@@ -19,7 +18,7 @@ import com.music.myusiq.data.dao.*
         PlaylistProfile::class,
         com.music.myusiq.domain.models.CustomSmartPlaylist::class,
     ],
-    version = 18,
+    version = 19,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {

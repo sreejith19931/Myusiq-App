@@ -3,10 +3,14 @@ package com.music.myusiq.data.platform
 import android.content.Context
 import android.os.Build
 import android.os.Environment
+import android.os.Handler
+import android.os.Looper
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.util.Log
+import android.widget.Toast
 import androidx.core.net.toUri
+import com.music.myusiq.R
 import com.music.myusiq.data.MusicScanner
 import com.music.myusiq.data.RawSong
 import com.music.myusiq.utils.FolderPreferences
@@ -14,36 +18,85 @@ import com.music.myusiq.utils.PlatformUtils
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private const val TAG = "AndroidMusicScanner"
+
+private val AUDIO_EXTENSIONS = setOf("mp3", "m4a", "flac", "wav", "aac", "ogg", "opus", "wma")
+
+/**
+ * The 10 second scan cache. It lives in its own object so that the folder
+ * preference writers can drop it without depending on the scanner.
+ */
+internal object ScannerCache {
+    @Volatile
+    var songs: List<RawSong>? = null
+
+    @Volatile
+    var lastScanTimestamp = 0L
+
+    const val TTL_MS = 10_000L
+
+    fun invalidate() {
+        songs = null
+        lastScanTimestamp = 0L
+    }
+}
+
+/**
+ * Picks the title of a scanned row.
+ *
+ * MediaStore can return an empty title, a single space, or the literal
+ * "track". `File(path).exists()` is not a reliable check either: under
+ * scoped storage a MediaStore path can be unreadable even when the file is
+ * there. So the order is: MediaStore title, MediaStore display name, the
+ * file name from the path, the last path segment, then "Unknown title".
+ * The result is never blank.
+ */
+internal object ScanTitles {
+    private val junkTitles = setOf("track", "audio", "unknown", "<unknown>", "untitled")
+
+    fun resolve(rawTitle: String?, displayName: String?, path: String?): String {
+        val title = rawTitle?.trim().orEmpty()
+        if (title.isNotEmpty() && title.lowercase() !in junkTitles) return title
+
+        val fromDisplayName = displayName
+            ?.trim()
+            .orEmpty()
+            .substringAfterLast('/')
+            .substringBeforeLast('.')
+            .trim()
+        if (fromDisplayName.isNotEmpty()) return fromDisplayName
+
+        val fromPath = path
+            ?.substringAfterLast('/')
+            .orEmpty()
+            .substringBeforeLast('.')
+            .trim()
+        if (fromPath.isNotEmpty()) return fromPath
+
+        return "Unknown Title"
+    }
+}
+
 class AndroidMusicScanner(private val context: Context) : MusicScanner {
     private val folderPreferences = FolderPreferences(context)
 
     companion object {
-        @Volatile private var cachedSongs: List<RawSong>? = null
-        @Volatile private var lastScanTimestamp = 0L
-        private const val CACHE_TTL_MS = 10_000L // 10 seconds cache to prevent duplicate scans
+        /** Kept for existing callers; the cache itself lives in [ScannerCache]. */
+        fun invalidateCache() = ScannerCache.invalidate()
 
-        fun invalidateCache() {
-            cachedSongs = null
-            lastScanTimestamp = 0L
-        }
+        /** Set once per process, so a partial scan does not toast on every refresh. */
+        @Volatile
+        private var partialScanNoticeShown = false
     }
 
     override suspend fun scanAllSongs(): List<RawSong> = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
-        val cached = cachedSongs
-        if (cached != null && (now - lastScanTimestamp < CACHE_TTL_MS)) {
+        val cached = ScannerCache.songs
+        if (cached != null && (now - ScannerCache.lastScanTimestamp < ScannerCache.TTL_MS)) {
             return@withContext cached
         }
 
         val songs = mutableListOf<RawSong>()
-        val contentUris = mutableListOf(
-            MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
-        )
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            try {
-                contentUris.add(MediaStore.Audio.Media.getContentUri("external"))
-            } catch (_: Exception) {}
-        }
 
         // GENRE only exists in the audio collection on API 30+; including it
         // unconditionally throws 'invalid column' and kills the whole scan on
@@ -59,73 +112,73 @@ class AndroidMusicScanner(private val context: Context) : MusicScanner {
             MediaStore.Audio.Media.DATE_ADDED,
             MediaStore.Audio.Media.SIZE,
         )
+        projection.add(MediaStore.Audio.Media.DISPLAY_NAME)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             projection.add(MediaStore.Audio.Media.GENRE)
         }
         val selection = "${MediaStore.Audio.Media.SIZE} > 0"
         val sortOrder = "${MediaStore.Audio.Media.TITLE} ASC"
 
-        for (targetUri in contentUris.distinct()) {
-            try {
-                context.contentResolver.query(targetUri, projection.toTypedArray(), selection, null, sortOrder)?.use { cursor ->
-                    val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
-                    val titleColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
-                    val artistColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
-                    val dataColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
-                    val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
-                    val albumIdColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
-                    val albumColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
-                    val dateAddedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
-                    val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
+        // One query on the external audio collection. The old code also added
+        // getContentUri("external"), which is the same URI, so distinct()
+        // always dropped it.
+        val targetUri = MediaStore.Audio.Media.EXTERNAL_CONTENT_URI
+        try {
+            context.contentResolver.query(targetUri, projection.toTypedArray(), selection, null, sortOrder)?.use { cursor ->
+                val idColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media._ID)
+                val titleColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.TITLE)
+                val artistColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ARTIST)
+                val dataColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATA)
+                val durationColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DURATION)
+                val albumIdColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM_ID)
+                val albumColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.ALBUM)
+                val dateAddedColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.DATE_ADDED)
+                val sizeColumn = cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.SIZE)
+                val displayNameColumn = cursor.getColumnIndex(MediaStore.Audio.Media.DISPLAY_NAME)
+                val genreColumn = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                    cursor.getColumnIndex(MediaStore.Audio.Media.GENRE)
+                } else -1
 
-                    while (cursor.moveToNext()) {
-                        val path = cursor.getString(dataColumn) ?: continue
-                        val id = cursor.getLong(idColumn)
-                        var title = cursor.getString(titleColumn) ?: ""
-                        var artist = cursor.getString(artistColumn) ?: ""
-                        val duration = cursor.getInt(durationColumn)
-                        val albumId = cursor.getLong(albumIdColumn)
-                        var album = cursor.getString(albumColumn) ?: ""
-                        var genre = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-                            cursor.getString(cursor.getColumnIndexOrThrow(MediaStore.Audio.Media.GENRE)) ?: ""
-                        } else ""
-                        val dateAdded = cursor.getLong(dateAddedColumn)
-                        val size = cursor.getLong(sizeColumn)
+                while (cursor.moveToNext()) {
+                    val path = cursor.getString(dataColumn) ?: continue
+                    val id = cursor.getLong(idColumn)
+                    val rawTitle = cursor.getString(titleColumn)
+                    val displayName = if (displayNameColumn >= 0) cursor.getString(displayNameColumn) else null
+                    var artist = cursor.getString(artistColumn) ?: ""
+                    val duration = cursor.getInt(durationColumn)
+                    val albumId = cursor.getLong(albumIdColumn)
+                    var album = cursor.getString(albumColumn) ?: ""
+                    val genre = if (genreColumn >= 0) cursor.getString(genreColumn) ?: "" else ""
+                    val dateAdded = cursor.getLong(dateAddedColumn)
+                    val size = cursor.getLong(sizeColumn)
 
-                        // Do not silently skip path duplicates; let them be handled by Duplicate Cleaner
-                        // Fallback to filename if title is blank or track default
-                        if (title.isBlank() || title.equals("track", ignoreCase = true)) {
-                            try {
-                                val file = java.io.File(path)
-                                if (file.exists()) {
-                                    val fileName = file.nameWithoutExtension
-                                    if (fileName.isNotBlank()) {
-                                        title = fileName
-                                    }
-                                }
-                            } catch (_: Exception) {}
-                        }
+                    // Never store a blank title: an empty row shows art and
+                    // artist with nothing beside them.
+                    val title = ScanTitles.resolve(rawTitle, displayName, path)
 
-                        if (artist.isBlank() || artist.equals("<unknown>", ignoreCase = true)) {
-                            artist = "Unknown Artist"
-                        }
-                        if (album.isBlank() || album.equals("<unknown>", ignoreCase = true)) {
-                            album = "Unknown Album"
-                        }
-
-                        songs.add(RawSong(id, title, artist, path, duration, albumId, album, genre, dateAdded, size))
+                    if (artist.isBlank() || artist.equals("<unknown>", ignoreCase = true)) {
+                        artist = "Unknown Artist"
                     }
+                    if (album.isBlank() || album.equals("<unknown>", ignoreCase = true)) {
+                        album = "Unknown Album"
+                    }
+
+                    songs.add(RawSong(id, title, artist, path, duration, albumId, album, genre, dateAdded, size))
                 }
-            } catch (e: Exception) {
-                Log.e("AndroidMusicScanner", "Error scanning songs via MediaStore URI $targetUri", e)
             }
+        } catch (e: Exception) {
+            Log.e(TAG, "Error scanning songs via MediaStore URI $targetUri", e)
         }
 
-        // Fallback: Perform targeted direct file system scan on standard music & download directories.
-        // Continue through the SAF scan below even when MediaStore has tracks: selected document
-        // trees can contain audio that MediaStore does not index (especially removable volumes).
+        val scannedPaths = songs.asSequence()
+            .map { PlatformUtils.normalizePath(it.path).lowercase() }
+            .toMutableSet()
+
+        // Targeted file walk, only for folders MediaStore knows nothing
+        // about: selected document trees and removable volumes often hold
+        // audio that the media database does not index. Walking a folder
+        // MediaStore already covered doubled the scan time and found nothing.
         try {
-            val scannedPaths = songs.asSequence().map { PlatformUtils.normalizePath(it.path).lowercase() }.toMutableSet()
             val storageRoots = mutableListOf<java.io.File>()
 
             val allowedUris = getAllowedFolderUris()
@@ -156,34 +209,35 @@ class AndroidMusicScanner(private val context: Context) : MusicScanner {
                 }
             }
 
-            val audioExtensions = setOf("mp3", "m4a", "flac", "wav", "aac", "ogg", "opus", "wma")
-
             for (root in storageRoots.distinct()) {
+                val rootPrefix = PlatformUtils.normalizePath(root.absolutePath).lowercase().trimEnd('/') + "/"
+                // Skip the walk when MediaStore already returned this folder.
+                if (scannedPaths.any { it.startsWith(rootPrefix) }) continue
+
                 root.walkTopDown()
                     .onEnter { dir ->
                         val name = dir.name
                         !name.startsWith(".") && !name.equals("Android", ignoreCase = true)
                     }
-                    .maxDepth(3)
+                    // No depth cap: Music/Artist/Album/Disc/track.mp3 is
+                    // four levels deep and was lost with maxDepth(3).
                     .forEach { file ->
                         try {
-                            if (file.isFile && file.length() > 0 && file.extension.lowercase() in audioExtensions) {
+                            if (file.isFile && file.length() > 0 && file.extension.lowercase() in AUDIO_EXTENSIONS) {
                                 val normPath = PlatformUtils.normalizePath(file.absolutePath)
                                 if (normPath.lowercase() !in scannedPaths) {
                                     scannedPaths.add(normPath.lowercase())
                                     val songId = kotlin.math.abs(file.absolutePath.hashCode().toLong())
-                                    val title = file.nameWithoutExtension
-                                    val artist = "Unknown Artist"
-                                    val album = "Unknown Album"
+                                    val title = ScanTitles.resolve(null, file.name, normPath)
 
                                     val raw = RawSong(
                                         id = songId,
                                         title = title,
-                                        artist = artist,
+                                        artist = "Unknown Artist",
                                         path = normPath,
                                         duration = 0,
                                         albumId = 0L,
-                                        album = album,
+                                        album = "Unknown Album",
                                         genre = "",
                                         dateAdded = file.lastModified() / 1000,
                                         size = file.length()
@@ -191,77 +245,123 @@ class AndroidMusicScanner(private val context: Context) : MusicScanner {
                                     songs.add(raw)
                                 }
                             }
-                        } catch (_: Exception) {}
+                        } catch (e: Exception) {
+                            Log.w(TAG, "Cannot read ${file.absolutePath}: ${e.message}")
+                        }
                     }
             }
         } catch (e: Exception) {
-            Log.w("AndroidMusicScanner", "Error during targeted file system scan: ${e.message}")
+            Log.w(TAG, "Error during targeted file system scan: ${e.message}")
         }
 
         // Also scan any content URIs (SAF tree URIs) granted via OpenDocumentTree on custom AOSP/Axion ROMs
+        val unreadableFolders = mutableSetOf<String>()
         try {
-            val scannedPaths = songs.asSequence().map { PlatformUtils.normalizePath(it.path).lowercase() }.toMutableSet()
             for (uriString in folderPreferences.getAllowedFolderUris()) {
                 if (uriString.startsWith("content://")) {
                     try {
                         val treeUri = uriString.toUri()
                         val docDir = androidx.documentfile.provider.DocumentFile.fromTreeUri(context, treeUri)
                         if (docDir != null) {
-                            scanDocFileRecursive(docDir, songs, scannedPaths)
+                            scanDocFileRecursive(docDir, songs, scannedPaths, unreadableFolders)
                         }
                     } catch (e: Exception) {
-                        Log.e("AndroidMusicScanner", "Error scanning content URI tree $uriString", e)
+                        Log.e(TAG, "Error scanning content URI tree $uriString", e)
+                        unreadableFolders.add(uriString)
                     }
                 }
             }
         } catch (e: Exception) {
-            Log.w("AndroidMusicScanner", "Error during content URI scan: ${e.message}")
+            Log.w(TAG, "Error during content URI scan: ${e.message}")
         }
 
-        cachedSongs = songs
-        lastScanTimestamp = System.currentTimeMillis()
+        if (unreadableFolders.isNotEmpty()) {
+            Log.w(TAG, "${unreadableFolders.size} folder(s) could not be read: $unreadableFolders")
+            noticePartialScan(unreadableFolders.size)
+        }
+
+        ScannerCache.songs = songs
+        ScannerCache.lastScanTimestamp = System.currentTimeMillis()
         songs
+    }
+
+    /** Tells the user once per process that some folders were skipped. */
+    private fun noticePartialScan(folderCount: Int) {
+        if (partialScanNoticeShown) return
+        partialScanNoticeShown = true
+        Handler(Looper.getMainLooper()).post {
+            try {
+                val message = context.resources.getQuantityString(
+                    R.plurals.scan_unreadable_folders,
+                    folderCount,
+                    folderCount
+                )
+                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            } catch (_: Exception) {
+                // A missing activity or a destroyed context must not break the scan.
+            }
+        }
     }
 
     private fun scanDocFileRecursive(
         dir: androidx.documentfile.provider.DocumentFile,
         songs: MutableList<RawSong>,
-        scannedPaths: MutableSet<String>
+        scannedPaths: MutableSet<String>,
+        unreadableFolders: MutableSet<String>
     ) {
-        val audioExtensions = setOf("mp3", "m4a", "flac", "wav", "aac", "ogg", "opus", "wma")
-        try {
-            dir.listFiles().forEach { file ->
+        val entries = try {
+            dir.listFiles()
+        } catch (e: Exception) {
+            // One unreadable folder used to end the whole walk.
+            Log.w(TAG, "Cannot list folder ${dir.uri}", e)
+            unreadableFolders.add(dir.uri.toString())
+            return
+        }
+
+        for (file in entries) {
+            try {
                 if (file.isDirectory) {
-                    scanDocFileRecursive(file, songs, scannedPaths)
-                } else if (file.isFile && file.length() > 0) {
-                    val name = file.name ?: ""
-                    val ext = name.substringAfterLast('.', "").lowercase()
-                    if (ext in audioExtensions) {
-                        val uri = file.uri
-                        val path = uri.toString()
-                        val normPath = PlatformUtils.normalizePath(path)
-                        if (normPath.lowercase() !in scannedPaths) {
-                            scannedPaths.add(normPath.lowercase())
-                            val songId = kotlin.math.abs(path.hashCode().toLong())
-                            val title = name.substringBeforeLast('.')
-                            val raw = RawSong(
-                                id = songId,
-                                title = title,
-                                artist = "Unknown Artist",
-                                path = path,
-                                duration = 0,
-                                albumId = 0L,
-                                album = "Unknown Album",
-                                genre = "",
-                                dateAdded = file.lastModified() / 1000,
-                                size = file.length()
-                            )
-                            songs.add(raw)
-                        }
-                    }
+                    scanDocFileRecursive(file, songs, scannedPaths, unreadableFolders)
+                    continue
                 }
+                if (!file.isFile) continue
+
+                val name = file.name ?: ""
+                val ext = name.substringAfterLast('.', "").lowercase()
+                if (ext !in AUDIO_EXTENSIONS) continue
+
+                val length = try {
+                    file.length()
+                } catch (_: Exception) {
+                    0L
+                }
+                if (length <= 0L) continue
+
+                val uri = file.uri
+                val path = uri.toString()
+                val normPath = PlatformUtils.normalizePath(path)
+                if (normPath.lowercase() !in scannedPaths) {
+                    scannedPaths.add(normPath.lowercase())
+                    val songId = kotlin.math.abs(path.hashCode().toLong())
+                    val raw = RawSong(
+                        id = songId,
+                        title = ScanTitles.resolve(null, name, normPath),
+                        artist = "Unknown Artist",
+                        path = path,
+                        duration = 0,
+                        albumId = 0L,
+                        album = "Unknown Album",
+                        genre = "",
+                        dateAdded = file.lastModified() / 1000,
+                        size = length
+                    )
+                    songs.add(raw)
+                }
+            } catch (e: Exception) {
+                Log.w(TAG, "Cannot read entry in ${dir.uri}", e)
+                unreadableFolders.add(dir.uri.toString())
             }
-        } catch (_: Exception) {}
+        }
     }
 
     override fun getBlacklistedFolderPaths(): Set<String> {
@@ -303,7 +403,7 @@ class AndroidMusicScanner(private val context: Context) : MusicScanner {
                         val relativePath = if (treeId.contains(":")) treeId.substringAfter(":").trim() else treeId
                         val basePrimary = Environment.getExternalStorageDirectory().absolutePath
                         val resolvedPath = if (relativePath.isBlank()) basePrimary else "$basePrimary/$relativePath"
-                        
+
                         val f = java.io.File(resolvedPath)
                         if (f.exists()) {
                             PlatformUtils.normalizePath(f.absolutePath).lowercase()
@@ -328,7 +428,7 @@ class AndroidMusicScanner(private val context: Context) : MusicScanner {
                     }
                 }
             } catch (e: Exception) {
-                Log.e("AndroidMusicScanner", "Error pre-processing allowed folder: $uriString", e)
+                Log.e(TAG, "Error pre-processing allowed folder: $uriString", e)
                 null
             }
         }.toSet()
