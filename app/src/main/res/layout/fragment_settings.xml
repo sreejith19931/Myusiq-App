@@ -188,5 +188,25 @@
 
         </com.google.android.material.card.MaterialCardView>
 
+        <com.google.android.material.card.MaterialCardView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="20dp"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="?attr/colorOutlineVariant"
+            app:cardBackgroundColor="?attr/colorSurfaceContainerLow">
+
+            <com.music.myusiq.ui.components.SettingsHubItem
+                android:id="@+id/hubWhatsNew"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:hubIcon="@drawable/ic_edit"
+                app:hubTitle="@string/whats_new_settings_title"
+                app:hubSubtitle="@string/whats_new_settings_subtitle" />
+
+        </com.google.android.material.card.MaterialCardView>
+
     </LinearLayout>
 </ScrollView>

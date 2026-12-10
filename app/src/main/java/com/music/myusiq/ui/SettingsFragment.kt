@@ -21,6 +21,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             view.findViewById<View>(R.id.hubLibrary),
             view.findViewById<View>(R.id.hubMaintenance),
             view.findViewById<View>(R.id.hubAbout),
+            view.findViewById<View>(R.id.hubWhatsNew),
         )
         val section1 = view.findViewById<View>(R.id.sectionSound)
         val card1 = rows[0].parent.parent as android.view.ViewGroup // card containing rows 0..2
@@ -30,6 +31,7 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         // The About card hosts its row directly (no inner LinearLayout like
         // the other two cards), so one parent step reaches the card itself
         val card3 = rows[5].parent as android.view.ViewGroup
+        val card4 = rows[6].parent as android.view.ViewGroup
         val divAudioAppearance = view.findViewById<View>(R.id.divAudioAppearance)
         val divAppearanceLyrics = view.findViewById<View>(R.id.divAppearanceLyrics)
         val divLibraryMaintenance = view.findViewById<View>(R.id.divLibraryMaintenance)
@@ -48,6 +50,8 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             rows.drop(3).take(2).forEachIndexed { i, row -> row.visibility = if (vis2[i]) View.VISIBLE else View.GONE }
             val vis3 = matches(rows[5])
             rows[5].visibility = if (vis3) View.VISIBLE else View.GONE
+            val vis4 = matches(rows[6])
+            rows[6].visibility = if (vis4) View.VISIBLE else View.GONE
 
             val showS1 = q.isEmpty() || vis1.any { it }
             section1.visibility = if (showS1) View.VISIBLE else View.GONE
@@ -58,9 +62,10 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
             section2.visibility = if (showS2) View.VISIBLE else View.GONE
             card2.visibility = if (showS2) View.VISIBLE else View.GONE
             divLibraryMaintenance.visibility = if (vis2[0] && vis2[1]) View.VISIBLE else View.GONE
-            val showS3 = q.isEmpty() || vis3
+            val showS3 = q.isEmpty() || vis3 || vis4
             section3.visibility = if (showS3) View.VISIBLE else View.GONE
             card3.visibility = if (showS3) View.VISIBLE else View.GONE
+            card4.visibility = if (q.isEmpty() || vis4) View.VISIBLE else View.GONE
         }
 
         input.addTextChangedListener(object : android.text.TextWatcher {
@@ -109,6 +114,9 @@ class SettingsFragment : Fragment(R.layout.fragment_settings) {
         }
         view.findViewById<View>(R.id.hubAbout).performHapticClick {
             navigateTo(R.id.dest_about)
+        }
+        view.findViewById<View>(R.id.hubWhatsNew).performHapticClick {
+            com.music.myusiq.utils.ChangelogManager.showChangelog(requireActivity())
         }
     }
 

@@ -627,7 +627,34 @@
     <string name="visualizer_style_waveform">Waveform</string>
     <string name="widget_placeholder_artist">Artist Name</string>
     <string name="widget_placeholder_song">Song Title</string>
+    <!-- What's New dialog (1.9.1) -->
+    <string name="whats_new_title">What\'s New in Myusiq</string>
+    <string name="whats_new_title_beta">What\'s New in Beta</string>
+    <string name="whats_new_version">Version %1$s</string>
+    <string name="whats_new_got_it">Got it!</string>
+    <string name="whats_new_settings_title">What\'s new</string>
+    <string name="whats_new_settings_subtitle">Read the changes in this version</string>
     <string name="restore_failed_plain">Restore failed. Your library was not changed.</string>
 
+    <string-array name="whats_new_titles">
+        <item>Music card</item>
+        <item>Playback resumes</item>
+        <item>Safer playlists</item>
+        <item>Restore in one step</item>
+        <item>Every folder</item>
+        <item>Faster search</item>
+        <item>Theme colours</item>
+        <item>Small fixes</item>
+    </string-array>
 
+    <string-array name="whats_new_descriptions">
+        <item>It now shows in the Control Center and on the lock screen.</item>
+        <item>Your song and its position come back when you open the app again.</item>
+        <item>Playlists and their songs are saved together, so nothing is left half done.</item>
+        <item>Your data comes back in one step, and a failed step shows a plain message.</item>
+        <item>The scan reads each folder and reports the ones it cannot open.</item>
+        <item>Results appear faster and the screen no longer freezes.</item>
+        <item>Your colours now reach the setup screens.</item>
+        <item>Clearer empty and loading screens, tidier titles, and an undo for queue swipes.</item>
+    </string-array>
 </resources>
