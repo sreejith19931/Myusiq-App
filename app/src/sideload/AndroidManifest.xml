@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Sideload channel only. The Play build (src/main + src/play) declares neither the
+    install permission nor the session receiver, so it cannot install an APK.
+-->
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+    <application>
+        <!-- Receives the PackageInstaller session result for GitHub self-updates -->
+        <receiver
+            android:name="com.music.myusiq.utils.GitHubUpdates$UpdateStatusReceiver"
+            android:exported="false" />
+    </application>
+</manifest>

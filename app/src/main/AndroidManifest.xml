@@ -9,9 +9,8 @@
 
     <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <uses-permission android:name="android.permission.INTERNET" />
-    <!-- Only used on sideloaded builds to offer the in-place GitHub update;
-         Play installs never invoke this path (gated by install source). -->
-    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+    <!-- REQUEST_INSTALL_PACKAGES lives in src/sideload/AndroidManifest.xml only:
+         the Play build must not offer to install an APK. -->
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS"/>
@@ -136,11 +135,6 @@
             <meta-data android:name="android.appwidget.provider"
                 android:resource="@xml/widget_info_solid_2x2" />
         </receiver>
-
-        <!-- Receives the PackageInstaller session result for GitHub self-updates -->
-        <receiver
-            android:name="com.music.myusiq.utils.GitHubUpdates$UpdateStatusReceiver"
-            android:exported="false" />
 
         <!-- Exported by design: headset/media-button routing (Media3) -->
         <receiver android:name="androidx.media3.session.MediaButtonReceiver"

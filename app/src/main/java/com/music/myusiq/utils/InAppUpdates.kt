@@ -7,7 +7,6 @@ import android.os.Build
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
-import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
@@ -17,15 +16,14 @@ import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.music.myusiq.R
-import kotlinx.coroutines.launch
 
 /**
  * Play In-App Updates integration.
  *
- * The app ships both through Google Play and as a sideloaded build, so every
- * entry point is gated on the install source: Play builds get the flexible
- * update flow and the "restart to install" prompt, while sideloaded builds
- * report that updates come from the store instead of failing silently.
+ * The app ships as two flavours. The Play flavour keeps the flexible update flow
+ * and the "restart to install" prompt and nothing else. The sideload flavour keeps
+ * the same Play flow for store installs and hands non-store installs to
+ * [SideloadUpdates] (the GitHub updater), which the Play flavour compiles as a stub.
  *
  * The check runs at most once per version per [AUTO_CHECK_INTERVAL_MS] so a
  * cold start does not pop the Play update sheet on every launch.
@@ -61,10 +59,11 @@ class InAppUpdates(private val activity: AppCompatActivity) {
             putLong(KEY_LAST_CHECK, now)
             putInt(KEY_LAST_VERSION, versionCode)
         }
-        if (isPlayInstall()) {
-            check(automatic = true)
-        } else {
-            checkGitHub(automatic = true)
+        when {
+            isPlayInstall() -> check(automatic = true)
+            updaterEnabled() -> SideloadUpdates.check(activity, automatic = true)
+            // Play build on a non-store install: no update check at all.
+            else -> Unit
         }
     }
 
@@ -103,48 +102,16 @@ class InAppUpdates(private val activity: AppCompatActivity) {
 
     /** Settings entry: check now and start the flexible update flow when available. */
     fun checkManually() {
-        if (isPlayInstall()) {
-            check(automatic = false)
-        } else {
-            checkGitHub(automatic = false)
+        when {
+            isPlayInstall() -> check(automatic = false)
+            updaterEnabled() -> SideloadUpdates.check(activity, automatic = false)
+            else -> Unit
         }
     }
 
-    /**
-     * Sideloaded builds: fetch the latest GitHub release and offer an in-place
-     * update streamed through the system PackageInstaller.
-     */
-    private fun checkGitHub(automatic: Boolean) {
-        val context = activity
-        activity.lifecycleScope.launch {
-            if (!automatic) toast(R.string.update_checking)
-            val release = GitHubUpdates.fetchLatestRelease()
-            if (release == null) {
-                if (!automatic) toast(R.string.update_check_failed)
-                return@launch
-            }
-            if (!GitHubUpdates.isNewerVersion(currentVersionName(), release.versionName)) {
-                if (!automatic) toast(R.string.update_up_to_date)
-                return@launch
-            }
-            if (updateFlowStarted) return@launch
-            updateFlowStarted = true
-            MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.update_available_title)
-                .setMessage(context.getString(R.string.update_available_message, release.versionName, release.sizeBytes / (1024L * 1024L)))
-                .setPositiveButton(R.string.update_download) { _, _ ->
-                    toast(R.string.update_installing)
-                    context.lifecycleScope.launch {
-                        val ok = GitHubUpdates.downloadAndInstall(context, release)
-                        updateFlowStarted = false
-                        if (!ok) toast(R.string.update_failed)
-                    }
-                }
-                .setNegativeButton(R.string.update_later) { _, _ -> updateFlowStarted = false }
-                .setOnDismissListener { updateFlowStarted = false }
-                .show()
-        }
-    }
+    /** True only in the sideload flavour, the one that ships the updater. */
+    private fun updaterEnabled(): Boolean =
+        activity.resources.getBoolean(R.bool.updater_enabled)
 
     private fun check(automatic: Boolean) {
         registerListener()
@@ -230,12 +197,6 @@ class InAppUpdates(private val activity: AppCompatActivity) {
         }
     } catch (_: Exception) {
         0
-    }
-
-    private fun currentVersionName(): String = try {
-        activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: ""
-    } catch (_: Exception) {
-        ""
     }
 
     private fun toast(messageRes: Int) {

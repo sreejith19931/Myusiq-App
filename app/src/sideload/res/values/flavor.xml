@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Sideload builds carry the in-place GitHub updater. -->
+    <bool name="updater_enabled">true</bool>
+</resources>

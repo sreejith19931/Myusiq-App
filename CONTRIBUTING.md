@@ -17,15 +17,20 @@ Thank you for your interest in contributing to Myusiq! We welcome contributions 
 
 Use JDK 17 and run the commands from the project root.
 
+The app has two flavours, both with the same package name and signing key:
+
+- `play` — for Google Play. No install permission, no updater.
+- `sideload` — the GitHub APK. Keeps the in-place updater.
+
 ```bash
-# Unit tests (JVM only, no device needed)
-./gradlew :app:testDebugUnitTest
+# Unit tests (JVM only, no device needed), one run per flavour
+./gradlew :app:testPlayDebugUnitTest :app:testSideloadDebugUnitTest
 
-# Debug APK, no signing needed -> app/build/outputs/apk/debug/
-./gradlew :app:assembleDebug
+# Debug APK, no signing needed -> app/build/outputs/apk/play/debug/
+./gradlew :app:assemblePlayDebug
 
-# Release APK, R8 on -> app/build/outputs/apk/release/
-./gradlew :app:assembleRelease
+# Release APKs, R8 on -> app/build/outputs/apk/{play,sideload}/release/
+./gradlew :app:assemblePlayRelease :app:assembleSideloadRelease
 ```
 
 The release build needs a signing key. Put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in a `keystore.properties` file in the project root (copy `keystore.properties.example`), or set the `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` environment variables. When the key or a password is missing, `assembleRelease` stops with an error on purpose: a build signed with the debug key breaks app updates. `:wear` uses the same key, so build it the same way.

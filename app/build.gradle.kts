@@ -90,6 +90,22 @@ android {
             matchingFallbacks += listOf("release")
         }
     }
+    /**
+     * Two channels of the same app: same package name, same signing key, so either
+     * one installs over the other.
+     * - play: Google Play. No install permission, no updater code, no update check.
+     * - sideload: the GitHub APK. Keeps the in-place updater.
+     */
+    flavorDimensions += "channel"
+    productFlavors {
+        create("play") {
+            dimension = "channel"
+            isDefault = true
+        }
+        create("sideload") {
+            dimension = "channel"
+        }
+    }
     buildFeatures {
         viewBinding = true
         resValues = true

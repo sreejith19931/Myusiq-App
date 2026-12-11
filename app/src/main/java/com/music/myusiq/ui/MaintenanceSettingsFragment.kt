@@ -93,8 +93,13 @@ class MaintenanceSettingsFragment : Fragment(R.layout.fragment_settings_maintena
         updateAppLanguageSummary()
         view.findViewById<View>(R.id.rowAppLanguage).setOnClickListener { showLanguagePicker() }
 
-        view.findViewById<View>(R.id.rowCheckForUpdates).setOnClickListener {
-            (activity as? MainActivity)?.inAppUpdates?.checkManually()
+        // The Play build has no updater, so the entry is not shown there.
+        view.findViewById<View>(R.id.rowCheckForUpdates)?.apply {
+            if (resources.getBoolean(R.bool.updater_enabled)) {
+                setOnClickListener { (activity as? MainActivity)?.inAppUpdates?.checkManually() }
+            } else {
+                visibility = View.GONE
+            }
         }
 
         view.findViewById<View>(R.id.rowResetApp).setOnClickListener { showResetConfirmationDialog() }
