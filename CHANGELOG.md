@@ -4,7 +4,7 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
-## [1.8.3] - 2026-12-10
+## [Unreleased]
 
 ### Added
 - **In-app language picker**: choose English, हिन्दी, தமிழ், മലയാളം or the system language in Settings → Backup & Maintenance. Android 13+ also exposes the same choice in the system's per-app language settings.
