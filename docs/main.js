@@ -8,9 +8,9 @@
 // Update ONLY this object for each new release; every version badge and APK
 // link marked with [data-release] is refreshed from it at page load.
 const RELEASE = {
-    version: '1.9.0',
-    apkUrl: 'https://github.com/sreejith19931/Myusiq-App/releases/download/v1.9.0/Myusiq-v1.9.0.apk',
-    notesUrl: 'https://github.com/sreejith19931/Myusiq-App/releases/tag/v1.9.0',
+    version: '1.9.1',
+    apkUrl: 'https://github.com/sreejith19931/Myusiq-App/releases/download/v1.9.1/Myusiq-v1.9.1.apk',
+    notesUrl: 'https://github.com/sreejith19931/Myusiq-App/releases/tag/v1.9.1',
     releasesUrl: 'https://github.com/sreejith19931/Myusiq-App/releases',
     repoUrl: 'https://github.com/sreejith19931/Myusiq-App',
     issuesUrl: 'https://github.com/sreejith19931/Myusiq-App/issues'
