@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Privacy Policy | Myusiq</title>
+    <meta name="description" content="Myusiq privacy policy: your music library stays on your device. No analytics, no ads, no tracking — only user-initiated scrobbling and metadata lookups.">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <link rel="canonical" href="https://myusiq.vercel.app/privacy.html">
+    <link rel="icon" type="image/svg+xml" href="images/app_logo.svg">
+    <link rel="stylesheet" href="style.css">
+    <meta name="theme-color" content="#090D16">
+</head>
+<body>
+    <main style="padding-top: 48px;">
+        <div class="container" style="max-width: 800px;">
+            <div class="section-header" style="margin-bottom: 40px;">
+                <span class="section-badge">Legal</span>
+                <h1 class="section-title">Privacy Policy</h1>
+                <p class="section-subtitle">Effective: December 11, 2026 · Applies to the Myusiq Android app and this website.</p>
+            </div>
+
+            <div class="faq-card" style="margin-bottom: 20px;">
+                <h3>The short version</h3>
+                <p>Myusiq is a local music player. Your music, playlists, play history and settings live only on your device. The app contains <strong>no analytics, no advertising SDKs and no tracking of any kind</strong>. Nothing is sent anywhere unless <em>you</em> explicitly use an optional online feature described below — and those features never include more than the query itself.</p>
+            </div>
+
+            <div class="faq-card" style="margin-bottom: 20px;">
+                <h3>What stays on your device</h3>
+                <p>Everything you create and configure: your scanned library, playlists, smart playlists, favorites, play counts and history, mood profiles, equalizer presets, lyrics, widgets and app preferences. Scrobble credentials (a ListenBrainz token or Last.fm session key, entered only if you opt in) are stored locally and are explicitly excluded from Android cloud backups and device transfers.</p>
+            </div>
+
+            <div class="faq-card" style="margin-bottom: 20px;">
+                <h3>Optional online features (user-initiated only)</h3>
+                <p>The app has no background network activity. Requests happen only when you use a feature:</p>
+                <p><strong>Scrobbling</strong> — if you enable it, played track titles, artists and albums are submitted to the service you chose: ListenBrainz (<code>api.listenbrainz.org</code>) or Last.fm (<code>ws.audioscrobbler.com</code>, <code>www.last.fm</code>), using your own account credentials.</p>
+                <p><strong>Metadata &amp; artwork lookup</strong> — the Library Janitor's "search online" sends the track title and/or artist name to iTunes (<code>itunes.apple.com</code>), Deezer (<code>api.deezer.com</code>) and MusicBrainz (<code>musicbrainz.org</code>).</p>
+                <p><strong>Lyrics search</strong> — sends the track title and artist to LRCLIB (<code>lrclib.net</code>) and the lyrist API (<code>lyrist.vercel.app</code>).</p>
+                <p><strong>In-app updates</strong> — in builds installed from Google Play, update checks are handled by Google Play; in builds installed outside a store, the app does not call any update server. App updates for sideloaded builds are fetched manually from the GitHub releases page you choose to visit.</p>
+            </div>
+
+            <div class="faq-card" style="margin-bottom: 20px;">
+                <h3>Permissions</h3>
+                <p><strong>Music and audio</strong> — to scan and play your library. <strong>Microphone</strong> — Android reuses the record-audio permission to read the audio session for the visualizer; no audio is ever recorded or stored. <strong>Notifications</strong> — the playback media card. <strong>Bluetooth</strong> — to pause playback when headphones disconnect. <strong>Modify audio settings</strong> — for the equalizer. <strong>Internet</strong> — only for the optional features above. Myusiq does not request location, contacts, camera or phone state.</p>
+            </div>
+
+            <div class="faq-card" style="margin-bottom: 20px;">
+                <h3>Backups and the website</h3>
+                <p>App backups are files you export yourself, stored wherever you choose — Myusiq does not upload them anywhere. This website sets no tracking cookies and loads no third-party analytics; it is a static page served by Vercel, which may process standard web-server logs.</p>
+            </div>
+
+            <div class="faq-card" style="margin-bottom: 20px;">
+                <h3>Children</h3>
+                <p>Myusiq is not directed at children under 13 and does not knowingly collect personal information from anyone, on any device.</p>
+            </div>
+
+            <div class="faq-card" style="margin-bottom: 20px;">
+                <h3>Contact &amp; changes</h3>
+                <p>Questions or deletion requests (e.g. for scrobbled data, contact the scrobble service directly): <a href="mailto:punartham1993@gmail.com" style="color: var(--primary);">punartham1993@gmail.com</a> or open an issue on <a href="https://github.com/sreejith19931/Myusiq-App/issues" target="_blank" rel="noopener" style="color: var(--primary);">GitHub</a>. Changes to this policy will be published on this page with a new effective date. Myusiq is open source under the MIT License — you can verify everything above in the code.</p>
+            </div>
+
+            <p style="text-align:center; margin: 48px 0;">
+                <a href="/" class="btn btn-primary">← Back to Home</a>
+            </p>
+        </div>
+    </main>
+
+    <footer style="padding: 40px 0 30px 0; border-top: 1px solid var(--outline-variant);">
+        <div class="container" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 24px;">
+            <div style="display: flex; align-items: center; gap: 12px;">
+                <img src="images/app_logo.svg" alt="Myusiq Logo" style="width: 32px; height: 32px;">
+                <span class="brand-font" style="font-size: 1.2rem; font-weight: 800;">Myusiq</span>
+                <span style="font-size: 0.85rem; color: var(--on-surface-variant); margin-left: 12px;">© 2025 Myusiq Project • Released under MIT License</span>
+            </div>
+            <div style="display: flex; gap: 20px; font-size: 0.95rem; align-items: center;">
+                <a href="https://github.com/sreejith19931/Myusiq-App" target="_blank" rel="noopener" style="color: var(--on-surface-variant);">GitHub</a>
+                <a href="/" style="color: var(--on-surface-variant);">Home</a>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
