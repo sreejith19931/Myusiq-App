@@ -3,6 +3,12 @@ package com.music.myusiq.utils
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.workDataOf
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.music.myusiq.R
 import kotlinx.coroutines.launch
@@ -41,17 +47,36 @@ object SideloadUpdates {
                     )
                 )
                 .setPositiveButton(R.string.update_download) { _, _ ->
-                    toast(activity, R.string.update_installing)
-                    activity.lifecycleScope.launch {
-                        val ok = GitHubUpdates.downloadAndInstall(activity, release)
-                        dialogOpen = false
-                        if (!ok) toast(activity, R.string.update_failed)
-                    }
+                    dialogOpen = false
+                    enqueueDownload(activity, release)
                 }
                 .setNegativeButton(R.string.update_later) { _, _ -> dialogOpen = false }
                 .setOnDismissListener { dialogOpen = false }
                 .show()
         }
+    }
+
+    /**
+     * The download runs as WorkManager work, not in the activity scope, so closing
+     * the app does not cancel it.
+     */
+    private fun enqueueDownload(activity: AppCompatActivity, release: GitHubUpdates.LatestRelease) {
+        val request = OneTimeWorkRequestBuilder<UpdateDownloadWorker>()
+            .setConstraints(
+                Constraints.Builder()
+                    .setRequiredNetworkType(NetworkType.CONNECTED)
+                    .build()
+            )
+            .setInputData(
+                workDataOf(
+                    UpdateDownloadWorker.KEY_URL to release.apkUrl,
+                    UpdateDownloadWorker.KEY_SIZE to release.sizeBytes,
+                )
+            )
+            .build()
+        WorkManager.getInstance(activity.applicationContext)
+            .enqueueUniqueWork(UpdateDownloadWorker.WORK_NAME, ExistingWorkPolicy.REPLACE, request)
+        toast(activity, R.string.update_installing)
     }
 
     private fun versionName(activity: AppCompatActivity): String = try {

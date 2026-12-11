@@ -90,14 +90,14 @@ object GitHubUpdates {
     }
 
     /**
-     * Streams [release]'s APK into a PackageInstaller session and hands the
+     * Streams the APK at [apkUrl] into a PackageInstaller session and hands the
      * install confirmation to the user. Returns false when the download or the
      * session could not be started.
      */
     suspend fun downloadAndInstall(
         context: Context,
-        release: LatestRelease,
-        onProgress: (bytesRead: Long, totalBytes: Long) -> Unit = { _, _ -> },
+        apkUrl: String,
+        sizeBytes: Long,
     ): Boolean = withContext(Dispatchers.IO) {
         var session: PackageInstaller.Session? = null
         var connection: HttpURLConnection? = null
@@ -109,21 +109,18 @@ object GitHubUpdates {
             val sessionId = installer.createSession(params)
             session = installer.openSession(sessionId)
 
-            connection = (URL(release.apkUrl).openConnection() as HttpURLConnection).apply {
+            connection = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
                 readTimeout = 30_000
                 instanceFollowRedirects = true
             }
             connection.inputStream.use { input ->
-                session.openWrite("myusiq_update", 0, release.sizeBytes).use { output ->
+                session.openWrite("myusiq_update", 0, sizeBytes).use { output ->
                     val buffer = ByteArray(64 * 1024)
-                    var total = 0L
                     while (true) {
                         val read = input.read(buffer)
                         if (read < 0) break
                         output.write(buffer, 0, read)
-                        total += read
-                        onProgress(total, release.sizeBytes)
                     }
                     session.fsync(output)
                 }
