@@ -16,3 +16,7 @@ myusiq-release-keys
 *.artifact.md
 .kotlin/
 .qa/
+
+# Release build output stays on disk but never in git
+/app/release/
+/wear/release/
