@@ -167,7 +167,10 @@
     <string name="reverb_plate">Plate</string>
     <string name="peq_title">Parametric EQ</string>
     <string name="peq_summary_empty">Off · no bands configured</string>
-    <string name="peq_summary_off">Off · %1$d band%2$s</string>
+    <plurals name="peq_summary_off_bands">
+        <item quantity="one">Off · %1$d band</item>
+        <item quantity="other">Off · %1$d bands</item>
+    </plurals>
     <string name="peq_summary_one">1 band · preamp %1$s dB</string>
     <string name="peq_summary">%1$d bands · preamp %2$s dB</string>
     <string name="peq_import">Import AutoEQ CSV</string>
@@ -610,14 +613,18 @@
     <string name="trim_start">Start</string>
     <string name="trim_zoom_in">Zoom In (+)</string>
     <string name="trim_zoom_out">Zoom Out (-)</string>
+    <string name="update_available_message">Myusiq %1$s is available (%2$d MB). Download and update now?</string>
+    <string name="update_available_title">Update available</string>
     <string name="update_check_failed">Could not check for updates</string>
+    <string name="update_checking">Checking for updates…</string>
     <string name="update_downloaded_message">The update is ready. Restart Myusiq to install it.</string>
     <string name="update_downloaded_title">Update downloaded</string>
     <string name="update_failed">Update failed</string>
+    <string name="update_installing">Downloading update…</string>
+    <string name="update_download">Download &amp; update</string>
     <string name="update_later">Later</string>
     <string name="update_postponed">Update postponed</string>
     <string name="update_restart_now">Restart now</string>
-    <string name="update_store_managed">Updates come from Google Play for this build</string>
     <string name="update_unavailable">This update is not available for your device</string>
     <string name="update_up_to_date">You have the latest version</string>
     <string name="visualizer_studio_title">Visualizer Studio 60fps</string>

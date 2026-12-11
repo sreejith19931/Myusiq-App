@@ -96,7 +96,9 @@ class EqualizerFragment : Fragment(R.layout.fragment_equalizer) {
         tv.text = when {
             bands.isEmpty() -> getString(R.string.peq_summary_empty)
             !com.music.myusiq.audio.ParametricEqStore.enabled ->
-                getString(R.string.peq_summary_off, bands.size, if (bands.size == 1) "" else "s")
+                resources.getQuantityString(
+                    R.plurals.peq_summary_off_bands, bands.size, bands.size
+                )
             bands.size == 1 -> getString(R.string.peq_summary_one, formatDb(com.music.myusiq.audio.ParametricEqStore.preampDb))
             else -> getString(R.string.peq_summary, bands.size, formatDb(com.music.myusiq.audio.ParametricEqStore.preampDb))
         }

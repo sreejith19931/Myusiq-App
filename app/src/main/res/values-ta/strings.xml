@@ -167,7 +167,10 @@
     <string name="reverb_plate">தகடு</string>
     <string name="peq_title">அளவுரு EQ</string>
     <string name="peq_summary_empty">முடக்கப்பட்டது · பட்டைகள் இல்லை</string>
-    <string name="peq_summary_off">முடக்கப்பட்டது · %1$d பட்டை</string>
+    <plurals name="peq_summary_off_bands">
+        <item quantity="one">முடக்கப்பட்டது · %1$d பட்டை</item>
+        <item quantity="other">முடக்கப்பட்டது · %1$d பட்டை</item>
+    </plurals>
     <string name="peq_summary_one">1 பட்டை · முன்னோட்டம் %1$s dB</string>
     <string name="peq_summary">%1$d பட்டைகள் · முன்னோட்டம் %2$s dB</string>
     <string name="peq_import">AutoEQ CSV இறக்கு</string>
@@ -617,7 +620,11 @@
     <string name="update_later">பிறகு</string>
     <string name="update_postponed">புதுப்பிப்பு ஒத்திவைக்கப்பட்டது</string>
     <string name="update_restart_now">இப்போது மறுதொடக்கம்</string>
-    <string name="update_store_managed">இந்தப் பதிப்பின் புதுப்பிப்புகள் Google Play இல் இருந்து வரும்</string>
+    <string name="update_available_message">Myusiq %1$s கிடைக்கிறது (%2$d MB). இப்போது பதிவிறக்கி புதுப்பிக்கவா?</string>
+    <string name="update_available_title">புதுப்பிப்பு கிடைக்கிறது</string>
+    <string name="update_checking">புதுப்பிப்புகளைச் சரிபார்க்கிறது…</string>
+    <string name="update_download">பதிவிறக்கி புதுப்பிக்கவும்</string>
+    <string name="update_installing">புதுப்பிப்பு பதிவிறக்கப்படுகிறது…</string>
     <string name="update_unavailable">இந்தப் புதுப்பிப்பு உங்கள் சாதனத்திற்குக் கிடைக்கவில்லை</string>
     <string name="update_up_to_date">நீங்கள் சமீபத்திய பதிப்பில் உள்ளீர்கள்</string>
     <string name="visualizer_studio_title">விஷுவலைசர் ஸ்டுடியோ 60fps</string>

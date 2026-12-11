@@ -167,7 +167,10 @@
     <string name="reverb_plate">प्लेट</string>
     <string name="peq_title">पैरामीट्रिक इक्वलाइज़र</string>
     <string name="peq_summary_empty">बंद · कोई बैंड सेट नहीं</string>
-    <string name="peq_summary_off">बंद · %1$d बैंड</string>
+    <plurals name="peq_summary_off_bands">
+        <item quantity="one">बंद · %1$d बैंड</item>
+        <item quantity="other">बंद · %1$d बैंड</item>
+    </plurals>
     <string name="peq_summary_one">1 बैंड · प्रीएम्प %1$s dB</string>
     <string name="peq_summary">%1$d बैंड · प्रीएम्प %2$s dB</string>
     <string name="peq_import">AutoEQ CSV आयात करें</string>
@@ -616,7 +619,11 @@
     <string name="update_later">बाद में</string>
     <string name="update_postponed">अपडेट टाल दिया गया</string>
     <string name="update_restart_now">अभी फिर खोलें</string>
-    <string name="update_store_managed">इस बिल्ड के अपडेट Google Play से आते हैं</string>
+    <string name="update_available_message">Myusiq %1$s उपलब्ध है (%2$d MB)। डाउनलोड करके अभी अपडेट करें?</string>
+    <string name="update_available_title">अपडेट उपलब्ध</string>
+    <string name="update_checking">अपडेट जाँचे जा रहे हैं…</string>
+    <string name="update_download">डाउनलोड करें और अपडेट करें</string>
+    <string name="update_installing">अपडेट डाउनलोड हो रहा है…</string>
     <string name="update_unavailable">यह अपडेट आपके डिवाइस के लिए उपलब्ध नहीं है</string>
     <string name="update_up_to_date">आपके पास नया संस्करण है</string>
     <string name="visualizer_studio_title">विज़ुअलाइज़र स्टूडियो 60fps</string>

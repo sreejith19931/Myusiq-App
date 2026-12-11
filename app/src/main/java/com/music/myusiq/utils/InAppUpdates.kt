@@ -7,6 +7,7 @@ import android.os.Build
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.content.edit
+import androidx.lifecycle.lifecycleScope
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import com.google.android.play.core.appupdate.AppUpdateManager
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
@@ -16,6 +17,7 @@ import com.google.android.play.core.install.model.AppUpdateType
 import com.google.android.play.core.install.model.InstallStatus
 import com.google.android.play.core.install.model.UpdateAvailability
 import com.music.myusiq.R
+import kotlinx.coroutines.launch
 
 /**
  * Play In-App Updates integration.
@@ -48,8 +50,6 @@ class InAppUpdates(private val activity: AppCompatActivity) {
 
     /** Called once from Activity.onCreate: auto-check for a new version. */
     fun onLaunch() {
-        if (!isPlayInstall()) return
-
         val now = System.currentTimeMillis()
         val versionCode = currentVersionCode()
         val lastCheck = prefs.getLong(KEY_LAST_CHECK, 0L)
@@ -61,7 +61,11 @@ class InAppUpdates(private val activity: AppCompatActivity) {
             putLong(KEY_LAST_CHECK, now)
             putInt(KEY_LAST_VERSION, versionCode)
         }
-        check(automatic = true)
+        if (isPlayInstall()) {
+            check(automatic = true)
+        } else {
+            checkGitHub(automatic = true)
+        }
     }
 
     /**
@@ -99,11 +103,47 @@ class InAppUpdates(private val activity: AppCompatActivity) {
 
     /** Settings entry: check now and start the flexible update flow when available. */
     fun checkManually() {
-        if (!isPlayInstall()) {
-            toast(R.string.update_store_managed)
-            return
+        if (isPlayInstall()) {
+            check(automatic = false)
+        } else {
+            checkGitHub(automatic = false)
         }
-        check(automatic = false)
+    }
+
+    /**
+     * Sideloaded builds: fetch the latest GitHub release and offer an in-place
+     * update streamed through the system PackageInstaller.
+     */
+    private fun checkGitHub(automatic: Boolean) {
+        val context = activity
+        activity.lifecycleScope.launch {
+            if (!automatic) toast(R.string.update_checking)
+            val release = GitHubUpdates.fetchLatestRelease()
+            if (release == null) {
+                if (!automatic) toast(R.string.update_check_failed)
+                return@launch
+            }
+            if (!GitHubUpdates.isNewerVersion(currentVersionName(), release.versionName)) {
+                if (!automatic) toast(R.string.update_up_to_date)
+                return@launch
+            }
+            if (updateFlowStarted) return@launch
+            updateFlowStarted = true
+            MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.update_available_title)
+                .setMessage(context.getString(R.string.update_available_message, release.versionName, release.sizeBytes / (1024L * 1024L)))
+                .setPositiveButton(R.string.update_download) { _, _ ->
+                    toast(R.string.update_installing)
+                    context.lifecycleScope.launch {
+                        val ok = GitHubUpdates.downloadAndInstall(context, release)
+                        updateFlowStarted = false
+                        if (!ok) toast(R.string.update_failed)
+                    }
+                }
+                .setNegativeButton(R.string.update_later) { _, _ -> updateFlowStarted = false }
+                .setOnDismissListener { updateFlowStarted = false }
+                .show()
+        }
     }
 
     private fun check(automatic: Boolean) {
@@ -190,6 +230,12 @@ class InAppUpdates(private val activity: AppCompatActivity) {
         }
     } catch (_: Exception) {
         0
+    }
+
+    private fun currentVersionName(): String = try {
+        activity.packageManager.getPackageInfo(activity.packageName, 0).versionName ?: ""
+    } catch (_: Exception) {
+        ""
     }
 
     private fun toast(messageRes: Int) {
