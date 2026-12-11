@@ -1,181 +1,660 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- Tamil (machine-translated, review advisable) -->
 <resources>
     <string name="app_name">Myusiq</string>
+    <string name="shortcut_play">இயக்கு / இடைநிறுத்து</string>
+    <string name="shortcut_shuffle">அனைத்தையும் ஷஃபிள் செய்</string>
+    <string name="play_music">இசையை இயக்கு</string>
+    <string name="cd_play">இயக்கு</string>
+    <string name="cd_pause">இடைநிறுத்து</string>
+    <string name="prev">முந்தைய</string>
+    <string name="next">அடுத்து</string>
+    <plurals name="number_of_albums">
+        <item quantity="one">%d ஆல்பம்</item>
+        <item quantity="other">%d ஆல்பங்கள்</item>
+    </plurals>
+    <plurals name="number_of_folders">
+        <item quantity="one">%d கோப்புறை</item>
+        <item quantity="other">%d கோப்புறைகள்</item>
+    </plurals>
+    <plurals name="number_of_playlists">
+        <item quantity="one">%d பிளேலிஸ்ட்</item>
+        <item quantity="other">%d பிளேலிஸ்ட்கள்</item>
+    </plurals>
+    <plurals name="number_of_tracks">
+        <item quantity="one">%d பாடல்</item>
+        <item quantity="other">%d பாடல்கள்</item>
+    </plurals>
+    <string name="add_to_playlist">பிளேலிஸ்ட்டில் சேர்</string>
+    <string name="playlists">பிளேலிஸ்ட்கள்</string>
+    <string name="create_playlist">பிளேலிஸ்ட் உருவாக்கு</string>
+    <string name="cancel">ரத்து செய்</string>
+    <string name="create">உருவாக்கு</string>
+    <string name="remove_from_playlist">பிளேலிஸ்ட்டிலிருந்து நீக்கு</string>
+    <string name="unknown_title">தெரியாத தலைப்பு</string>
+    <string name="unknown_artist">தெரியாத கலைஞர்</string>
+    <string name="playing_mix_toast">%1$s இயக்கப்படுகிறது! 🎉</string>
+    <string name="hours_format">%1$dம</string>
+    <string name="minutes_format">%1$dநி</string>
+    <string name="seconds_format">%1$dவி</string>
+    <string name="none_yet">இன்னும் இல்லை</string>
+    <string name="recently_added">சமீபத்தில் சேர்க்கப்பட்டவை</string>
+    <string name="most_popular">மிகப் பிரபலமானவை</string>
+    <string name="morning_mix">காலை கலவை</string>
+    <string name="top_artists_mix">சிறந்த கலைஞர்கள் கலவை</string>
+    <string name="forgotten_favorites">மறந்துபோன பிடித்தவை</string>
+    <string name="discover">கண்டறி</string>
+    <string name="search">தேடு…</string>
+    <string name="search_tracks">பாடல்களைத் தேடு…</string>
+    <string name="sort_options">வரிசைப்படுத்தும் விருப்பங்கள்</string>
+    <string name="track_options">பாடல் விருப்பங்கள்</string>
+    <string name="folder_options">கோப்புறை விருப்பங்கள்</string>
+    <string name="batch_actions">தொகுப்புச் செயல்கள்</string>
+    <string name="toggle_view">கட்டம்/பட்டியல் காட்சியை மாற்று</string>
+    <string name="no_albums_found">ஆல்பங்கள் எதுவும் இல்லை</string>
+    <string name="no_folders_found">கோப்புறைகள் எதுவும் இல்லை</string>
+    <string name="album_or_playlist_art">ஆல்பம் அல்லது பிளேலிஸ்ட் படம்</string>
+    <string name="audio_crossfade">ஆடியோ கிராஸ்ஃபேட்</string>
+    <string name="crossfade_desc">பாடல்களுக்கு இடையே மென்மையான கலப்பு (%1$d வி)</string>
+    <string name="bt_auto_resume">Bluetooth தானியங்கி தொடக்கம்</string>
+    <string name="bt_auto_resume_desc">Bluetooth இணையும்போது இசையை இயக்கு</string>
+    <string name="unplug_auto_pause">எடுத்தால் தானாக இடைநிறுத்து</string>
+    <string name="unplug_auto_pause_desc">ஹெட்செட் எடுக்கப்படும்போது இசையை இடைநிறுத்து</string>
+    <string name="driving_mode">ஓட்டும் பயன்முறை</string>
+    <string name="trim_audio">ஆடியோவை வெட்டு</string>
+    <string name="save_as_ringtone">ரிங்டோனாகச் சேமி</string>
+    <string name="preview_selection">தேர்வை முன்னோட்டமாகப் பார்</string>
+    <string name="no_songs_found">பாடல்கள் எதுவும் இல்லை</string>
+    <string name="empty_playlist_hint">இந்தப் பிளேலிஸ்ட் காலியாக உள்ளது. தொடங்க சில பாடல்களைச் சேர்க்கவும்.</string>
+    <string name="empty_smart_playlist_hint">இந்தப் பிளேலிஸ்ட்டின் விதிகளுக்கு இன்னும் எந்தப் பாடலும் பொருந்தவில்லை. விதிகளை மாற்றவும் அல்லது மற்ற கலவைகளைக் கேட்கவும்.</string>
+    <string name="add_tracks">பாடல்களைச் சேர்</string>
+    <string name="refresh">புதுப்பி</string>
+    <string name="rescan_library">நூலகத்தை மீண்டும் ஸ்கேன் செய்</string>
+    <string name="widget_standard_description">இசைக் கட்டுப்பாடுகளுடன் கண்ணாடி பாணி பிளேயர்</string>
+    <string name="widget_solid_description">இசைக் கட்டுப்பாடுகளுடன் Material You பாணி பிளேயர்</string>
+    <string name="widget_solid_description_2x2">Material You பிளேயர், சிறிய சதுரம் (2×2)</string>
+    <string name="widget_standard_description_4x2">ஆல்பம் படம் மற்றும் முன்னேற்றத்துடன் கண்ணாடி பாணி பிளேயர் (4×2)</string>
+    <string name="selected">தேர்ந்தெடுக்கப்பட்டது</string>
 
-    <!-- Janitor -->
-    <string name="janitor_no_tracks">லைப்ரரியில் ட்ரேக்குகள் இல்லை</string>
-    <string name="janitor_all_up_to_date">உங்கள் லைப்ரரியின் அனைத்து ட்ரேக்குகளும் ஏற்கனவே புதுப்பிக்கப்பட்டுள்ளன!</string>
+    <!-- Setup Screen -->
+    <string name="welcome_to_myusiq">Myusiq க்கு வருக</string>
+    <string name="get_started">தொடங்கு</string>
+    <string name="setup_desc">தொடங்க இந்த விரைவான படிகளை முடிக்கவும்.</string>
+    <string name="all_permissions_desc">Myusiq முழுமையாக வேலை செய்ய மீடியா கோப்புகள், இயக்க அறிவிப்புகள், ஆடியோ விஷுவலைசர் மற்றும் Bluetooth சாதனங்களுக்கான அணுகலை அனுமதிக்கவும்.</string>
+    <string name="grant_access">அணுகலை அனுமதி</string>
+    <string name="folder_selection_optional_desc">உங்கள் நூலகத்தில் சேர்க்க வேண்டிய கோப்புறைகளைத் தேர்ந்தெடுக்கவும். தொடக்கத்தில் அனைத்தும் தேர்ந்தெடுக்கப்படாது — ஸ்கேன் செய்ய வேண்டிய கோப்புறைகளை இயக்கவும்.</string>
+    <string name="choose_directory">துணைக் கோப்புறையைத் தேர்வு செய்</string>
+    <string name="light">ஒளி</string>
+    <string name="dark">இருள்</string>
+    <string name="system_default">கணினி</string>
+    <string name="launch_application">திற</string>
+
+    <!-- Navigation -->
+    <string name="nav_tracks">பாடல்கள்</string>
+    <string name="nav_queue">வரிசை</string>
+    <string name="nav_albums">ஆல்பங்கள்</string>
+    <string name="nav_folders">கோப்புறைகள்</string>
+    <string name="nav_settings">அமைப்புகள்</string>
+
+    <!-- Player -->
+    <string name="searching_lyrics">ஒத்திசை பாடல் வரிகளைத் தேடுகிறது…</string>
+    <string name="no_lyrics_found_for_song">இந்தப் பாடலுக்குப் பாடல் வரிகள் இல்லை.</string>
+    <string name="clear_lyrics_option_all">அனைத்துப் பாடல் வரி கோப்புகளையும் அழி</string>
+    <string name="clear_lyrics_option_select">நீக்க வேண்டிய பாடல் வரிகளைத் தேர்ந்தெடு</string>
+    <string name="clear_all_lyrics_title">அனைத்துப் பாடல் வரிகளையும் அழிக்கவா?</string>
+    <string name="clear_all_lyrics_message">இது சேமித்த அனைத்துப் பாடல் வரி கோப்புகளையும் தனிப்பயன் மேலெழுத்துகளையும் சாதனச் சேமிப்பிலிருந்து நீக்கும். தொடரவா?</string>
+    <string name="clear_all_lyrics_button">அனைத்தையும் அழி</string>
+    <string name="local_lyrics_cleared">அனைத்து உள்ளூர் பாடல் வரிகளும் அழிக்கப்பட்டன</string>
+    <string name="no_local_lyrics_found">உள்ளூர் பாடல் வரி கோப்புகள் இல்லை</string>
+    <string name="select_lyrics_to_remove">நீக்க வேண்டிய பாடல் வரிகளைத் தேர்ந்தெடு</string>
+    <string name="remove_selected">தேர்ந்தெடுத்ததை நீக்கு</string>
+    <string name="lyrics_removed_count">%1$d பாடல்களின் பாடல் வரிகள் நீக்கப்பட்டன</string>
+    <string name="select_folder_to_continue">தொடர குறைந்தது ஒரு கோப்புறையைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="retry">மீண்டும் முயற்சி</string>
+    <string name="search_manually">கைமுறையாகத் தேடு</string>
+    <string name="found_matching_info">இந்தப் பாடலுக்குப் பொருந்தும் தகவல் கிடைத்தது</string>
+    <string name="apply_metadata_desc">அதிகாரப்பூர்வ மெட்டாடேட்டா மற்றும் ஆல்பம் படத்தைப் பயன்படுத்தவா?</string>
+    <string name="dismiss">நிராகரி</string>
+    <string name="apply">பயன்படுத்து</string>
+    <string name="no_track_playing">பாடல் எதுவும் இயங்கவில்லை</string>
+    <string name="shuffle">ஷஃபிள்</string>
+    <string name="previous_track">முந்தைய பாடல்</string>
+    <string name="rewind">பின்னோக்கு</string>
+    <string name="fast_forward">விரைவு முன்னோக்கு</string>
+    <string name="next_track">அடுத்த பாடல்</string>
+    <string name="repeat_mode">மீள் பயன்முறை</string>
+    <string name="toggle_volume">ஒலியளவை மாற்று</string>
+    <string name="sleep_timer">தூக்க டைமர்</string>
+    <string name="play_related_songs">தொடர்புடைய பாடல்களை இயக்கு</string>
+    <string name="playback_speed">இயக்க வேகம்</string>
+    <string name="favorite_toggle">பிடித்த பாடல் நிலைமாற்றம்</string>
+    <string name="go_to_top">மேலே செல்</string>
+    <string name="exit_confirm_message">வெளியேற மீண்டும் பின்னால் அழுத்தவும்</string>
+    <string name="drag_handle">இழுக்கும் கைப்பிடி</string>
+    <string name="lyrics_offset_minus">பாடல் வரி இடைவெளியைக் குறை</string>
+    <string name="lyrics_offset_plus">பாடல் வரி இடைவெளியைக் கூட்டு</string>
+    <string name="create_lyrics_poster">பாடல் வரி போஸ்டர் உருவாக்கு</string>
+    <string name="toggle_original_transliterated_lyrics">மூல / எழுத்துப்பெயர்ப்புப் பாடல் வரிகளை மாற்று</string>
+    <string name="showing_transliterated_lyrics">எழுத்துப்பெயர்ப்புப் பாடல் வரிகள் காட்டப்படுகின்றன</string>
+    <string name="showing_original_lyrics">மூலப் பாடல் வரிகள் காட்டப்படுகின்றன</string>
+    <string name="shuffle_all">அனைத்தையும் ஷஃபிள்</string>
+    <string name="album_art">ஆல்பம் படம்</string>
+    <string name="favorite">பிடித்தது</string>
+
+    <!-- Settings Sections -->
+    <string name="library_and_storage">நூலகம் &amp; சேமிப்பு</string>
+    <string name="backup_and_maintenance">காப்பு &amp; பராமரிப்பு</string>
+
+    <!-- Appearance Settings -->
+    <string name="display_theme_mode">காட்சித் தீம் பயன்முறை</string>
+    <string name="custom_color_palette">தனிப்பயன் வண்ணத் தொகுப்பு</string>
+    <string name="material_you_desc">முடக்கப்பட்டால் Material You தீம் பின்பற்றப்படும்</string>
+    <string name="album_art_adaptive">ஆல்பம் படத்திற்கு ஏற்ற வண்ணங்கள்</string>
+    <string name="album_art_adaptive_desc">பிளேயரும் சிறு பிளேயர் பட்டியும் பாடலின் படத்தைப் பின்பற்றும்</string>
+    <string name="blurred_background">முழுமையான மங்கல் பின்னணி</string>
+    <string name="blurred_background_desc">பிளேயர் பின்னணியாகப் படத்தின் உயர்தர மங்கலான பதிப்பைப் பயன்படுத்து</string>
+    <string name="real_time_waveform">நேரடி ஆடியோ அலைவடிவம்</string>
+    <string name="waveform_desc">இயங்கும் இழுவைப்பட்டி விஷுவலைசரைக் காட்டு</string>
+
+    <string name="app_typography">ஆப் எழுத்துரு</string>
+    <string name="app_typography_desc">உயர்தர தொழில்முறை எழுத்துரு இணையைப் பயன்படுத்து</string>
+
+    <!-- Audio Settings -->
+    <string name="audio_equalizer">ஆடியோ ஈக்வலைசர்</string>
+    <string name="eq_desc">அதிர்வெண் பட்டைகளையும் சுயவிவரங்களையும் அமை</string>
+    <string name="environmental_reverb">சுற்றுச்சூழல் எதிரொலி</string>
+    <string name="reverb_none">எதுவும் இல்லை</string>
+    <string name="reverb_room">அறை</string>
+    <string name="reverb_hall">அரங்கம்</string>
+    <string name="reverb_plate">தகடு</string>
+    <string name="peq_title">அளவுரு EQ</string>
+    <string name="peq_summary_empty">முடக்கப்பட்டது · பட்டைகள் இல்லை</string>
+    <string name="peq_summary_off">முடக்கப்பட்டது · %1$d பட்டை</string>
+    <string name="peq_summary_one">1 பட்டை · முன்னோட்டம் %1$s dB</string>
+    <string name="peq_summary">%1$d பட்டைகள் · முன்னோட்டம் %2$s dB</string>
+    <string name="peq_import">AutoEQ CSV இறக்கு</string>
+    <string name="peq_add_band">பட்டை சேர்</string>
+    <string name="peq_clear">மீட்டமை</string>
+    <string name="peq_remove_band">பட்டையை நீக்கு</string>
+    <string name="peq_band_freq_hint">Hz</string>
+    <string name="peq_gain_label">ஆதாயம்</string>
+    <string name="peq_q_label">Q</string>
+    <string name="peq_preamp_label">முன்னோட்டம்</string>
+    <string name="peq_presets_title">விரைவு வடிவங்கள்</string>
+    <string name="peq_preset_bass">பேஸ் பூஸ்ட்</string>
+    <string name="peq_preset_vocal">குரல் தெளிவு</string>
+    <string name="peq_preset_bright">ஒளிர்வு</string>
+    <string name="peq_preset_warm">வெதுவெதுப்பு</string>
+    <string name="peq_import_ok">%1$d பட்டைகள் இறக்கப்பட்டன (முன்னோட்டம் %2$s dB)</string>
+    <string name="peq_import_fail">AutoEQ அளவுரு CSV கோப்பைப் படிக்க முடியவில்லை</string>
+    <string name="peq_band_limit">16 பட்டைகள் வரை ஆதரவு உள்ளது</string>
+    <string name="smooth_fade_in">மென்மையான ஆடியோ ஃபேட்-இன்</string>
+    <string name="smooth_fade_in_desc">தாவும்போது ஒலியளவை மெதுவாக உயர்த்தும்</string>
+    <string name="auto_ducking">தானியங்கி ஆடியோ டக்கிங்</string>
+    <string name="auto_ducking_desc">அறிவிப்புகளின் போது ஒலியளவைக் குறை</string>
+    <string name="shake_to_shuffle">குலுக்கி ஷஃபிள்</string>
+    <string name="shake_to_shuffle_desc">சாதனத்தைக் குலுக்கி ஷஃபிளை இயக்கு அல்லது முடக்கு</string>
+
+    <!-- Maintenance -->
+    <string name="backup_data">ஆப் தரவைக் காப்பு செய்</string>
+    <string name="backup_desc">பிளேலிஸ்ட்களையும் வரலாற்றையும் கோப்பாக ஏற்றுமதி செய்</string>
+    <string name="restore_data">ஆப் தரவை மீட்டமை</string>
+    <string name="restore_desc">காப்புப்பிரதியிலிருந்து பிளேலிஸ்ட்களையும் வரலாற்றையும் இறக்கு</string>
+    <string name="clear_history">இயக்க வரலாற்றை அழி</string>
+    <string name="clear_history_desc">இயக்க எண்ணிக்கையையும் கேட்புப் புள்ளிவிவரங்களையும் மீட்டமை</string>
+    <string name="factory_reset">ஆப்பைத் தொழிற்சாலை மீட்டமை</string>
+    <string name="factory_reset_desc">அனைத்து ஆப் தரவையும் அழித்துப் புதிதாகத் தொடங்கு</string>
+
+    <!-- Dialogs -->
+    <string name="batch_edit_artist_hint">கலைஞர்</string>
+    <string name="batch_edit_album_hint">ஆல்பம்</string>
+    <string name="batch_edit_genre_hint">வகை</string>
+    <string name="batch_edit_desc">காலியான புலங்கள் தற்போதைய மெட்டாடேட்டாவைத் தக்கவைக்கும்.</string>
+    <string name="track_info_title">பாடல் தகவல்</string>
+    <string name="edit_tags">குறிச்சொற்களைத் திருத்து</string>
+    <string name="edit_tags_note">குறிப்பு: மாற்றங்கள் நேரடியாகக் கோப்பில் சேமிக்கப்படும்.</string>
+    <string name="lyrics_settings">பாடல் வரி அமைப்புகள்</string>
+    <string name="lyric_overlay">படத்தின் மேல் பாடல் வரி</string>
+    <string name="lyric_overlay_desc">ஆல்பம் படத்தின் மேல் இயங்கும் வரியைக் காட்டு</string>
+    <string name="minimal_lyrics">குறைந்த பாடல் வரி காட்சி</string>
+    <string name="minimal_lyrics_desc">மங்கல் விளைவுடன் இயங்கும் வரியை மட்டும் காட்டு</string>
+    <string name="year">ஆண்டு</string>
+    <string name="genre">வகை</string>
+    <string name="track_title_hint">பாடல் தலைப்பு</string>
+    <string name="artist_name_hint">கலைஞர் பெயர்</string>
+    <string name="album_title_hint">ஆல்பம் தலைப்பு</string>
+    <string name="play_next">அடுத்ததாக இயக்கு</string>
+    <string name="add_to_queue">வரிசையில் சேர்</string>
+    <string name="delete_track">பாடலை நீக்கு</string>
+    <string name="start_song_radio">பாடல் வானொலியைத் தொடங்கு</string>
+    <string name="edit_track_tags">பாடல் குறிச்சொற்களைத் திருத்து</string>
+    <string name="track_details">பாடல் விவரங்கள்</string>
+    <string name="settings_category_icon">அமைப்பு வகைச் சின்னம்</string>
+    <!-- Toasts & Feedback -->
+    <string name="track_details_updated">பாடல் விவரங்கள் புதுப்பிக்கப்பட்டன!</string>
+    <string name="update_pending_scan">அமைப்பின் ஸ்கேன் நிலுவையில்…</string>
+    <string name="ringtone_set">ரிங்டோன் அமைக்கப்பட்டது: %s</string>
+    <string name="error_setting_ringtone">ரிங்டோன் அமைப்பதில் பிழை</string>
+    <string name="lyrics_applied">பாடல் வரிகள் பயன்படுத்தப்பட்டன!</string>
+    <string name="no_matches_found_lyrics">பொருத்தங்கள் இல்லை.</string>
+    <string name="add_lyrics_prompt_title">பாடல் வரிகளைச் சேர்க்கவா?</string>
+    <string name="add_lyrics">பாடல் வரிகளைச் சேர்</string>
+    <string name="search_another">வேறொன்றைத் தேடு</string>
+    <string name="no_mood_tracks_found">உங்கள் நூலகத்தில் %s பாடல்கள் இல்லை.</string>
+    <string name="library_loading">நூலகம் இன்னும் ஏற்றப்படுகிறது…</string>
+    <string name="playing_mood_mix">%s கலவை இயக்கப்படுகிறது 🎵</string>
+    <string name="backup_created">காப்புப்பிரதி வெற்றிகரமாக உருவாக்கப்பட்டது</string>
+    <string name="database_recovery_notice">Myusiq உங்கள் இசை நூலகத் தரவுத்தளத்தைத் திறக்க முடியவில்லை, புதியதைத் தொடங்கியது. பழைய கோப்பு மீட்புக்காக வைக்கப்பட்டுள்ளது: %1$s</string>
+    <string name="backup_failed">காப்பு தோல்வியடைந்தது</string>
+    <string name="restore_successful">மீட்டமைப்பு வெற்றி! பயன்படுத்த ஆப்பை மறுதொடக்கம் செய்யவும்.</string>
+    <string name="restore_failed">மீட்டமைப்பு தோல்வியடைந்தது</string>
+    <string name="permission_needed_title">அனுமதி தேவை</string>
+    <string name="open_settings">அமைப்புகளைத் திற</string>
+    <string name="storage_permission_denied">ஆடியோ கோப்புகளுக்கான அணுகல் இல்லாமல் Myusiq உங்கள் இசையைப் படிக்க முடியாது. அமைப்புகளில் அனுமதித்து நூலகத்தைப் பார்க்கவும்.</string>
+    <string name="notification_permission_denied">அறிவிப்புகள் முடக்கப்பட்டுள்ளன. இயக்கக் கட்டுப்பாடுகள் அறிவிப்புப் பலகையில் தோன்றாது.</string>
+    <string name="restore_mode_title">மீட்டமைப்பு எப்படி வேலை செய்ய வேண்டும்?</string>
+    <string name="restore_mode_message">மாற்று என்பது உங்கள் தற்போதைய பிளேலிஸ்ட்கள், பிடித்தவை மற்றும் வரலாற்றை முதலில் நீக்கும். இணை என்பது அவற்றைத் தக்கவைத்துக் காப்புப்பிரதியைச் சேர்க்கும்.</string>
+    <string name="restore_mode_replace">தற்போதைய தரவை மாற்று</string>
+    <string name="restore_mode_merge">தற்போதைய தரவுடன் இணை</string>
+    <string name="restore_wrong_password">இந்தக் காப்புப்பிரதிக் கோப்பின் கடவுச்சொல் தவறு.</string>
+    <string name="restore_password_required">இந்தக் காப்புப்பிரதி கடவுச்சொல்லால் பூட்டப்பட்டுள்ளது, இங்கு திறக்க முடியாது.</string>
+    <string name="restore_not_a_backup">இந்தக் கோப்பு Myusiq காப்புப்பிரதி அல்ல.</string>
+    <string name="restore_failed_with_reason">மீட்டமைப்பு தோல்வி: %1$s</string>
+    <string name="restore_successful_count">%1$d பிளேலிஸ்ட்கள், %2$d பிடித்தவை மற்றும் %3$d வரலாற்றுப் பதிவுகள் மீட்டமைக்கப்பட்டன.</string>
+    <string name="playback_history_cleared">இயக்க வரலாறு அழிக்கப்பட்டது</string>
+    <string name="clear_history_title">வரலாற்றை அழிக்கவா?</string>
+    <string name="clear_history_message">இது அனைத்து இயக்க எண்ணிக்கைகளையும் கேட்பு வரலாற்றையும் மீட்டமைக்கும். இதைச் செயல்தவிர்க்க முடியாது.</string>
+    <string name="clear">அழி</string>
+    <string name="reset_app_title">ஆப்பை மீட்டமைக்கவா?</string>
+    <string name="reset_app_message">ஆப் தரவையும் விருப்பங்களையும் முழுமையாக அழிக்கவா? ஆப் மூடப்பட்டுத் தொழிற்சாலை அமைப்புகளுக்கு மீட்டமைக்கப்படும்.</string>
+    <string name="reset_app_button">ஆப்பை மீட்டமை</string>
+    <string name="edit_lyrics">பாடல் வரிகளைத் திருத்து</string>
+    <string name="save">சேமி</string>
+    <string name="search_online">ஆன்லைனில் தேடு</string>
+    <string name="close">மூடு</string>
+    <string name="permission_verified">அனுமதி சரிபார்க்கப்பட்டது</string>
+    <string name="authorize_permissions_toast">முதலில் மீடியா அனுமதிகளை வழங்கவும்.</string>
+    <string name="export_m3u">M3U ஏற்றுமதி</string>
+    <string name="import_m3u">M3U கோப்பு இறக்கு</string>
+    <string name="m3u_exported">பிளேலிஸ்ட் ஏற்றுமதி செய்யப்பட்டது</string>
+    <string name="m3u_empty_playlist">ஏற்றுமதிக்கு எதுவும் இல்லை: பிளேலிஸ்ட் காலியாக உள்ளது</string>
+    <string name="m3u_import_failed">M3U கோப்பைப் படிக்க முடியவில்லை</string>
+    <string name="m3u_imported">பிளேலிஸ்ட் இறக்கப்பட்டது: %1$d பாடல்கள் பொருந்தின, %2$d நூலகத்தில் இல்லை</string>
+    <string name="janitor_no_tracks">நூலகத்தில் பாடல்கள் இல்லை</string>
+    <string name="janitor_all_up_to_date">உங்கள் நூலகத்தின் அனைத்துப் பாடல்களும் ஏற்கனவே புதுப்பித்த நிலையில் உள்ளன!</string>
     <string name="janitor_no_duplicates">நகல்கள் எதுவும் இல்லை.</string>
-    <string name="janitor_duplicates_found">%1$d தேவையற்ற நகல்கள் கண்டறியப்பட்டன.</string>
-    <string name="janitor_first_scan">முதல் ஸ்கேன்: %1$d ட்ரேக்குகள் ஆர்ட்வர்க் &amp; மெட்டாடேட்டா சோதனைக்கு தயார். தொடங்க தட்டவும்.</string>
-    <string name="janitor_clean_hint">அனைத்து மெட்டாடேட்டா மற்றும் ஆர்ட்வர்க் சுத்தமாக உள்ளது. முழு மீள்-ஸ்கேனுக்கு ’எல்லா ட்ரேக்குகளையும் மீண்டும் ஸ்கேன் செய்’ பயன்படுத்தவும்.</string>
-    <string name="janitor_messy_and_art">%1$d ட்ரேக்குகளின் மெட்டாடேட்டா குழப்பமாக உள்ளது, %2$d ட்ரேக்குகளில் ஆர்ட்வர்க் இல்லை. மறிவாய்வுக்கு தட்டவும்.</string>
-    <string name="janitor_messy_only">%1$d ட்ரேக்குகளின் மெட்டாடேட்டா குழப்பமாக உள்ளது. மறிவாய்வுக்கு தட்டவும்.</string>
-    <string name="janitor_art_only">%1$d ட்ரேக்குகளில் ஆர்ட்வர்க் இல்லை. மறிவாய்வுக்கு தட்டவும்.</string>
+    <string name="janitor_duplicates_found">%1$d தேவையற்ற நகல்கள் கிடைத்தன.</string>
+    <string name="janitor_first_scan">முதல் ஸ்கேன்: %1$d பாடல்கள் படம் &amp; மெட்டாடேட்டா சோதனைக்குத் தயார். தொடங்க தட்டவும்.</string>
+    <string name="janitor_clean_hint">அனைத்து மெட்டாடேட்டாவும் படங்களும் சுத்தமாக உள்ளன. முழு மீள்-ஸ்கேனுக்கு ’எல்லாப் பாடல்களையும் மீண்டும் ஸ்கேன் &amp; சரிசெய்’ பயன்படுத்தவும்.</string>
+    <string name="janitor_messy_and_art">%1$d பாடல்களின் மெட்டாடேட்டா குழப்பமாக உள்ளது, %2$d பாடல்களில் படம் இல்லை. மதிப்பாய்வு செய்ய தட்டவும்.</string>
+    <string name="janitor_messy_only">%1$d பாடல்களின் மெட்டாடேட்டா குழப்பமாக உள்ளது. மதிப்பாய்வு செய்ய தட்டவும்.</string>
+    <string name="janitor_art_only">%1$d பாடல்களில் படம் இல்லை. மதிப்பாய்வு செய்ய தட்டவும்.</string>
     <string name="janitor_deleted_files">%1$d கோப்புகள் நீக்கப்பட்டன.</string>
-
-    <!-- Playback errors -->
     <string name="playback_repeated_errors">தொடர் பிழைகளால் இயக்கம் நிறுத்தப்பட்டது</string>
-    <string name="playback_err_not_found">ட்ரேக் கோப்பு கிடைக்கவில்லை</string>
+    <string name="playback_err_not_found">பாடல் கோப்பு கிடைக்கவில்லை</string>
     <string name="playback_err_network">நெட்வொர்க் அல்லது ஸ்ட்ரீம் பிழை</string>
-    <string name="playback_err_codec">ட்ரேக்கை இயக்குவதில் கோடெக் பிழை</string>
-    <string name="playback_err_generic">ட்ரேக்கை இயக்குவதில் பிழை</string>
-
-    <!-- Equalizer -->
-    <string name="eq_set_to">ஈக்குவலைசர் %1$s ஆக அமைக்கப்பட்டது</string>
-    <string name="eq_prefix">ஈக்குவலைசர்: %1$s</string>
-
-    <!-- Stats -->
-    <string name="stats_all_time">எல்லா காலத்துக்குமான புள்ளிவிவரங்கள்:</string>
-    <string name="stats_total_listening">மொத்த கேட்பு: %1$s</string>
+    <string name="playback_err_codec">பாடலை இயக்குவதில் கோடெக் பிழை</string>
+    <string name="playback_err_generic">பாடலை இயக்குவதில் பிழை</string>
+    <string name="eq_set_to">ஈக்வலைசர் %1$s ஆக அமைக்கப்பட்டது</string>
+    <string name="eq_prefix">ஈக்வலைசர்: %1$s</string>
+    <string name="stats_all_time">எல்லாக் காலப் புள்ளிவிவரங்கள்:</string>
+    <string name="stats_total_listening">மொத்தக் கேட்பு: %1$s</string>
     <string name="stats_total_plays">மொத்த இயக்க எண்ணிக்கை: %1$s</string>
     <string name="stats_top_artist">அதிகம் கேட்கப்பட்ட கலைஞர்: %1$s</string>
-    <string name="stats_top_track">அதிகம் கேட்கப்பட்ட ட்ரேக்: %1$s</string>
-    <string name="stats_keep_listening">மேலும் விரிவான போக்குகளைக் காண கேட்டுக்கொண்டிருங்கள்!</string>
-
-    <!-- M3U -->
-    <string name="export_m3u">M3U ஏற்றுமதி</string>
-    <string name="import_m3u">M3U கோப்பு இறக்குமதி</string>
-    <string name="m3u_exported">பிளேலிஸ்ட் ஏற்றுமதி செய்யப்பட்டது</string>
-    <string name="m3u_empty_playlist">ஏற்றுமதிக்கு எதுவுமில்லை: பிளேலிஸ்ட் காலியாக உள்ளது</string>
-    <string name="m3u_import_failed">M3U கோப்பை படிக்க முடியவில்லை</string>
-    <string name="m3u_imported">பிளேலிஸ்ட் இறக்குமதி: %1$d ட்ரேக்குகள் பொருந்தின, %2$d லைப்ரரியில் இல்லை</string>
-
-    <!-- Mood -->
-        <string name="cast_to_device">சாதனத்திற்கு காஸ்ட் செய்</string>
+    <string name="stats_top_track">அதிகம் கேட்கப்பட்ட பாடல்: %1$s</string>
+    <string name="stats_keep_listening">மேலும் விரிவான போக்குகளைக் காணத் தொடர்ந்து கேட்கவும்!</string>
+        <string name="cast_to_device">சாதனத்திற்கு அனுப்பு</string>
         <string name="settings_search_hint">அமைப்புகளைத் தேடு</string>
     <string name="mood_auto_dj">மூட் ஆட்டோ-DJ</string>
-    <string name="mood_auto_dj_desc">வரிசை தொடரட்டும்: மூட் பிளேலிஸ்ட் முடியும்போது, பொருந்தும் ட்ரேக்குகள் தானாக சேர்க்கப்படும்</string>
-    <string name="mood_preparing">பிளேலிஸ்ட் தயாராகிறது… மூட் எஞ்சின் உங்கள் ட்ரேக்குகளை ஒழுங்குபடுத்துகிறது</string>
-    <string name="empty_playlist_hint">இந்த பிளேலிஸ்ட் காலியாக உள்ளது. தொடங்க சில டிராக்குகளைச் சேர்க்கவும்.</string>
-    <string name="add_tracks">டிராக்குகளைச் சேர்</string>
+    <string name="mood_auto_dj_desc">வரிசை தொடரட்டும்: மூட் பிளேலிஸ்ட் முடியும்போது பொருந்தும் பாடல்கள் தானாகச் சேர்க்கப்படும்</string>
+    <string name="mood_preparing">பிளேலிஸ்ட் தயாராகிறது… மூட் இன்ஜின் உங்கள் பாடல்களை ஒழுங்குபடுத்துகிறது</string>
+    <string name="mood_energize">உற்சாகம்</string>
+    <string name="mood_relax">நிதானம்</string>
+    <string name="mood_party">விருந்து</string>
+    <string name="mood_focus">கவனம்</string>
+    <string name="mood_romance">காதல்</string>
+    <string name="mood_drive">பயணம்</string>
+    <string name="mood_suggest_menu">பாடல்களைப் பரிந்துரை</string>
+    <string name="mood_suggest_title">“%1$s” க்கான பரிந்துரைகள்</string>
+    <string name="mood_suggest_add">சேர்</string>
+    <string name="mood_suggest_added">பிளேலிஸ்ட்டில் சேர்க்கப்பட்டது</string>
+    <string name="mood_suggest_none">இன்னும் பரிந்துரைகள் இல்லை. மூட் இன்ஜின் இந்தப் பிளேலிஸ்ட்டைக் கற்றுக்கொண்டிருக்கிறது — தொடர்ந்து கேட்டுப் பின்னர் பார்க்கவும்.</string>
+    <string name="delete">நீக்கு</string>
+    <string name="library_janitor">நூலகப் பராமரிப்பாளர்</string>
+    <string name="library_janitor_desc">நகல்களையும் இல்லாத படங்களையும் சுத்தம் செய்</string>
+    <string name="stop_playback_desc">இயக்கத்தை நிறுத்து…</string>
+    <string name="after_this_track">இந்தப் பாடலுக்குப் பிறகு</string>
+    <string name="turn_off_timer">டைமரை நிறுத்து</string>
+    <string name="min_15">15 நிமிடம்</string>
+    <string name="min_30">30 நிமிடம்</string>
+    <string name="min_45">45 நிமிடம்</string>
+    <string name="min_60">60 நிமிடம்</string>
+    <string name="app_details">ஆப் விவரங்கள்</string>
+    <string name="maintainer_name">பராமரிப்பாளர்</string>
+    <string name="maintainer_value">Sreejith</string>
+    <string name="last_updated">கடைசியாகப் புதுப்பிக்கப்பட்டது</string>
+    <string name="made_by">Team Myusiq ஆல் ❤️ உடன் உருவாக்கப்பட்டது</string>
+
+    <!-- Professional Palettes -->
+    <string name="midnight_pro">நள்ளிரவு புரோ</string>
+    <string name="slate_blue">ஸ்லேட் நீலம்</string>
+    <string name="forest_luxury">காட்டு ஆடம்பரம்</string>
+    <string name="charcoal_gold">கரி தங்கம்</string>
+    <string name="royal_purple">அரச ஊதா</string>
+    <string name="step_access">அணுகல்</string>
+    <string name="step_folders">கோப்புறைகள்</string>
+    <string name="step_personalize">தனிப்பயனாக்கு</string>
+    <string name="next_step">அடுத்து</string>
+    <string name="back">பின்</string>
+    <string name="setup_desc_welcome">உங்கள் இசையை அனுபவிக்க அமைப்பை முடிக்கவும்!</string>
+
+    <!-- Attribution Labels -->
+    <string name="attribution_media_playback">மீடியா இயக்கம்</string>
+    <string name="attribution_audio_recording">விஷுவலைசருக்கான ஆடியோ பதிவு</string>
+    <string name="library_janitor_title">நூலகப் பராமரிப்பாளர்</string>
+    <string name="library_janitor_sub">உங்கள் தொகுப்பைச் சுத்தமாகவும் தொழில்முறையாகவும் வைத்திருங்கள்.</string>
+    <string name="duplicate_tracks">நகல் பாடல்கள்</string>
+    <string name="scanning_duplicates">நகல்களுக்காக ஸ்கேன் செய்கிறது…</string>
+    <string name="clean_up_duplicates">நகல்களைச் சுத்தம் செய்</string>
+    <string name="rescan_and_fix_all">எல்லாப் பாடல்களையும் மீள் ஸ்கேன் &amp; சரிசெய்</string>
+    <string name="about_myusiq">Myusiq பற்றி</string>
+    <string name="version_format">பதிப்பு %s</string>
+    <string name="report_bug">பிழை / சிக்கலைத் தெரிவி</string>
+
+    <!-- Poster Themes -->
+    <string name="poster_theme_blur">சுற்றுப்புற மங்கல்</string>
+    <string name="poster_theme_dark">இருண்ட கண்ணாடி</string>
+    <string name="poster_theme_accent">ஒளிரும் நிறம்</string>
+    <string name="poster_theme_minimal">எளிமையானது</string>
+
+    <!-- Permissions and Waveform Strings -->
+    <string name="audio_permission_required_for_waveform">நேரடி ஆடியோ அலைவடிவத்திற்கு ஆடியோ பதிவு அனுமதி தேவை.</string>
+    <string name="android_11_google_permission_notice">குறிப்பு: Android 11 முதல், முழு ஆப் செயல்பாட்டிற்கு Google பல அனுமதிகளைக் கோருகிறது.</string>
+    <string name="perm_media_title">ஆடியோ &amp; மீடியா அணுகல்</string>
+    <string name="perm_media_desc">உங்கள் சாதனத்தில் உள்ள உள்ளூர் இசைக் கோப்புகளைக் கண்டறிந்து இயக்கு</string>
+    <string name="perm_notif_title">அறிவிப்புகள்</string>
+    <string name="perm_notif_desc">பிளேயர் கட்டுப்பாடுகளையும் இயக்க நிலையையும் காட்டு</string>
+    <string name="perm_bt_title">Bluetooth இணைப்பு</string>
+    <string name="perm_bt_desc">Bluetooth ஆடியோ சாதனங்கள் மற்றும் ஹெட்செட்டுகளுடன் இணை</string>
+
+    <!-- Phase 1: Smart Features & Player Guide -->
+    <string name="tap_lyric_to_seek">பாடல் வரியைத் தட்டி நேரம் தேடு</string>
+    <string name="tap_lyric_to_seek_desc">ஒத்திசைக்கப்பட்ட எந்தப் பாடல் வரியையும் தட்டி, இயக்கத்தை நேரடியாக அந்த நேரத்திற்குக் கொண்டு செல்லவும்</string>
+    <string name="show_audio_quality_badge">ஆடியோ தரம் &amp; Hi-Res பேட்ஜ்</string>
+    <string name="show_audio_quality_badge_desc">பாடல் தலைப்பின் கீழ் வடிவம், பிட்ரேட், மாதிரி வீதம் மற்றும் Hi-Res பேட்ஜ்களைக் காட்டு</string>
+    <string name="replaygain_title">ஒலியளவு சீராக்கம் (ReplayGain)</string>
+    <string name="scrobble_lb_title">ListenBrainz க்கு ஸ்க்ரோபிள்</string>
+    <string name="scrobble_lb_desc">திறந்த மூல கேட்பு வரலாறு. listenbrainz.org இல் உள்ள உங்கள் பயனர் டோக்கனுடன் இணைக்கவும்</string>
+    <string name="scrobble_lb_token_hint">ListenBrainz பயனர் டோக்கன்</string>
+    <string name="scrobble_lf_title">Last.fm க்கு ஸ்க்ரோபிள்</string>
+    <string name="scrobble_lf_desc">உங்கள் சொந்த API விசையுடன் ஒருமுறை உள்நுழைந்து உங்கள் Last.fm நூலகத்தை உருவாக்குங்கள்</string>
+    <string name="scrobble_lf_api_hint">Last.fm API விசை</string>
+    <string name="scrobble_lf_secret_hint">Last.fm பகிரப்பட்ட ரகசியம்</string>
+    <string name="scrobble_lf_login">உலாவி மூலம் உள்நுழை</string>
+    <string name="scrobble_lb_ok">டோக்கன் சரிபார்க்கப்பட்டது — கேட்பு வரலாறு ஒத்திசைக்கப்படும்</string>
+    <string name="scrobble_lb_fail">டோக்கனைச் சரிபார்க்க முடியவில்லை — டோக்கனையும் இணைப்பையும் சரிபார்க்கவும்</string>
+    <string name="scrobble_lf_logged">%1$s ஆக இணைக்கப்பட்டது</string>
+    <string name="scrobble_lf_not_connected">இணைக்கப்படவில்லை — உங்கள் API விசையை உள்ளிட்டு உள்நுழையவும்</string>
+    <string name="scrobble_lf_needs_keys">முதலில் உங்கள் API விசையையும் பகிரப்பட்ட ரகசியத்தையும் உள்ளிடவும்</string>
+    <string name="scrobble_lf_login_fail">உள்நுழைவு முடியவில்லை — உலாவியில் கோரிக்கையை அனுமதித்து மீண்டும் முயற்சிக்கவும்</string>
+    <string name="replaygain_desc">ID3/FLAC ReplayGain குறிச்சொற்களைப் பயன்படுத்திப் பாடல் ஒலியளவைத் தானாகச் சமன் செய்</string>
+    <string name="glassmorphism_player">கண்ணாடி பாணி பிளேயர் கட்டுப்பாடுகள்</string>
+    <string name="glassmorphism_player_desc">பனிக்கண்ணாடி போன்ற இயக்கக் கட்டுப்பாட்டுப் பலகை</string>
+    <string name="lyric_focus_blur">பாடல் வரி ஆழம் மங்கல்</string>
+    <string name="lyric_focus_blur_desc">இயங்காத பாடல் வரிகளை மங்கச் செய்து இயங்கும் வரியை முன்னிலைப்படுத்து</string>
+    <string name="autoplay_song_radio">தானியங்கி பாடல் வானொலி</string>
+    <string name="autoplay_song_radio_desc">வரிசை முடியும்போது பொருந்தும் பாடல்களைத் தானாகச் சேர்</string>
+    <string name="player_guide">பிளேயர் கட்டுப்பாட்டு வழிகாட்டி</string>
+    <string name="player_guide_desc">சைகைகள் மற்றும் இயக்கக் கட்டுப்பாட்டு வழிகாட்டியைப் பார்</string>
+    <string name="player_guide_title">Myusiq பிளேயர் வழிகாட்டி</string>
+    <string name="player_guide_album_art">ஆல்பம் படம் &amp; பாடல் வரி மாற்றம்</string>
+    <string name="player_guide_album_art_desc">படம், ஒத்திசை பாடல் வரிகள் மற்றும் அலைவடிவ விஷுவலைசர் இடையே மாற ஆல்பம் படத்தைத் தட்டவும் (அல்லது மேலே ஸ்வைப் செய்யவும்).</string>
+    <string name="player_guide_tap_seek">தட்டி நேரம் தேடும் பாடல் வரிகள்</string>
+    <string name="player_guide_tap_seek_desc">ஒத்திசை பாடல் வரிகளில் எந்த வரியையும் தட்டி இயக்கத்தை உடனே அந்த நேரத்திற்குக் கொண்டு செல்லவும்.</string>
+    <string name="player_guide_eq">ஆடியோ ஈக்வலைசர் &amp; முன்னமைவுகள்</string>
+    <string name="player_guide_eq_desc">5-பட்டை EQ, பேஸ் பூஸ்ட், எதிரொலி மற்றும் ஒலி சுயவிவர முன்னமைவுகளைத் திறக்க ஈக்வலைசர் சிப்பைத் தட்டவும்.</string>
+    <string name="player_guide_quality">Hi-Res ஆடியோ பேட்ஜ்</string>
+    <string name="player_guide_quality_desc">பாடலின் மாதிரி வீதம், பிட் ஆழம் மற்றும் வடிவத்தை (FLAC, 24-bit/96kHz, WAV) பிளேயரில் நேரடியாகப் பார்க்கவும்.</string>
+    <string name="player_guide_dismiss">கீழே ஸ்வைப் செய்து சுருக்கு</string>
+    <string name="player_guide_dismiss_desc">மேல் கைப்பிடியிலோ பிளேயர் அட்டையிலோ கீழே இழுத்துச் சிறு பிளேயர் பட்டிக்குச் சுருக்கவும்.</string>
+    <string name="got_it">புரிந்தது!</string>
+    <string name="telegram_support_chat">Telegram ஆதரவு அரட்டை</string>
     <string name="first_run_restore_title">முந்தைய காப்புப்பிரதியை மீட்டமைக்கவா?</string>
-    <string name="first_run_restore_message">Myusiq காப்புப்பிரதியை முன்பு எடுத்திருந்தால் (பிளேலிஸ்ட்கள், பிடித்தவை, அமைப்புகள்), இப்போது மீட்டமைக்கலாம். பின்னர் அமைப்புகள் → காப்பு &amp; பராமரிப்பு வழியாகவும் செய்யலாம்.</string>
+    <string name="first_run_restore_message">முன்பு Myusiq காப்புப்பிரதியை ஏற்றுமதி செய்திருந்தால் (பிளேலிஸ்ட்கள், பிடித்தவை மற்றும் அமைப்புகள்), அதை இப்போது மீட்டமைக்கலாம். பின்னர் அமைப்புகள் → காப்பு &amp; பராமரிப்பு பகுதியிலும் செய்யலாம்.</string>
     <string name="create_smart_playlist">புதிய ஸ்மார்ட் பிளேலிஸ்ட்</string>
-    <string name="delete_smart_playlist_message">இந்த ஸ்மார்ட் பிளேலிஸ்டை நீக்கவா? விதிகள் நீக்கப்படும்; உங்கள் லைப்ரரியில் எந்த மாற்றமும் இல்லை.</string>
+    <string name="delete_smart_playlist_message">இந்த ஸ்மார்ட் பிளேலிஸ்ட்டை நீக்கவா? விதிகள் நீக்கப்படும்; உங்கள் நூலகம் தாக்கப்படாது.</string>
+    <string name="delete_playlist_message">இந்தப் பிளேலிஸ்ட்டை நீக்கவா? உங்கள் பாடல்களும் பிளேலிஸ்ட் வரிசையும் நீக்கப்படும்; உங்கள் நூலகம் தாக்கப்படாது.</string>
     <string name="cd_more_options">மேலும் விருப்பங்கள்</string>
     <string name="playlist_name_required">பெயரை உள்ளிடவும்</string>
     <string name="smart_name_hint">பிளேலிஸ்ட் பெயர்</string>
-    <string name="smart_genre_hint">வகையில் அடங்கும் (விருப்பம்)</string>
-    <string name="smart_artist_hint">கலைஞரில் அடங்கும் (விருப்பம்)</string>
+    <string name="smart_genre_hint">வகையில் உள்ளது (விருப்பம்)</string>
+    <string name="smart_artist_hint">கலைஞரில் உள்ளது (விருப்பம்)</string>
     <string name="smart_plays_hint">குறைந்தபட்ச இயக்க எண்ணிக்கை</string>
-    <string name="smart_days_hint">இந்த நாட்களில் சேர்க்கப்பட்டது</string>
-    <string name="smart_limit_hint">அதிகபட்ச டிராக்குகள்</string>
+    <string name="smart_days_hint">இத்தனை நாட்களுக்குள் சேர்க்கப்பட்டவை</string>
+    <string name="smart_limit_hint">அதிகபட்ச பாடல்கள்</string>
     <string name="smart_sort_by">வரிசைப்படுத்து</string>
-    <string name="smart_sort_random">சமச்சீர் சீரற்று</string>
+    <string name="smart_sort_random">சீரற்றது</string>
     <string name="smart_sort_plays">அதிகம் இயக்கப்பட்டவை</string>
     <string name="smart_sort_recent">சமீபத்தில் சேர்க்கப்பட்டவை</string>
+    <string name="cd_play_pause">இயக்கு அல்லது இடைநிறுத்து</string>
+    <string name="widget_album_art">ஆல்பம் படம்</string>
     <string name="cd_show_lyrics">பாடல் வரிகளைக் காட்டு</string>
-    <string name="cd_show_album_art">ஆல்பம் ஓவியத்தைக் காட்டு</string>
-    <string name="acoustic_id_started">ஒலி தானியங்கி அடையாளம் மற்றும் மெட்டாடேட்டா ஹீலர் பின்னணியில் தொடங்கியது</string>
+    <string name="cd_show_album_art">ஆல்பம் படத்தைக் காட்டு</string>
+
+    <!-- Settings section headers -->
+    <string name="settings_section_sound_personalization">ஒலி &amp; தனிப்பயனாக்கம்</string>
+    <string name="settings_section_library_system">நூலகம் &amp; கணினி</string>
+    <string name="settings_section_about">பற்றி</string>
+    <string name="settings_section_now_playing_visuals">இப்போது இயங்குவது &amp; காட்சிகள்</string>
+    <string name="settings_section_theme_colors">தீம் &amp; வண்ணங்கள்</string>
+    <string name="settings_section_typography">எழுத்துரு</string>
+    <string name="settings_section_display_guides">காட்சி &amp; வழிகாட்டிகள்</string>
+    <string name="settings_section_hardware_devices">வன்பொருள் &amp; சாதனங்கள்</string>
+    <string name="settings_section_playback_queue">இயக்கம் &amp; வரிசை</string>
+    <string name="settings_section_audio_processing">ஒலி &amp; ஆடியோ செயலாக்கம்</string>
+    <string name="settings_section_scanner_filters">ஸ்கேனர் &amp; வடிப்பான்கள்</string>
+    <string name="settings_section_storage_cleanup">சேமிப்பு &amp; சுத்தம்</string>
+    <string name="settings_section_display_mode">காட்சிப் பயன்முறை</string>
+    <string name="settings_section_interactivity_effects">தொடர்பு &amp; விளைவுகள்</string>
+    <string name="settings_section_danger_zone">ஆபத்து பகுதி</string>
+    <string name="settings_section_data_management">தரவு மேலாண்மை</string>
+
+    <!-- Settings library rows -->
+    <string name="settings_row_scan_device">புதிய அல்லது புதுப்பிக்கப்பட்ட பாடல்களுக்குச் சாதனச் சேமிப்பை ஸ்கேன் செய்</string>
+    <string name="settings_row_reset_folder_restrictions">கோப்புறைக் கட்டுப்பாடுகளை மீட்டமை</string>
+    <string name="settings_row_reset_folder_restrictions_desc">தனிப்பயன் கோப்புறை வரம்புகளை அழித்துச் சாதனத்தின் அனைத்து இசையையும் ஸ்கேன் செய்</string>
+    <string name="settings_row_filter_short_audio">குறுகிய ஆடியோவை வடிகட்டு</string>
+    <string name="settings_row_filter_short_audio_desc">30 வினாடிக்கும் குறைவான ரிங்டோன்களையும் குறும் ஒலிகளையும் மறை</string>
+    <string name="settings_row_auto_improve_metadata">மெட்டாடேட்டாவைத் தானாக மேம்படுத்து</string>
+    <string name="settings_row_auto_improve_metadata_desc">இல்லாத ஆல்பம் படங்களையும் பாடல் குறிச்சொற்களையும் தானாகவும் பின்னணியிலும் பெறு (Wi-Fi &amp; சார்ஜிங்)</string>
+    <string name="settings_row_metadata_edit_history">மெட்டாடேட்டா திருத்த வரலாறு</string>
+    <string name="settings_row_metadata_edit_history_desc">முந்தைய பாடல் திருத்தங்களைப் பார்த்துத் தனிப்பட்ட பாடல்களை மீட்டமை</string>
+
+    <!-- Settings maintenance rows -->
+    <string name="settings_row_clear_lyrics_files">பாடல் வரிக் கோப்புகளை அழி</string>
+    <string name="settings_row_clear_lyrics_files_desc">சேமித்த பாடல் வரிக் கோப்புகளை நீக்கு அல்லது குறிப்பிட்ட பாடல்களைத் தேர்ந்தெடு</string>
+
+    <!-- Setup folders -->
+    <string name="setup_section_smart_noise_filters">ஸ்மார்ட் சத்த வடிப்பான்கள்</string>
+    <string name="setup_row_exclude_voice_notes">குரல் குறிப்புகளை விலக்கு</string>
+    <string name="setup_row_exclude_whatsapp_telegram">WhatsApp &amp; Telegram விலக்கு</string>
+    <string name="setup_row_exclude_ringtones">ரிங்டோன்களை விலக்கு</string>
+    <string name="setup_section_discovered_directories">கண்டறியப்பட்ட இசைக் கோப்பகங்கள்</string>
+    <string name="setup_section_allowed_directories">அனுமதிக்கப்பட்ட பட்டியல் கோப்பகங்கள்</string>
+    <string name="setup_desc_allowed_directories">கீழே தேர்ந்தெடுத்த தனிப்பயன் கோப்பகங்களில் உள்ள ஆடியோப் பாடல்கள் மட்டுமே உங்கள் நூலகத்தில் சேர்க்கப்படும்.</string>
+    <string name="setup_no_custom_directories">இன்னும் தனிப்பயன் கோப்பகங்கள் சேர்க்கப்படவில்லை. கோப்புறையைத் தேர்ந்தெடுக்கக் கீழே தட்டவும்.</string>
+    <string name="setup_scan_all_audio">அனைத்து ஆடியோவையும் ஸ்கேன் செய்</string>
+    <string name="setup_scanning_audio">ஆடியோ கோப்புகள் ஸ்கேன் செய்யப்படுகின்றன...</string>
+    <string name="setup_whitelist_only">பட்டியலில் உள்ளவை மட்டும்</string>
+
+    <!-- Metadata history -->
+    <string name="history_applied">பயன்படுத்தப்பட்டது</string>
+    <string name="history_previous">முந்தையது</string>
+    <string name="history_rollback_changes">மாற்றங்களைப் பின்னுக்கு எடு</string>
+    <string name="history_no_history_found">மெட்டாடேட்டா திருத்த வரலாறு இல்லை.</string>
+
+    <!-- Listening insights -->
+    <string name="insights_listening_time">கேட்ட நேரம்</string>
+    <string name="insights_tracks_played">இயக்கப்பட்ட பாடல்கள்</string>
+    <string name="insights_title">உங்கள் கேட்புப் பயணம்</string>
+
+    <!-- Replay banner -->
+    <string name="banner_listen_now">இப்போது கேள்</string>
+
+    <!-- Item folder -->
+    <string name="item_music_folder">இசைக் கோப்புறை</string>
+    <string name="item_music">இசை</string>
+    <string name="remove_folder">கோப்புறையை நீக்கு</string>
+
+    <!-- Changelog dialog -->
+    <string name="changelog_title">Myusiq இல் புதியது என்ன</string>
+    <string name="changelog_version_1_7_0">பதிப்பு 1.7.0</string>
+    <string name="changelog_trimmer_title">தொடு அலைவடிவ வெட்டி</string>
+    <string name="changelog_trimmer_desc">வெட்டுப் புள்ளிகளை நேரடியாக இழுக்கும் தொடு அலைவடிவம், 1x-16x ஜூம், கால அளவு காட்டி மற்றும் விரைவு ரிங்டோன்/அறிவிப்பு ஏற்றுமதி.</string>
+    <string name="changelog_janitor_title">நூலகப் பராமரிப்பாளர் விரைவு வடிகட்டிகள் &amp; முழுத் தாள்</string>
+    <string name="changelog_janitor_desc">விசாலமான முழுப் பக்க மதிப்பாய்வுத் தாளில் கிடைமட்ட வடிகட்டி சிப்புகள் (அனைத்தும், படம் இல்லை, தெரியாத கலைஞர், குழப்பமான தலைப்புகள்).</string>
+    <string name="changelog_eq_title">ஸ்டுடியோ ஈக்வலைசர் முன்னமைவு ஏற்றுமதி</string>
+    <string name="changelog_eq_desc">10-பட்டை அதிர்வெண் ஆதாயங்கள், பேஸ் பூஸ்ட் மற்றும் விர்ச்சுவலைசர் அமைப்புகளை ஒரே தட்டில் பகிரக்கூடிய JSON முன்னமைவுக் கோப்புகளாக ஏற்றுமதி செய்யுங்கள்.</string>
+    <string name="changelog_storage_title">ஸ்கோப் செய்யப்பட்ட சேமிப்பு &amp; இன்ஜின் மேம்பாடு</string>
+    <string name="changelog_storage_desc">மேம்படுத்தப்பட்ட Android 14+ / Xiaomi HyperOS கோப்பக மாற்று ஸ்கேனிங் மற்றும் தாமதமில்லா இயக்கத் தொடக்கம்.</string>
+    <string name="acoustic_id_started">ஒலி தானியங்கி அடையாளம் மற்றும் மெட்டாடேட்டா சரிசெய்தல் பின்னணியில் தொடங்கியது</string>
     <string name="app_language">ஆப் மொழி</string>
-    <string name="app_language_desc">Myusiq இல் பயன்படுத்தப்படும் மொழியைத் தேர்ந்தெடுக்கவும்</string>
-    <string name="check_for_updates">புதுப்பிப்புகளைச் சரிபார்க்கவும்</string>
-    <string name="check_for_updates_desc">Google Play இல் இருந்து சமீபத்திய பதிப்பைப் பெறுங்கள்</string>
-    <string name="clear_mood_override">மேலெழுதலை அழி</string>
-    <string name="language_system_default">கணினி இயல்புநிலை</string>
-    <string name="mood_override_cleared">மூட் மேலெழுதல் அழிக்கப்பட்டது</string>
-    <string name="mood_override_set">மூட் %1$s ஆக அமைக்கப்பட்டது</string>
-    <string name="selected">"தேர்ந்தெடுக்கப்பட்டுள்ளது"</string>
-    <string name="set_mood">மூடை அமை</string>
-    <string name="set_mood_title">மூடை அமை</string>
-    <string name="show_all_tracks">அனைத்து %1$d டிராக்குகளையும் காட்டு</string>
-    <string name="update_check_failed">புதுப்பிப்புகளைச் சரிபார்க்க முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயற்சிக்கவும்.</string>
-    <string name="update_downloaded_message">புதிய பதிப்பு பதிவிறக்கப்பட்டது. நிறுவலை முடிக்க Myusiq ஐ மறுதொடக்கம் செய்யவும்.</string>
-    <string name="update_downloaded_title">புதுப்பிப்பு நிறுவத் தயார்</string>
-    <string name="update_failed">புதுப்பிப்பைத் தொடங்க முடியவில்லை. சிறிது நேரத்தில் மீண்டும் முயற்சிக்கவும்.</string>
-    <string name="update_later">பிறகு</string>
-    <string name="update_postponed">புதுப்பிப்பு ஒத்திவைக்கப்பட்டது. பின்னர் அமைப்புகளில் இருந்து நிறுவலாம்.</string>
-    <string name="update_restart_now">இப்போது மறுதொடக்கம்</string>
-    <string name="update_store_managed">இந்தப் பதிப்பின் புதுப்பிப்புகள் Google Play அல்லது GitHub இல் இருந்து வரும், ஆப்பிற்குள் இருந்து அல்ல.</string>
-    <string name="update_unavailable">இந்தப் புதுப்பிப்பை இப்போது ஆப்பில் நிறுவ முடியாது. பிறகு முயற்சிக்கவும் அல்லது Google Play இல் இருந்து புதுப்பிக்கவும்.</string>
-    <string name="update_up_to_date">நீங்கள் Myusiq இன் சமீபத்திய பதிப்பில் உள்ளீர்கள்</string>
-    <string name="sort_header">வரிசைப்படுத்து</string>
-    <string name="sort_albums_header">ஆல்பங்களை வரிசைப்படுத்து</string>
-    <string name="sort_ascending">ஏறுவரிசை</string>
-    <string name="sort_descending">இறங்குவரிசை</string>
-    <string name="sort_alphabetical">அகரவரிசை</string>
-    <string name="sort_file_size">கோப்பு அளவு</string>
-    <string name="sort_by_artist">கலைஞர் வாரியாக</string>
-    <string name="sort_by_album">ஆல்பம் வாரியாக</string>
-    <string name="sort_recently_played">சமீபத்தில் இயக்கியவை</string>
-    <string name="sort_track_count">டிராக் எண்ணிக்கை</string>
-    <string name="queue_empty">உங்கள் வரிசை காலியாக உள்ளது</string>
-    <string name="select_action">தேர்ந்தெடு</string>
-    <string name="palette_default">இயல்புநிலை</string>
-    <string name="cd_visualizer_style_menu">விஷுவலைசர் பாணி மெனு</string>
+    <string name="app_language_desc">Myusiq பயன்படுத்தும் மொழியைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="apply_selected">தேர்ந்தெடுத்ததைப் பயன்படுத்து</string>
     <string name="cd_close_stage">மேடையை மூடு</string>
-    <string name="cd_play_pause">இயக்கு/இடைநிறுத்து</string>
+    <string name="cd_visualizer_style_menu">விஷுவலைசர் பாணி மெனு</string>
+    <string name="check_for_updates">புதுப்பிப்புகளைச் சரிபார்</string>
+    <string name="check_for_updates_desc">Google Play இல் இருந்து சமீபத்திய பதிப்பைப் பெறுங்கள்</string>
+    <string name="clear_mood_override">மூட் மேலெழுத்தை அழி</string>
+    <string name="close_studio">ஸ்டுடியோவை மூடு</string>
+    <string name="cloud_search_hint">iTunes &amp; Deezer இல் தேடக் கலைஞர் பெயரையும் தலைப்பையும் உள்ளிடவும்</string>
+    <string name="cloud_search_query_hint">கலைஞர் &amp; தலைப்பு வினவல்</string>
+    <string name="cloud_search_title">மெட்டாடேட்டாவை ஆன்லைனில் தேடு</string>
+    <string name="done">முடிந்தது</string>
+    <string name="eq_acoustic_presets">ஒலி முன்னமைவுகள்</string>
+    <string name="eq_bass_boost">பேஸ் பூஸ்ட்</string>
+    <string name="eq_console">10-பட்டை ஈக்வலைசர் பலகை</string>
+    <string name="eq_export_preset">ஈக்வலைசர் முன்னமைவை ஏற்றுமதி செய்</string>
+    <string name="eq_fft_band">10-பட்டை FFT</string>
     <string name="eq_live_response">நேரடி அதிர்வெண் பதில்</string>
-    <string name="eq_fft_band">10-பேண்ட் FFT</string>
     <string name="eq_master">முதன்மை ஈக்வலைசர்</string>
     <string name="eq_output_target">ஆடியோ வெளியீட்டு இலக்கு</string>
-    <string name="eq_acoustic_presets">ஒலி முன்னமைவுகள்</string>
-    <string name="eq_console">10-பேண்ட் ஈக்வலைசர் பலகை</string>
-    <string name="eq_export_preset">ஈக்வலைசர் முன்னமைவை ஏற்றுமதி செய்</string>
-    <string name="eq_bass_boost">பேஸ் பூஸ்ட்</string>
     <string name="eq_virtualizer">3D விர்ச்சுவலைசர்</string>
-    <string name="trim_zoom_out">ஜூம் அவுட் (-)</string>
-    <string name="trim_zoom_in">ஜூம் இன் (+)</string>
-    <string name="trim_start">தொடக்கம்</string>
-    <string name="trim_end">முடிவு</string>
-    <string name="trim_duration">தேர்ந்தெடுத்த பகுதியின் கால அளவு</string>
-    <string name="trim_fade_in">ஃபேட்-இன் (3வி)</string>
-    <string name="trim_fade_out">ஃபேட்-அவுட் (3வி)</string>
-    <string name="trim_save">ட்ரிம் செய்த ஆடியோவைச் சேமி</string>
-    <string name="janitor_review_title">முன்மொழியப்பட்ட புதுப்பிப்புகளை மதிப்பாய்வு செய்</string>
-    <string name="janitor_review_desc">தற்போதைய தகவலைக் கண்டறிந்த தகவலுடன் ஒப்பிட்டு, புதுப்பிக்க வேண்டிய டிராக்குகளைத் தேர்ந்தெடுக்கவும்.</string>
-    <string name="janitor_scanning">டிராக்குகள் ஸ்கேன் செய்யப்பட்டு அலைவடிவங்கள் பகுப்பாய்வு செய்யப்படுகின்றன…</string>
-    <string name="janitor_filter_all">அனைத்தும்</string>
-    <string name="janitor_filter_missing_art">காணாத கலைப்படம்</string>
-    <string name="janitor_filter_unknown_artist">அறியாத கலைஞர்</string>
-    <string name="janitor_filter_messy_titles">குழப்பமான தலைப்புகள்</string>
-    <string name="select_all">அனைத்தையும் தேர்ந்தெடு</string>
-    <string name="janitor_no_updates">புதுப்பிப்புகள் அல்லது பொருத்தங்கள் எதுவும் இல்லை.</string>
-    <string name="janitor_search_all_online">அனைத்து குழப்பமான டிராக்குகளையும் ஆன்லைனில் தேடு</string>
-    <string name="apply_selected">தேர்ந்தெடுத்ததைப் பயன்படுத்து</string>
-    <string name="janitor_auto_fix">மெட்டாடேட்டா &amp; கலைப்படத்தை தானாக சரிசெய்</string>
-    <string name="janitor_checking_health">காணாமல் போன கலைப்படம் அல்லது குழப்பமான குறிச்சொற்களுக்காக நூலகம் சரிபார்க்கப்படுகிறது…</string>
-    <string name="janitor_revert_fix">முந்தைய சரிசெய்தலை மீட்டமை</string>
-    <string name="janitor_snapshot_desc">உங்கள் முந்தைய மெட்டாடேட்டா மாற்றங்களின் ஸ்னாப்ஷாட் மீட்டமைக்கக் கிடைக்கிறது.</string>
-    <string name="janitor_undo_fix">கடைசி சரிசெய்தலைச் செயல்தவிர்</string>
-    <string name="janitor_cd_search_online">ஆன்லைன் மெட்டாடேட்டாவைத் தேடு</string>
+    <string name="janitor_apply_selected_count">%1$d தேர்ந்தெடுத்ததைப் பயன்படுத்து</string>
+    <string name="janitor_auto_fix">மெட்டாடேட்டா &amp; படத்தைத் தானாகச் சரிசெய்</string>
     <string name="janitor_cd_edit_proposed">முன்மொழியப்பட்ட மெட்டாடேட்டாவைத் திருத்து</string>
-    <string name="janitor_label_current">தற்போதைய</string>
-    <string name="janitor_label_found">கண்டறியப்பட்டது / முன்மொழிவு</string>
-    <string name="lyric_editor_title">தட்டி-ஒத்திசைவு பாடல் உருவாக்கி</string>
-    <string name="lyric_editor_hint">பாடல் ஒவ்வொரு வரியையும் அடையும்போது ’செயலில் உள்ள வரியை ஒத்திசை’ என்பதைத் தட்டவும்</string>
-    <string name="lyric_editor_placeholder">சாதாரண பாடல் வரிகளை ஒரு வரியாக உள்ளிடவும்…</string>
-    <string name="lyric_editor_sync_line">செயலில் உள்ள வரியை ஒத்திசை</string>
-    <string name="lyric_editor_save">ஒத்திசைத்த LRC சேமி</string>
-    <string name="poster_title">பாடல் போஸ்டர் உருவாக்கு</string>
-    <string name="poster_desc">உங்கள் போஸ்டரை உருவாக்க கீழே உள்ள பட்டியலிலிருந்து பாடல் வரிகளைத் தேர்ந்தெடுக்கவும்.</string>
-    <string name="poster_max_lines">அதிகபட்சம் 4 வரிகளைத் தேர்ந்தெடுக்கவும்</string>
-    <string name="share_poster">போஸ்டரைப் பகிர்</string>
-    <string name="cloud_search_title">மெட்டாடேட்டாவை ஆன்லைனில் தேடு</string>
-    <string name="cloud_search_hint">iTunes &amp; Deezer இல் தேட கலைஞர் மற்றும் தலைப்பை உள்ளிடவும்</string>
-    <string name="cloud_search_query_hint">கலைஞர் &amp; தலைப்பு வினவல்</string>
-    <string name="visualizer_studio_title">விஷுவலைசர் ஸ்டுடியோ 60fps</string>
-    <string name="visualizer_style_spectrum">ஸ்பெக்ட்ரம்</string>
-    <string name="visualizer_style_circular_pulse">வட்டத் துடிப்பு</string>
-    <string name="visualizer_style_waveform">அலைவடிவம்</string>
-    <string name="visualizer_style_particle_field">துகள் புலம்</string>
-    <string name="close_studio">ஸ்டுடியோவை மூடு</string>
-    <string name="widget_placeholder_song">பாடல் தலைப்பு</string>
-    <string name="widget_placeholder_artist">கலைஞர் பெயர்</string>
-    <string name="janitor_sheet_scanning_title">நூலகம் ஸ்கேன் செய்யப்பட்டு பகுப்பாய்வு செய்யப்படுகிறது</string>
-    <string name="janitor_sheet_scanning_sub">ஆடியோ அலைவடிவங்கள் பகுப்பாய்வு செய்யப்பட்டு உள்ளூர்/ஆன்லைன் மெட்டாடேட்டா தேடப்படுகிறது…</string>
-    <string name="janitor_apply_selected_count">தேர்ந்தெடுத்ததைப் பயன்படுத்து (%1$d)</string>
-    <string name="janitor_sheet_applying_title">மெட்டாடேட்டா மாற்றங்கள் பயன்படுத்தப்படுகின்றன</string>
-    <string name="janitor_sheet_applying_sub">ID3/FLAC குறிச்சொற்கள் எழுதப்பட்டு MediaStore புதுப்பிக்கப்படுகிறது…</string>
-    <string name="stop">நிறுத்து</string>
-    <string name="janitor_sheet_permission_title">அனுமதி தேவை</string>
-    <string name="janitor_sheet_permission_sub">மெட்டாடேட்டா மாற்றங்களைச் சேமிக்க கணினி கேட்பில் எழுதும் அனுமதியை வழங்கவும்…</string>
+    <string name="janitor_cd_search_online">ஆன்லைன் மெட்டாடேட்டாவைத் தேடு</string>
+    <string name="janitor_checking_health">இல்லாத படம் அல்லது குழப்பமான குறிச்சொற்களுக்காக நூலகம் சரிபார்க்கப்படுகிறது…</string>
+    <string name="janitor_filter_all">அனைத்தும்</string>
+    <string name="janitor_filter_messy_titles">குழப்பமான தலைப்புகள்</string>
+    <string name="janitor_filter_missing_art">படம் இல்லை</string>
+    <string name="janitor_filter_unknown_artist">தெரியாத கலைஞர்</string>
+    <string name="janitor_label_current">தற்போதையது</string>
+    <string name="janitor_label_found">கிடைத்தது / முன்மொழிவு</string>
+    <string name="janitor_no_updates">புதுப்பிப்புகளோ பொருத்தங்களோ இல்லை.</string>
+    <string name="janitor_revert_fix">முந்தைய சரிசெய்தலை மீட்டமை</string>
+    <string name="janitor_review_desc">தற்போதைய தகவலைக் கிடைத்த தகவலுடன் ஒப்பிட்டுப் புதுப்பிக்க வேண்டிய பாடல்களைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="janitor_review_title">முன்மொழியப்பட்ட புதுப்பிப்புகளை மதிப்பாய்வு செய்</string>
+    <string name="janitor_scanning">பாடல்கள் ஸ்கேன் செய்யப்பட்டு அலைவடிவங்கள் பகுப்பாய்வு செய்யப்படுகின்றன…</string>
+    <string name="janitor_search_all_online">குழப்பமான அனைத்துப் பாடல்களையும் ஆன்லைனில் தேடு</string>
+    <string name="janitor_sheet_applied_sub">%1$d பாடல்கள் புதுப்பிக்கப்பட்டன</string>
     <string name="janitor_sheet_applied_title">புதுப்பிப்புகள் வெற்றிகரமாகப் பயன்படுத்தப்பட்டன!</string>
-    <string name="janitor_sheet_applied_sub">உங்கள் இசை நூலகத்தில் %1$d டிராக்குகள் வெற்றிகரமாகப் புதுப்பிக்கப்பட்டன.</string>
-    <string name="done">முடிந்தது</string>
-    <string name="janitor_sheet_searching">ஆன்லைனில் தேடப்படுகிறது…</string>
+    <string name="janitor_sheet_applying_sub">உங்கள் கோப்புகளில் குறிச்சொற்களும் படங்களும் எழுதப்படுகின்றன</string>
+    <string name="janitor_sheet_applying_title">மெட்டாடேட்டா மாற்றங்கள் பயன்படுத்தப்படுகின்றன</string>
+    <string name="janitor_sheet_no_updates_sub">உங்கள் குறிச்சொற்களும் படங்களும் சுத்தமாக உள்ளன.</string>
     <string name="janitor_sheet_no_updates_title">புதுப்பிப்புகள் தேவையில்லை</string>
-    <string name="janitor_sheet_no_updates_sub">பகுப்பாய்வு செய்யப்பட்ட அனைத்து டிராக்குகளும் ஏற்கனவே சிறப்பாக உள்ளன.</string>
+    <string name="janitor_sheet_permission_sub">சரிசெய்தல்களைப் பயன்படுத்த உங்கள் இசைக்கு அணுகலை அனுமதிக்கவும்</string>
+    <string name="janitor_sheet_permission_title">அனுமதி தேவை</string>
+    <string name="janitor_sheet_scanning_sub">குறிச்சொற்கள் படிக்கப்பட்டு ஆன்லைன் மூலங்களுடன் ஒப்பிடப்படுகின்றன</string>
+    <string name="janitor_sheet_scanning_title">உங்கள் நூலகம் ஸ்கேன் செய்யப்பட்டுப் பகுப்பாய்வு செய்யப்படுகிறது</string>
+    <string name="janitor_sheet_searching">ஆன்லைனில் தேடப்படுகிறது…</string>
+    <string name="janitor_snapshot_desc">உங்கள் முந்தைய மெட்டாடேட்டா மாற்றங்களின் நிலைப்பாடு மீட்டமைக்கக் கிடைக்கிறது.</string>
+    <string name="janitor_undo_fix">கடைசி சரிசெய்தலைச் செயல்தவிர்</string>
+    <string name="language_english">English</string>
+    <string name="language_hindi">हिन्दी</string>
+    <string name="language_malayalam">മലയാളം</string>
+    <string name="language_system_default">கணினி மொழி</string>
+    <string name="language_tamil">தமிழ்</string>
+    <string name="lyric_editor_hint">பாடல் ஒவ்வொரு வரியையும் அடையும்போது ’செயலில் உள்ள வரியை ஒத்திசை’ என்பதைத் தட்டவும்</string>
+    <string name="lyric_editor_placeholder">எளிய பாடல் வரிகளை ஒவ்வொரு வரியாக உள்ளிடவும்…</string>
+    <string name="lyric_editor_save">ஒத்திசைத்த LRC சேமி</string>
+    <string name="lyric_editor_sync_line">செயலில் உள்ள வரியை ஒத்திசை</string>
+    <string name="lyric_editor_title">தட்டி ஒத்திசைக்கும் பாடல் வரி உருவாக்கி</string>
+    <string name="mood_override_cleared">மூட் மேலெழுத்து அழிக்கப்பட்டது</string>
+    <string name="mood_override_set">மூட் %1$s ஆக அமைக்கப்பட்டது</string>
+    <string name="palette_default">இயல்புநிலை</string>
+    <string name="poster_desc">உங்கள் போஸ்டரை உருவாக்கக் கீழே உள்ள பட்டியலிலிருந்து பாடல் வரிகளைத் தேர்ந்தெடுக்கவும்.</string>
+    <string name="poster_max_lines">அதிகபட்சம் 4 வரிகளைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="poster_title">பாடல் வரி போஸ்டர் உருவாக்கு</string>
+    <string name="queue_empty">உங்கள் வரிசை காலியாக உள்ளது</string>
+    <string name="select_action">தேர்ந்தெடு</string>
+    <string name="select_all">அனைத்தையும் தேர்ந்தெடு</string>
+    <string name="set_mood">மூடை அமை</string>
+    <string name="set_mood_title">மூடை அமை</string>
+    <string name="share_poster">போஸ்டரைப் பகிர்</string>
+    <string name="show_all_tracks">அனைத்து %1$d பாடல்களையும் காட்டு</string>
+    <string name="sort_albums_header">ஆல்பங்களை இதன்படி வரிசைப்படுத்து</string>
+    <string name="sort_alphabetical">அகரவரிசை</string>
+    <string name="sort_ascending">ஏறுவரிசை</string>
+    <string name="sort_by_album">ஆல்பம் வாரியாக</string>
+    <string name="sort_by_artist">கலைஞர் வாரியாக</string>
+    <string name="sort_descending">இறங்குவரிசை</string>
+    <string name="sort_file_size">கோப்பு அளவு</string>
+    <string name="sort_header">இதன்படி வரிசைப்படுத்து</string>
+    <string name="sort_recently_played">சமீபத்தில் இயக்கியவை</string>
+    <string name="sort_track_count">பாடல்களின் எண்ணிக்கை</string>
+    <string name="stop">நிறுத்து</string>
+    <string name="trim_duration">தேர்ந்தெடுத்த பகுதியின் கால அளவு</string>
+    <string name="trim_end">முடிவு</string>
+    <string name="trim_fade_in">ஃபேட்-இன் (3 வினாடி)</string>
+    <string name="trim_fade_out">ஃபேட்-அவுட் (3 வினாடி)</string>
+    <string name="trim_save">வெட்டிய ஆடியோவைச் சேமி</string>
+    <string name="trim_start">தொடக்கம்</string>
+    <string name="trim_zoom_in">பெரிதாக்கு (+)</string>
+    <string name="trim_zoom_out">சிறிதாக்கு (-)</string>
+    <string name="update_check_failed">புதுப்பிப்புகளைச் சரிபார்க்க முடியவில்லை</string>
+    <string name="update_downloaded_message">புதுப்பிப்பு தயார். நிறுவ Myusiq ஐ மறுதொடக்கம் செய்யவும்.</string>
+    <string name="update_downloaded_title">புதுப்பிப்பு பதிவிறக்கப்பட்டது</string>
+    <string name="update_failed">புதுப்பிப்பு தோல்வியடைந்தது</string>
+    <string name="update_later">பிறகு</string>
+    <string name="update_postponed">புதுப்பிப்பு ஒத்திவைக்கப்பட்டது</string>
+    <string name="update_restart_now">இப்போது மறுதொடக்கம்</string>
+    <string name="update_store_managed">இந்தப் பதிப்பின் புதுப்பிப்புகள் Google Play இல் இருந்து வரும்</string>
+    <string name="update_unavailable">இந்தப் புதுப்பிப்பு உங்கள் சாதனத்திற்குக் கிடைக்கவில்லை</string>
+    <string name="update_up_to_date">நீங்கள் சமீபத்திய பதிப்பில் உள்ளீர்கள்</string>
+    <string name="visualizer_studio_title">விஷுவலைசர் ஸ்டுடியோ 60fps</string>
+    <string name="visualizer_style_circular_pulse">வட்டத் துடிப்பு</string>
+    <string name="visualizer_style_particle_field">துகள் புலம்</string>
+    <string name="visualizer_style_spectrum">ஸ்பெக்ட்ரம்</string>
+    <string name="visualizer_style_waveform">அலைவடிவம்</string>
+    <string name="widget_placeholder_artist">கலைஞர் பெயர்</string>
+    <string name="widget_placeholder_song">பாடல் தலைப்பு</string>
+    <!-- What's New dialog (1.9.1) -->
+    <string name="whats_new_title">Myusiq இல் புதியது</string>
+    <string name="whats_new_title_beta">பீட்டாவில் புதியது</string>
+    <string name="whats_new_version">பதிப்பு %1$s</string>
+    <string name="whats_new_got_it">புரிந்தது!</string>
+    <string name="whats_new_settings_title">புதியது என்ன</string>
+    <string name="whats_new_settings_subtitle">இந்தப் பதிப்பின் மாற்றங்களைப் படிக்கவும்</string>
+    <string name="restore_failed_plain">மீட்டமைப்பு தோல்வியடைந்தது. உங்கள் நூலகம் மாற்றப்படவில்லை.</string>
+
+    <string-array name="whats_new_titles">
+        <item>இசை அட்டை</item>
+        <item>இயக்கம் தொடர்கிறது</item>
+        <item>பாதுகாப்பான பிளேலிஸ்ட்கள்</item>
+        <item>ஒரே படியில் மீட்டமை</item>
+        <item>எல்லாக் கோப்புறைகளும்</item>
+        <item>விரைவான தேடல்</item>
+        <item>தீம் வண்ணங்கள்</item>
+        <item>சிறு சரிசெய்தல்கள்</item>
+    </string-array>
+
+    <string-array name="whats_new_descriptions">
+        <item>இப்போது கட்டுப்பாட்டு மையத்திலும் பூட்டுத் திரையிலும் தோன்றுகிறது.</item>
+        <item>ஆப்பை மீண்டும் திறக்கும்போது உங்கள் பாடலும் அதன் நிலையும் திரும்பி வரும்.</item>
+        <item>பிளேலிஸ்ட்களும் அவற்றின் பாடல்களும் ஒன்றாகச் சேமிக்கப்படுகின்றன, எதுவும் பாதியில் விடப்படாது.</item>
+        <item>உங்கள் தரவு ஒரே படியில் திரும்பி வரும், தோல்வியடைந்த படி எளிய செய்தியைக் காட்டும்.</item>
+        <item>ஸ்கேன் ஒவ்வொரு கோப்புறையையும் படித்துத் திறக்க முடியாதவற்றைத் தெரிவிக்கும்.</item>
+        <item>முடிவுகள் விரைவாகத் தோன்றும், திரை இனி உறைந்து நிற்காது.</item>
+        <item>உங்கள் வண்ணங்கள் இப்போது அமைப்புத் திரைகளுக்கும் செல்கின்றன.</item>
+        <item>தெளிவான காலி மற்றும் ஏற்றும் திரைகள், சுத்தமான தலைப்புகள், வரிசை ஸ்வைப்புகளுக்குச் செயல்தவிர்ப்பு.</item>
+    </string-array>
 </resources>
