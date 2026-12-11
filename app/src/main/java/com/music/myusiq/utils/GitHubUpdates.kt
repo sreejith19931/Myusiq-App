@@ -130,8 +130,12 @@ object GitHubUpdates {
             }
 
             val intent = Intent(context, UpdateStatusReceiver::class.java)
+            // PackageInstaller fills the status extras, and the confirm intent for
+            // STATUS_PENDING_USER_ACTION, into this PendingIntent. It must be mutable:
+            // an immutable receiver drops those extras on Android 12-14 and makes
+            // commit() throw on Android 15+ (targetSdk 37).
             val flag = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                PendingIntentHelper.FLAG_IMMUTABLE
+                PendingIntentHelper.FLAG_MUTABLE
             } else 0
             val pending = android.app.PendingIntent.getBroadcast(
                 context,
@@ -169,5 +173,5 @@ object GitHubUpdates {
 
 /** Kept separate so the receiver code stays compile-clean across API levels. */
 private object PendingIntentHelper {
-    const val FLAG_IMMUTABLE = android.app.PendingIntent.FLAG_IMMUTABLE
+    const val FLAG_MUTABLE = android.app.PendingIntent.FLAG_MUTABLE
 }
