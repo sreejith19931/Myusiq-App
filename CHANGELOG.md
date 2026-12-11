@@ -17,6 +17,7 @@ All notable changes to this project will be documented in this file.
 - **Background work is battery- and network-aware**: mood classification and acoustic auto-ID only run when the battery is not low, genre enrichment and online matching wait for Wi-Fi, and first-time classification is capped at 250 tracks per run with a delayed follow-up so first-sync storms stay off the main thread.
 
 ### Changed
+- **Every screen is translated**: हिन्दी, தமிழ் and മലയാളം now cover all 573 strings, the four count plurals and the What's New list — no missing keys, correct format placeholders and no English left in the translated screens.
 - **Setup folders now start deselected**: every discovered folder toggle is off by default in "Scan All Audio" — you opt folders in instead of unchecking the whole device. The selection is committed as exclusions only when you move past the folder step; simply visiting setup never changes your library. Users with an existing configuration keep their current state.
 - **Lyrics lists update incrementally**: loading lyrics and online search results now use diff-based RecyclerView updates; active-line and focus-style refreshes avoid rebinding the entire list.
 - **Lyrics save diagnostics**: failures to write local or app-private LRC copies are logged with their file paths instead of being silently discarded.
