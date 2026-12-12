@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- The watch installs the update APK the phone sends over the data layer,
+         so the builds that ship need this. It stays out of src/main because the
+         phone app must never carry it in the Play channel. -->
+    <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
+
+</manifest>
