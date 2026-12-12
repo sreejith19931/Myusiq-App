@@ -1,6 +1,8 @@
 package com.music.myusiq.domain.usecase
 
 import com.music.myusiq.domain.models.Song
+import com.music.myusiq.utils.GenreNormalizer
+import com.music.myusiq.utils.YearParser
 import com.music.myusiq.utils.YouTubeTitleCleaner
 
 class MetadataSanitizerUseCase {
@@ -41,7 +43,11 @@ class MetadataSanitizerUseCase {
         val cleanedArtist = YouTubeTitleCleaner.cleanArtist(rawArtist)
         val cleanedAlbum = YouTubeTitleCleaner.cleanAlbum(song.album)
 
-        val safeYear = year?.toIntOrNull() ?: 0
+        // Keep only a real four-digit year. "1999-05" used to become 0, which
+        // lost the year for good; a missing year stays empty so the Janitor can
+        // report it.
+        val safeYear = YearParser.parse(year)?.toString().orEmpty()
+        val safeGenre = GenreNormalizer.normalize(song.genre).orEmpty()
         val safeDuration = duration?.toIntOrNull() ?: 0
         val safeAlbumId = albumId ?: 0L
 
@@ -50,8 +56,8 @@ class MetadataSanitizerUseCase {
             title = cleanedTitle,
             artist = cleanedArtist,
             album = cleanedAlbum,
-            year = safeYear.toString(),
-            genre = song.genre,
+            year = safeYear,
+            genre = safeGenre,
             path = safePath,
             duration = safeDuration,
             albumId = safeAlbumId,

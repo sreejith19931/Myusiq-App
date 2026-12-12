@@ -169,9 +169,10 @@ class SmartPlaylistUseCase(
     suspend fun getDecadeMix(originalTrackList: List<Song>, decadePrefix: String): List<Song> {
         return withContext(Dispatchers.IO) {
             if (originalTrackList.isEmpty()) return@withContext emptyList()
+            // Read Song.year, not dateAdded: the epoch millis never contain a
+            // decade, so this mix used to return whatever was added last.
             val matched = originalTrackList.filter { song ->
-                val year = song.dateAdded.toString()
-                year.contains(decadePrefix)
+                com.music.myusiq.utils.DecadeMatcher.matches(song.year, decadePrefix)
             }.shuffled()
             if (matched.isNotEmpty()) {
                 matched.take(50)
