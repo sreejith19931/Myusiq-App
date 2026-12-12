@@ -151,6 +151,33 @@ async function refreshReleaseFromGitHub() {
 
 // The dismissed flag stores the version that was hidden, not a plain "1":
 // a visitor who closed the 1.9.0 banner must still see the 1.9.1 banner.
+// Star count, fetched from the GitHub API. It runs after the page is idle and
+// keeps the chip hidden when the API is blocked, rate limited or offline, so it
+// can never hold up the first paint or leave an empty box behind.
+function formatStarCount(count) {
+    if (count < 1000) return String(count) + ' stars';
+    const thousands = count / 1000;
+    return (thousands >= 10 ? Math.round(thousands) : thousands.toFixed(1).replace(/\.0$/, '')) + 'k stars';
+}
+
+function initStarCount() {
+    const chip = document.getElementById('star-count');
+    const value = document.getElementById('star-count-value');
+    if (!chip || !value) return;
+
+    const load = () => fetch('https://api.github.com/repos/sreejith19931/Myusiq', {
+        headers: { 'Accept': 'application/vnd.github+json' }
+    }).then((response) => (response.ok ? response.json() : null)).then((repo) => {
+        const count = repo ? Number(repo.stargazers_count) : NaN;
+        if (!Number.isFinite(count)) return;
+        value.textContent = formatStarCount(count);
+        chip.hidden = false;
+    }).catch(() => { /* offline: the chip stays hidden */ });
+
+    if ('requestIdleCallback' in window) requestIdleCallback(load, { timeout: 3000 });
+    else setTimeout(load, 1200);
+}
+
 function closeBanner() {
     const banner = document.getElementById('announcement-banner');
     if (banner) banner.style.display = 'none';
@@ -746,6 +773,7 @@ function filterGallery(category, btnEl) {
 document.addEventListener('DOMContentLoaded', () => {
     applyRelease();
     refreshReleaseFromGitHub();
+    initStarCount();
     initAnnouncementBanner();
     initThemeToggle();
     initThemeSandbox();

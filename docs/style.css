@@ -465,7 +465,43 @@ button, input, select {
     display: flex;
     gap: 16px;
     flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 16px;
+}
+
+/* Star count next to the download button. It starts hidden and is filled from
+   the GitHub API after load, so a slow or blocked API leaves no gap. */
+.star-count {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 14px;
+    border: 1px solid var(--outline);
+    border-radius: 999px;
+    font-size: 0.9rem;
+    color: var(--on-surface-variant);
+    text-decoration: none;
+    transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+.star-count:hover {
+    color: var(--primary);
+    border-color: var(--primary);
+}
+
+.star-count[hidden] {
+    display: none;
+}
+
+.hero-star-line {
     margin-bottom: 32px;
+    font-size: 0.9rem;
+    color: var(--on-surface-variant);
+}
+
+.hero-star-line a {
+    color: var(--primary);
+    font-weight: 600;
 }
 
 /* Phone Frame Mockup with 3D Tilt & Audio Wave Canvas */

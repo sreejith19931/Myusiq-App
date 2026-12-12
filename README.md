@@ -1,8 +1,25 @@
+# Myusiq
+
+**A free, offline, ad-free music player for Android, with a Wear OS app.**
+
+<p align="center">
+  <img src="docs/images/webp/screenshot_player.webp" alt="Myusiq now playing screen" width="280" />
+</p>
+
+<p align="center">
+  <a href="https://github.com/sreejith19931/Myusiq/releases/latest"><strong>⬇️ Download the latest APK</strong></a>
+</p>
+
+<p align="center">
+  ⭐ <a href="https://github.com/sreejith19931/Myusiq"><strong>Star Myusiq on GitHub</strong></a><br>
+  If Myusiq is useful to you, a star helps other people find it. It costs nothing and it keeps the project going.
+</p>
+
+---
+
 <p align="center">
   <img src="docs/images/social_banner.svg" alt="Myusiq Banner" width="100%" />
 </p>
-
-# Myusiq - Modern Offline Android Music Player
 
 <p align="center">
   <strong>Studio-grade offline audio player for Android with Material You dynamic color extraction, 10-band studio EQ, real-time tap-to-sync lyrics, and zero tracking.</strong>
@@ -178,6 +195,8 @@ Follow [Building from Source](#️-building-from-source) above. The debug APK ne
 ---
 
 ## 📄 License
+
+⭐ <a href="https://github.com/sreejith19931/Myusiq">Star Myusiq on GitHub</a> if it is useful to you — it helps other people find it.
 
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
 
