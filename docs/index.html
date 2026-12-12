@@ -150,7 +150,7 @@
 
     <!-- Interactive Features Section -->
 
-                                                            <!-- Latest Release Blog Announcement -->
+                                                                <!-- Latest Release Blog Announcement -->
     <section id="latest-blog-post" class="blog-announcement-section">
         <div class="container">
             <div class="glass-card blog-card reveal">
@@ -166,9 +166,9 @@
                     <p class="blog-intro"><strong>Myusiq v1.9.1</strong> is out (Dec 11, 2026). These are the changes in this release.</p>
                     <div class="blog-highlights-box">
                         <h4 class="blog-highlights-title">✨ Key Highlights</h4>
-                        <ul class="blog-items-list">
+                        <ul class="blog-items-list" id="blog-items">
                             <li><strong>Sideload builds update in place</strong>: the GitHub APK now offers the newest release, downloads it in the background with WorkManager and hands it to the Android installer, which checks the signature before installing. Nothing is written to shared storage, and the download keeps going when you leave the app.</li>
-                            <li><strong>Two build channels</strong>: the Play build no longer asks for the install-packages permission and carries no updater code or update check; only the sideload build does. Both keep the same package name and signing key, so either installs over the other.</li>
+                            <li><strong>Two build channels</strong>: the Play build no longer asks for the install-packages permission and carries no GitHub updater, so it never contacts GitHub for updates; Play installs keep the Play update flow. Only the sideload build checks GitHub. Both keep the same package name and signing key, so either installs over the other.</li>
                             <li><strong>Every screen is translated</strong>: हिन्दी, தமிழ் and മലയാളം now cover all 573 strings, the four count plurals and the What's New list — no missing keys, correct format placeholders and no English left in the translated screens.</li>
                         </ul>
                     </div>

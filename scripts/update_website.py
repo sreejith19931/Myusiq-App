@@ -112,7 +112,7 @@ def build_card(version, date_text, groups):
                     <p class="blog-intro"><strong>Myusiq v{version}</strong> is out ({date_text}). These are the changes in this release.</p>
                     <div class="blog-highlights-box">
                         <h4 class="blog-highlights-title">✨ Key Highlights</h4>
-                        <ul class="blog-items-list">
+                        <ul class="blog-items-list" id="blog-items">
 {items_html}
                         </ul>
                     </div>

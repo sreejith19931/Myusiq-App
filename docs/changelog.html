@@ -53,6 +53,14 @@
             return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         }
 
+        function formatDate(isoDate) {
+            const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const parts = (isoDate || '').split('-');
+            if (parts.length !== 3) return isoDate;
+            const month = months[parseInt(parts[1], 10) - 1];
+            return month ? `${month} ${parseInt(parts[2], 10)}, ${parts[0]}` : isoDate;
+        }
+
         function inline(text) {
             return escapeHtml(text)
                 .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
@@ -98,7 +106,7 @@
                     <div class="release-header">
                         <span class="version-badge">v${escapeHtml(release.version)}</span>
                         <h2>Myusiq v${escapeHtml(release.version)}</h2>
-                        <span class="release-date">${escapeHtml(release.date)}</span>
+                        <span class="release-date">${escapeHtml(formatDate(release.date))}</span>
                     </div>
                     ${groups}
                 </div>`;

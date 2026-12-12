@@ -43,10 +43,87 @@ function applyRelease() {
 }
 
 // --- 0b. Newest release from GitHub ---
-// The static RELEASE object above is written by the release workflow. This
-// refresh makes a stale deployment harmless: the version and the download
-// links always follow the newest published release, so the site can never
-// offer a version that is not on the releases page.
+// The static RELEASE object and the featured card above are written by the
+// release workflow. This refresh makes a stale deployment harmless: version,
+// links, banner and card text always follow the newest published release, so
+// the site can never describe or offer a version that is not on GitHub.
+const MONTH_NAMES = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+function formatReleaseDate(isoDate) {
+    const parts = (isoDate || '').slice(0, 10).split('-');
+    if (parts.length !== 3) return '';
+    const month = MONTH_NAMES[parseInt(parts[1], 10) - 1];
+    return month ? `${month} ${parseInt(parts[2], 10)}, ${parts[0]}` : '';
+}
+
+function escapeText(text) {
+    return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+}
+
+function markdownToHtml(text) {
+    return escapeText(text)
+        .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+        .replace(/`([^`]+)`/g, '<code>$1</code>');
+}
+
+function shortTitle(item) {
+    const clean = item.replace(/[*`]/g, '').trim();
+    const head = clean.slice(0, 80);
+    if (head.includes(':')) return clean.split(':')[0].trim();
+    return clean.split(/\s+/).slice(0, 7).join(' ').replace(/[.,]$/, '');
+}
+
+function applyReleaseCard(release, version) {
+    const items = (release.body || '').split('\n')
+        .map(line => line.trim())
+        .filter(line => line.startsWith('- '))
+        .map(line => line.slice(2).trim());
+
+    const list = document.getElementById('blog-items');
+    if (list) {
+        // Older releases were published with an empty note body. Never leave
+        // another version's highlights under this version's heading.
+        list.innerHTML = items.length
+            ? items.slice(0, 6).map(item => `<li>${markdownToHtml(item)}</li>`).join('')
+            : `<li><a href="${RELEASE.notesUrl}" target="_blank" rel="noopener" style="color: var(--primary);">See the full release notes on GitHub.</a></li>`;
+    }
+
+    const dateText = formatReleaseDate(release.published_at);
+    const dateEl = document.querySelector('.blog-card .blog-date');
+    if (dateEl && dateText) dateEl.textContent = dateText;
+
+    const intro = document.querySelector('.blog-card .blog-intro');
+    if (intro) {
+        const base = `<strong>Myusiq v${escapeText(version)}</strong> is out`
+            + (dateText ? ` (${escapeText(dateText)})` : '');
+        intro.innerHTML = base + (items.length
+            ? '. These are the changes in this release.'
+            : '. The newest signed APK is below.');
+    }
+
+    const download = document.querySelector('.blog-actions a[data-release="apk"]');
+    if (download) download.textContent = `⚡ Download Myusiq-v${version}.apk`;
+}
+
+function applyBanner(release, version) {
+    const full = document.getElementById('banner-text');
+    if (!full) return;
+    const titles = [];
+    for (const line of (release.body || '').split('\n')) {
+        if (!line.trim().startsWith('- ')) continue;
+        const title = shortTitle(line.trim().slice(2));
+        if (title && !titles.includes(title)) titles.push(title);
+    }
+    if (!titles.length) {
+        full.textContent = `🎉 Welcome to Myusiq v${version} — newest release is on GitHub`;
+        return;
+    }
+    let text = `🎉 Welcome to Myusiq v${version} — ${titles.join(' · ')}`;
+    if (text.length > 110) text = text.slice(0, 109).replace(/[ ·,]+$/, '') + '…';
+    full.textContent = text;
+}
+
 async function refreshReleaseFromGitHub() {
     const api = 'https://api.github.com/repos/sreejith19931/Myusiq/releases/latest';
     try {
@@ -61,11 +138,14 @@ async function refreshReleaseFromGitHub() {
         const apk = assets.find(a => /\.apk$/i.test(a.name) && !/wear/i.test(a.name));
         const wearApk = assets.find(a => /\.apk$/i.test(a.name) && /wear/i.test(a.name));
         if (!tag || !apk) return;
-        RELEASE.version = tag.replace(/^v/i, '');
+        const version = tag.replace(/^v/i, '');
+        RELEASE.version = version;
         RELEASE.apkUrl = apk.browser_download_url;
         if (wearApk) RELEASE.wearApkUrl = wearApk.browser_download_url;
         RELEASE.notesUrl = release.html_url || RELEASE.notesUrl;
         applyRelease();
+        applyBanner(release, version);
+        applyReleaseCard(release, version);
     } catch (e) { /* offline or rate limited: keep the static values */ }
 }
 
