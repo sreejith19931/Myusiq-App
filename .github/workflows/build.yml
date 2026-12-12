@@ -97,6 +97,9 @@ jobs:
           echo "Building Official Release variant..."
           ./gradlew assembleRelease test --build-cache --parallel --configuration-cache
         fi
+        # Lint gates a tag too: a release must not ship with errors that the
+        # main-branch run would have caught.
+        ./gradlew :app:lintSideloadRelease --build-cache --parallel --configuration-cache
 
     - name: Build Debug APK, Run Unit Tests and Lint
       if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
