@@ -7,11 +7,11 @@ on:
       - 'v*'
   pull_request:
     branches: [ "main", "master" ]
-  release:
-    types: [created, published]
 
+# The event name is part of the group so a release event can never cancel the
+# tag-push run that creates it.
 concurrency:
-  group: ${{ github.workflow }}-${{ github.ref }}
+  group: ${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -20,12 +20,15 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 45
     permissions:
       contents: write
 
     steps:
     - uses: actions/checkout@v4
-    
+      with:
+        fetch-depth: 0
+
     - name: set up JDK 17
       uses: actions/setup-java@v5
       with:
@@ -39,23 +42,55 @@ jobs:
 
     - name: Grant execute permission for gradlew
       run: chmod +x gradlew
-      
+
+    # The tag is the release name everywhere (release body, asset names, website,
+    # Telegram, the in-app updater), so it must match the version the APK reports.
+    - name: Check tag matches the app version
+      if: startsWith(github.ref, 'refs/tags/v')
+      run: |
+        set -euo pipefail
+        version_name=$(grep -E '^MYUSIQ_VERSION_NAME=' gradle.properties | cut -d= -f2 | tr -d '\r[:space:]')
+        tag_version="${GITHUB_REF_NAME#v}"
+        echo "Tag: $GITHUB_REF_NAME | gradle.properties: $version_name"
+        if [ "$version_name" != "$tag_version" ]; then
+          echo "::error::Tag ${GITHUB_REF_NAME} does not match MYUSIQ_VERSION_NAME=${version_name} in gradle.properties. Bump the version before tagging."
+          exit 1
+        fi
+
+    # Fail here, with a clear message, instead of 30 seconds later inside Gradle.
+    - name: Check release secrets
+      if: startsWith(github.ref, 'refs/tags/v')
+      env:
+        RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+        RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
+        RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+        RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+      run: |
+        set -euo pipefail
+        for name in RELEASE_KEYSTORE_BASE64 RELEASE_STORE_PASSWORD RELEASE_KEY_ALIAS RELEASE_KEY_PASSWORD; do
+          if [ -z "${!name:-}" ]; then
+            echo "::error::$name is empty. Add it in Settings > Secrets and variables > Actions."
+            exit 1
+          fi
+        done
+
     - name: Decode Release Keystore
-      if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+      if: startsWith(github.ref, 'refs/tags/v')
       env:
         RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
       run: |
-        python -c "import base64, os; s = os.environ['RELEASE_KEYSTORE_BASE64'].replace('\n', '').replace('\r', '').replace(' ', ''); s += '=' * ((4 - len(s) % 4) % 4); open('release.jks', 'wb').write(base64.b64decode(s))"
+        python -c "import base64, os; s = os.environ['RELEASE_KEYSTORE_BASE64'].replace('\n', '').replace('\r', '').replace(' ', ''); s += '=' * ((4 - len(s) % 4) % 4); data = base64.b64decode(s); os.path.exists('release.jks') and os.remove('release.jks'); open('release.jks', 'wb').write(data); print('keystore bytes:', len(data))"
 
     - name: Build Release/Beta APKs & Run Unit Tests
-      if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+      if: startsWith(github.ref, 'refs/tags/v')
       env:
         RELEASE_STORE_FILE: ${{ github.workspace }}/release.jks
         RELEASE_STORE_PASSWORD: ${{ secrets.RELEASE_STORE_PASSWORD }}
         RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
       run: |
-        if [[ "${GITHUB_REF_NAME}" == *"beta"* || "${GITHUB_REF_NAME}" == *"rc"* ]]; then
+        set -euo pipefail
+        if [[ "${GITHUB_REF_NAME}" == *"beta"* || "${GITHUB_REF_NAME}" == *"rc"* || "${GITHUB_REF_NAME}" == *"alpha"* ]]; then
           echo "Building Beta variant..."
           ./gradlew assembleBeta test --build-cache --parallel --configuration-cache
         else
@@ -63,53 +98,56 @@ jobs:
           ./gradlew assembleRelease test --build-cache --parallel --configuration-cache
         fi
 
-    - name: Build Debug APK & Run Unit Tests
-      if: github.event_name != 'release' && !startsWith(github.ref, 'refs/tags/v')
-      run: ./gradlew assembleDebug test --build-cache --parallel --configuration-cache
+    - name: Build Debug APK, Run Unit Tests and Lint
+      if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+      run: ./gradlew assembleDebug test :app:lintSideloadDebug --build-cache --parallel --configuration-cache
+
+    - name: Upload APKs and lint report
+      if: ${{ !startsWith(github.ref, 'refs/tags/v') }}
+      uses: actions/upload-artifact@v4
+      with:
+        name: myusiq-debug-and-lint
+        if-no-files-found: warn
+        path: |
+          app/build/outputs/apk/*/**/*.apk
+          wear/build/outputs/apk/*/**/*.apk
+          app/build/reports/lint-results-*.html
+          app/build/reports/lint-results-*.txt
 
     - name: Prepare APKs for Release
-      if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+      if: startsWith(github.ref, 'refs/tags/v')
       run: |
+        set -euo pipefail
         VERSION_NAME=${GITHUB_REF_NAME}
         mkdir -p release-output
         if [ -f app/build/outputs/apk/beta/app-beta.apk ]; then
-          cp app/build/outputs/apk/beta/app-beta.apk release-output/Myusiq-${VERSION_NAME}.apk
-        elif [ -f app/build/outputs/apk/release/app-release.apk ]; then
-          cp app/build/outputs/apk/release/app-release.apk release-output/Myusiq-${VERSION_NAME}.apk
+          cp app/build/outputs/apk/beta/app-beta.apk "release-output/Myusiq-${VERSION_NAME}.apk"
+        else
+          cp app/build/outputs/apk/release/app-release.apk "release-output/Myusiq-${VERSION_NAME}.apk"
         fi
         if [ -f wear/build/outputs/apk/beta/wear-beta.apk ]; then
-          cp wear/build/outputs/apk/beta/wear-beta.apk release-output/Myusiq-Wear-${VERSION_NAME}.apk
-        elif [ -f wear/build/outputs/apk/release/wear-release.apk ]; then
-          cp wear/build/outputs/apk/release/wear-release.apk release-output/Myusiq-Wear-${VERSION_NAME}.apk
+          cp wear/build/outputs/apk/beta/wear-beta.apk "release-output/Myusiq-Wear-${VERSION_NAME}.apk"
+        else
+          cp wear/build/outputs/apk/release/wear-release.apk "release-output/Myusiq-Wear-${VERSION_NAME}.apk"
         fi
+        # A release without both APKs is broken: the in-app updater and every
+        # download link on the website and in Telegram would point at nothing.
+        ls -l "release-output/Myusiq-${VERSION_NAME}.apk" "release-output/Myusiq-Wear-${VERSION_NAME}.apk"
 
     - name: Clean up Keystore
-      if: always() && (github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v'))
+      if: always() && startsWith(github.ref, 'refs/tags/v')
       run: rm -f release.jks
 
     - name: Extract Version Release Notes
-      if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
-      run: |
-        python -c "
-        import re
-        tag = '${{ github.ref_name }}'.lstrip('v')
-        with open('CHANGELOG.md', 'r', encoding='utf-8') as f:
-            content = f.read()
-        pattern = rf'##\s+\[{tag}\].*?(?=\n##\s+\[|\Z)'
-        match = re.search(pattern, content, re.DOTALL)
-        notes = match.group(0).strip() if match else f'Release v{tag}'
-        with open('release-notes.txt', 'w', encoding='utf-8') as out:
-            out.write(notes)
-        "
+      if: startsWith(github.ref, 'refs/tags/v')
+      run: python scripts/extract_release_notes.py "$GITHUB_REF_NAME" release-notes.txt
 
     - name: Create Release on GitHub
-      if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
+      if: startsWith(github.ref, 'refs/tags/v')
       uses: softprops/action-gh-release@v2
       with:
-        repository: sreejith19931/Myusiq
-        token: ${{ secrets.RELEASE_TOKEN }}
+        token: ${{ secrets.GITHUB_TOKEN }}
         tag_name: ${{ github.ref_name }}
-        target_commitish: main
         files: |
           release-output/*.apk
           README.md
@@ -119,13 +157,50 @@ jobs:
         prerelease: ${{ contains(github.ref_name, 'beta') || contains(github.ref_name, 'rc') || contains(github.ref_name, 'alpha') }}
         generate_release_notes: false
 
+    - name: Verify release assets
+      if: startsWith(github.ref, 'refs/tags/v')
+      env:
+        GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      run: |
+        set -euo pipefail
+        assets=$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name')
+        echo "$assets"
+        for name in "Myusiq-${GITHUB_REF_NAME}.apk" "Myusiq-Wear-${GITHUB_REF_NAME}.apk"; do
+          if ! echo "$assets" | grep -Fxq "$name"; then
+            echo "::error::Release ${GITHUB_REF_NAME} is missing the asset ${name}."
+            exit 1
+          fi
+        done
+
+    # Keeps the website's release card, banner and links on the released version
+    # before the announcement goes out. The site also reads the latest release
+    # from the API at load time, so a stale deploy can only show old text.
+    - name: Sync website release info
+      if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, 'beta') && !contains(github.ref_name, 'rc') && !contains(github.ref_name, 'alpha')
+      run: |
+        set -euo pipefail
+        git config user.name "github-actions[bot]"
+        git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+        git fetch origin main
+        git checkout -B site-release FETCH_HEAD
+        python scripts/update_website.py "$GITHUB_REF_NAME"
+        if git diff --quiet -- docs; then
+          echo "Website already shows ${GITHUB_REF_NAME}."
+        else
+          git add docs/index.html docs/main.js
+          git commit -m "chore(site): point the website at ${GITHUB_REF_NAME}"
+          git push origin HEAD:main
+        fi
+
     - name: Send Telegram Announcement
-      if: (github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')) && !contains(github.ref_name, 'beta') && !contains(github.ref_name, 'rc') && !contains(github.ref_name, 'alpha')
+      if: startsWith(github.ref, 'refs/tags/v') && !contains(github.ref_name, 'beta') && !contains(github.ref_name, 'rc') && !contains(github.ref_name, 'alpha')
       env:
         TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         TAG_NAME: ${{ github.ref_name }}
         RELEASE_URL: https://github.com/sreejith19931/Myusiq/releases/tag/${{ github.ref_name }}
         APK_URL: https://github.com/sreejith19931/Myusiq/releases/download/${{ github.ref_name }}/Myusiq-${{ github.ref_name }}.apk
+        WEAR_APK_URL: https://github.com/sreejith19931/Myusiq/releases/download/${{ github.ref_name }}/Myusiq-Wear-${{ github.ref_name }}.apk
+        CHANGELOG_URL: https://github.com/sreejith19931/Myusiq/blob/main/CHANGELOG.md
         WEBSITE_URL: https://myusiq.vercel.app
       run: python scripts/send_telegram_announcement.py

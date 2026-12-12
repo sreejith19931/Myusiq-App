@@ -124,8 +124,8 @@ p = 'docs/main.js'
 s = io.open(p, encoding='utf-8').read()
 s = s.replace("version: '1.7.0',", "version: '%s'," % version)  # legacy fallback
 s = re.sub(r"version: '[\d.]+',", "version: '%s'," % version, s, count=1)
-s = re.sub(r"apkUrl: '[^']*'", "apkUrl: 'https://github.com/sreejith19931/Myusiq-App/releases/download/%s/Myusiq-%s.apk'" % (tag, tag), s, count=1)
-s = re.sub(r"notesUrl: '[^']*'", "notesUrl: 'https://github.com/sreejith19931/Myusiq-App/releases/tag/%s'" % tag, s, count=1)
+s = re.sub(r"apkUrl: '[^']*'", "apkUrl: 'https://github.com/sreejith19931/Myusiq/releases/download/%s/Myusiq-%s.apk'" % (tag, tag), s, count=1)
+s = re.sub(r"notesUrl: '[^']*'", "notesUrl: 'https://github.com/sreejith19931/Myusiq/releases/tag/%s'" % tag, s, count=1)
 io.open(p, 'w', encoding='utf-8', newline='\n').write(s)
 EOF
 
@@ -158,14 +158,13 @@ say "Committing + tagging $TAG"
 git add gradle.properties CHANGELOG.md docs/main.js
 git commit -m "Release v$VERSION ($VERSION_CODE)"
 git tag -a "$TAG" -m "Myusiq v$VERSION"
-say "Pushing main + $TAG to both remotes"
+say "Pushing main + $TAG to origin"
 git push origin main "$TAG"
-git push app-origin main "$TAG"
 
 # ---- 8. GitHub release ------------------------------------------------------
 say "Creating the GitHub Release + uploading assets"
 TOKEN=$(printf "protocol=https\nhost=github.com\n" | git credential fill 2>/dev/null | grep "^password=" | cut -d= -f2-)
-REPO="sreejith19931/Myusiq-App"
+REPO="sreejith19931/Myusiq"
 
 # Extract this version's notes from CHANGELOG (or use --notes-file)
 NOTES_MD=$(mktemp)
@@ -237,7 +236,7 @@ tag, notes_path = sys.argv[1], sys.argv[2]
 token = os.environ['MYUSIQ_TG_TOKEN']; chat = os.environ['MYUSIQ_TG_CHAT']
 body = io.open(notes_path, encoding='utf-8').read()
 text = ('🎵 <b>Myusiq %s is out!</b>\n\n%s\n\n⬇️ Download: '
-        'https://github.com/sreejith19931/Myusiq-App/releases/tag/%s'
+        'https://github.com/sreejith19931/Myusiq/releases/tag/%s'
         % (tag, body[:3500], tag))
 data = urllib.parse.urlencode({
     'chat_id': chat, 'text': text, 'parse_mode': 'HTML',
