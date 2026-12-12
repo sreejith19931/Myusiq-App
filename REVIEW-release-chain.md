@@ -6,6 +6,68 @@ State at review time: tag `v1.9.1` is pushed but the release does not exist (wor
 
 ---
 
+## Status
+
+Every item below is fixed. Commits: `b9a7f2c` (workflow, scripts, Telegram), `2596286` (README), `0fcb2ef` (website, changelog page, internal reports), `6e0d4a4` (site follows the published release).
+
+**Workflow**
+
+1. Fixed — `b9a7f2c` (the sync step); the site also reads the newest release itself — `6e0d4a4`
+2. Fixed — `b9a7f2c`
+3. Fixed — `b9a7f2c`
+4. Fixed — `b9a7f2c` (`scripts/extract_release_notes.py`)
+5. Fixed — `b9a7f2c` (`scripts/send_telegram_announcement.py`)
+6. Fixed — `b9a7f2c`
+7. Fixed — `b9a7f2c`
+8. Fixed — `b9a7f2c`
+9. Fixed — `b9a7f2c` (`:app:lintSideloadDebug` plus an artifact upload)
+10. Fixed — `b9a7f2c` (`timeout-minutes: 45`, `alpha` builds the beta variant)
+11. Fine — no change
+
+Extra fix outside this list: `scripts/release.sh` still pushed to the removed `app-origin` remote and wrote `Myusiq-App` URLs — `b9a7f2c`.
+
+**README**
+
+1. Fixed — `2596286`
+2. Fixed — `2596286`
+3. Fixed — `2596286`
+4. Fixed — `2596286` (the workflow now runs lint and uploads artifacts)
+5. Fixed — `2596286`
+6. Fixed — `2596286`
+7. Fine — no change
+
+**Website**
+
+1. Fixed — `0fcb2ef` (cache headers) and `6e0d4a4` (version and text follow the API)
+2. Fixed — `0fcb2ef`
+3. Fixed — `0fcb2ef` (card generated from `CHANGELOG.md`), `6e0d4a4` (repainted from the release)
+4. Fixed — `0fcb2ef`, `6e0d4a4`
+5. Fixed — `0fcb2ef`, `6e0d4a4`
+6. Fixed — `0fcb2ef`
+7. Fixed — `0fcb2ef` (`CHANGELOG.md` 1.9.1 bullet reworded)
+8. Fixed — `0fcb2ef` (`status-report.md`, `ui-and-backend-fixes.md` and `PROMOTION_KIT.md` moved to `internal/`)
+9. Fixed — `0fcb2ef` (`docs/changelog.html`)
+10. Fixed — `0fcb2ef` (Wear OS button and install step)
+11. Fine — no change
+
+**Telegram post**
+
+1. Fixed — `b9a7f2c`
+2. Fixed — `b9a7f2c`
+3. Fixed — `b9a7f2c`
+4. Fixed — `b9a7f2c`
+5. Fixed — `b9a7f2c`
+6. Fixed — `b9a7f2c`
+7. Fixed — `b9a7f2c`
+8. Fixed — `b9a7f2c`
+9. Fine — no change
+
+Later, found while testing (fixed in `6e0d4a4`): the v1.9.0 GitHub release has an empty note body, so the site now falls back to a release-notes link instead of leaving older highlights on the card.
+
+Not changed on purpose: `app/src/main/java/com/music/myusiq/ui/AboutFragment.kt:62` still opens `github.com/sreejith19931/Myusiq-App/issues`. It works through the redirect. Changing app source was out of scope for this pass.
+
+---
+
 ## Workflow (`.github/workflows/build.yml`)
 
 1. **Must fix — the release never updates the website, so the site can show an old version.**
