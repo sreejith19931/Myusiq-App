@@ -45,6 +45,10 @@ data class AlbumUIModel(
     val tracksCount: Int,
     val firstTrack: Song?,
     val dateAdded: Long = 0L,
+    /** Newest usable year among the album's tracks; null when no track carries one. */
+    val year: Int? = null,
+    /** Most common genre of the album's tracks, already normalised. */
+    val genre: String? = null,
 )
 
 class AlbumsFragment : Fragment(), BackPressHandler {
@@ -74,9 +78,18 @@ class AlbumsFragment : Fragment(), BackPressHandler {
     private var isAlbumGridView = true
     private var albumCount = 0
 
+    /**
+     * Year and genre orders live in this fragment: [PlaybackViewModel.AlbumSortOrder]
+     * stays untouched, so the four existing orders keep working as before.
+     */
+    private enum class ExtraAlbumSort { NONE, YEAR_NEWEST, YEAR_OLDEST, GENRE }
+
+    private var extraSort = ExtraAlbumSort.NONE
+
     private companion object {
         const val UI_PREFS = "ui_prefs"
         const val KEY_ALBUM_GRID = "albums_grid_view"
+        const val KEY_ALBUM_EXTRA_SORT = "albums_extra_sort"
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup?, savedInstanceState: Bundle?): View? {
@@ -105,6 +118,9 @@ class AlbumsFragment : Fragment(), BackPressHandler {
         val prefs = requireContext().getSharedPreferences(UI_PREFS, android.content.Context.MODE_PRIVATE)
         isAlbumGridView = savedInstanceState?.getBoolean(KEY_ALBUM_GRID)
             ?: prefs.getBoolean(KEY_ALBUM_GRID, true)
+        extraSort = runCatching {
+            ExtraAlbumSort.valueOf(prefs.getString(KEY_ALBUM_EXTRA_SORT, null) ?: ExtraAlbumSort.NONE.name)
+        }.getOrDefault(ExtraAlbumSort.NONE)
 
         setupAdapter()
         updateLayout(btnToggleView)
@@ -273,15 +289,36 @@ class AlbumsFragment : Fragment(), BackPressHandler {
                     else -> "Various Artists"
                 }
                 val maxDate = list.maxOfOrNull { it.dateAdded } ?: 0L
+                // Newest usable year in the album, and the genre most of its
+                // tracks agree on. Both stay null when nothing usable exists.
+                val newestYear = list.mapNotNull { YearParser.parse(it.year) }.maxOrNull()
+                val albumGenre = list.mapNotNull { GenreNormalizer.normalize(it.genre) }
+                    .groupingBy { it }
+                    .eachCount()
+                    .entries
+                    .sortedWith(compareByDescending<Map.Entry<String, Int>> { it.value }.thenBy { it.key })
+                    .firstOrNull()
+                    ?.key
                 AlbumUIModel(
                     name = albumName,
                     artist = artistName,
                     tracksCount = list.size,
                     firstTrack = first,
-                    dateAdded = maxDate
+                    dateAdded = maxDate,
+                    year = newestYear,
+                    genre = albumGenre
                 )
             }
             .toList()
+
+        // Year and genre orders come first: an album without a year or a genre
+        // always goes last, in either direction, so the empty ones never lead.
+        when (extraSort) {
+            ExtraAlbumSort.YEAR_NEWEST -> return sortAlbumsByYear(albumGroups, newestFirst = true)
+            ExtraAlbumSort.YEAR_OLDEST -> return sortAlbumsByYear(albumGroups, newestFirst = false)
+            ExtraAlbumSort.GENRE -> return sortAlbumsByGenre(albumGroups, direction)
+            ExtraAlbumSort.NONE -> Unit
+        }
 
         val sorted = when (order) {
             PlaybackViewModel.AlbumSortOrder.ALPHABETICAL ->
@@ -295,6 +332,47 @@ class AlbumsFragment : Fragment(), BackPressHandler {
         }
 
         return if (direction == PlaybackViewModel.SortDirection.DESCENDING) sorted.reversed() else sorted
+    }
+
+    private fun sortAlbumsByYear(albums: List<AlbumUIModel>, newestFirst: Boolean): List<AlbumUIModel> {
+        val dated = albums.filter { it.year != null }
+        val undated = albums.filter { it.year == null }.sortedBy { AlbumUtils.getSortKey(it.name) }
+        val ordered = if (newestFirst) {
+            dated.sortedWith(compareByDescending<AlbumUIModel> { it.year }.thenBy { AlbumUtils.getSortKey(it.name) })
+        } else {
+            dated.sortedWith(compareBy<AlbumUIModel> { it.year }.thenBy { AlbumUtils.getSortKey(it.name) })
+        }
+        return ordered + undated
+    }
+
+    private fun sortAlbumsByGenre(
+        albums: List<AlbumUIModel>,
+        direction: PlaybackViewModel.SortDirection
+    ): List<AlbumUIModel> {
+        val withGenre = albums.filter { it.genre != null }
+        val withoutGenre = albums.filter { it.genre == null }.sortedBy { AlbumUtils.getSortKey(it.name) }
+        val ordered = if (direction == PlaybackViewModel.SortDirection.DESCENDING) {
+            withGenre.sortedWith(
+                compareByDescending<AlbumUIModel> { it.genre?.lowercase() ?: "" }
+                    .thenBy { AlbumUtils.getSortKey(it.name) }
+            )
+        } else {
+            withGenre.sortedWith(
+                compareBy<AlbumUIModel> { it.genre?.lowercase() ?: "" }
+                    .thenBy { AlbumUtils.getSortKey(it.name) }
+            )
+        }
+        return ordered + withoutGenre
+    }
+
+    /** Re-renders with the current lists after a sort choice that does not come from the view model. */
+    private fun refreshAlbums() {
+        if (!isAdded) return
+        updateAlbums(
+            viewModel.songsLibrary.value,
+            viewModel.albumSortOrder.value,
+            viewModel.albumSortDirection.value
+        )
     }
 
     private fun showAlbumSortPopup() {
@@ -321,15 +399,39 @@ class AlbumsFragment : Fragment(), BackPressHandler {
         val btnSortArtist = popupView.findViewById<TextView>(R.id.btnSortArtist)
         val btnSortTrackCount = popupView.findViewById<TextView>(R.id.btnSortTrackCount)
         val btnSortDate = popupView.findViewById<TextView>(R.id.btnSortDate)
+        val btnSortYearNewest = popupView.findViewById<TextView>(R.id.btnSortYearNewest)
+        val btnSortYearOldest = popupView.findViewById<TextView>(R.id.btnSortYearOldest)
+        val btnSortGenre = popupView.findViewById<TextView>(R.id.btnSortGenre)
 
         fun updateSortUI() {
-            styleDirectionButton(btnAsc, currentDir == PlaybackViewModel.SortDirection.ASCENDING)
-            styleDirectionButton(btnDesc, currentDir == PlaybackViewModel.SortDirection.DESCENDING)
+            // The ascending/descending pair only drives the name, artist, count,
+            // date and genre orders; the two year orders carry their own direction.
+            val directionActive = extraSort != ExtraAlbumSort.YEAR_NEWEST && extraSort != ExtraAlbumSort.YEAR_OLDEST
+            styleDirectionButton(btnAsc, directionActive && currentDir == PlaybackViewModel.SortDirection.ASCENDING)
+            styleDirectionButton(btnDesc, directionActive && currentDir == PlaybackViewModel.SortDirection.DESCENDING)
 
-            styleSortOptionItem(btnSortName, currentOrder == PlaybackViewModel.AlbumSortOrder.ALPHABETICAL)
-            styleSortOptionItem(btnSortArtist, currentOrder == PlaybackViewModel.AlbumSortOrder.ARTIST)
-            styleSortOptionItem(btnSortTrackCount, currentOrder == PlaybackViewModel.AlbumSortOrder.TRACK_COUNT)
-            styleSortOptionItem(btnSortDate, currentOrder == PlaybackViewModel.AlbumSortOrder.LAST_ADDED)
+            val plainOrder = extraSort == ExtraAlbumSort.NONE
+            styleSortOptionItem(btnSortName, plainOrder && currentOrder == PlaybackViewModel.AlbumSortOrder.ALPHABETICAL)
+            styleSortOptionItem(btnSortArtist, plainOrder && currentOrder == PlaybackViewModel.AlbumSortOrder.ARTIST)
+            styleSortOptionItem(btnSortTrackCount, plainOrder && currentOrder == PlaybackViewModel.AlbumSortOrder.TRACK_COUNT)
+            styleSortOptionItem(btnSortDate, plainOrder && currentOrder == PlaybackViewModel.AlbumSortOrder.LAST_ADDED)
+            styleSortOptionItem(btnSortYearNewest, extraSort == ExtraAlbumSort.YEAR_NEWEST)
+            styleSortOptionItem(btnSortYearOldest, extraSort == ExtraAlbumSort.YEAR_OLDEST)
+            styleSortOptionItem(btnSortGenre, extraSort == ExtraAlbumSort.GENRE)
+        }
+
+        fun chooseExtraSort(sort: ExtraAlbumSort) {
+            extraSort = sort
+            requireContext().getSharedPreferences(UI_PREFS, android.content.Context.MODE_PRIVATE)
+                .edit().putString(KEY_ALBUM_EXTRA_SORT, sort.name).apply()
+            refreshAlbums()
+        }
+
+        fun choosePlainSort(order: PlaybackViewModel.AlbumSortOrder) {
+            extraSort = ExtraAlbumSort.NONE
+            requireContext().getSharedPreferences(UI_PREFS, android.content.Context.MODE_PRIVATE)
+                .edit().putString(KEY_ALBUM_EXTRA_SORT, ExtraAlbumSort.NONE.name).apply()
+            viewModel.sortAlbums(order, currentDir)
         }
 
         updateSortUI()
@@ -348,22 +450,34 @@ class AlbumsFragment : Fragment(), BackPressHandler {
 
         btnSortName.setOnClickListener {
             currentOrder = PlaybackViewModel.AlbumSortOrder.ALPHABETICAL
-            viewModel.sortAlbums(currentOrder, currentDir)
+            choosePlainSort(currentOrder)
             popupWindow.dismiss()
         }
         btnSortArtist.setOnClickListener {
             currentOrder = PlaybackViewModel.AlbumSortOrder.ARTIST
-            viewModel.sortAlbums(currentOrder, currentDir)
+            choosePlainSort(currentOrder)
             popupWindow.dismiss()
         }
         btnSortTrackCount.setOnClickListener {
             currentOrder = PlaybackViewModel.AlbumSortOrder.TRACK_COUNT
-            viewModel.sortAlbums(currentOrder, currentDir)
+            choosePlainSort(currentOrder)
             popupWindow.dismiss()
         }
         btnSortDate.setOnClickListener {
             currentOrder = PlaybackViewModel.AlbumSortOrder.LAST_ADDED
-            viewModel.sortAlbums(currentOrder, currentDir)
+            choosePlainSort(currentOrder)
+            popupWindow.dismiss()
+        }
+        btnSortYearNewest.setOnClickListener {
+            chooseExtraSort(ExtraAlbumSort.YEAR_NEWEST)
+            popupWindow.dismiss()
+        }
+        btnSortYearOldest.setOnClickListener {
+            chooseExtraSort(ExtraAlbumSort.YEAR_OLDEST)
+            popupWindow.dismiss()
+        }
+        btnSortGenre.setOnClickListener {
+            chooseExtraSort(ExtraAlbumSort.GENRE)
             popupWindow.dismiss()
         }
 

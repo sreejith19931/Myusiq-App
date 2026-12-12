@@ -138,6 +138,34 @@
                         tools:progress="40"
                         tools:visibility="visible" />
 
+                    <!-- Optional filters: run the scan only on tracks that miss a year or a genre. -->
+                    <com.google.android.material.button.MaterialButtonToggleGroup
+                        android:id="@+id/toggleMissingFilters"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        app:selectionRequired="false"
+                        app:singleSelection="false">
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFilterMissingYear"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/janitor_only_missing_year"
+                            android:textSize="12sp" />
+
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnFilterMissingGenre"
+                            style="@style/Widget.Material3.Button.OutlinedButton"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/janitor_only_missing_genre"
+                            android:textSize="12sp" />
+                    </com.google.android.material.button.MaterialButtonToggleGroup>
+
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnAutoFixAll"
                         style="@style/Widget.Material3.Button.TonalButton"

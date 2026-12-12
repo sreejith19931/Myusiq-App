@@ -72,5 +72,16 @@
         <TextView android:id="@+id/btnSortTrackCount" android:layout_width="match_parent" android:layout_height="36dp" android:text="@string/sort_track_count" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
         <TextView android:id="@+id/btnSortDate" android:layout_width="match_parent" android:layout_height="36dp" android:text="@string/recently_added" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
 
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:layout_marginVertical="4dp"
+            android:background="?attr/colorOutlineVariant"/>
+
+        <!-- Year and genre: year comes from the newest usable year in the album. -->
+        <TextView android:id="@+id/btnSortYearNewest" android:layout_width="match_parent" android:layout_height="36dp" android:text="@string/sort_album_year_newest" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
+        <TextView android:id="@+id/btnSortYearOldest" android:layout_width="match_parent" android:layout_height="36dp" android:text="@string/sort_album_year_oldest" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
+        <TextView android:id="@+id/btnSortGenre" android:layout_width="match_parent" android:layout_height="36dp" android:text="@string/sort_album_genre" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:textSize="13sp" android:textColor="?attr/colorOnSurface" />
+
     </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

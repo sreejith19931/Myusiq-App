@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Album sort popup: the two year orders and the genre order. -->
+    <string name="sort_album_year_newest">Year (newest first)</string>
+    <string name="sort_album_year_oldest">Year (oldest first)</string>
+    <string name="sort_album_genre">Genre</string>
+
+    <!-- Library Janitor: run the scan only on tracks without a year or a genre. -->
+    <string name="janitor_only_missing_year">Missing year</string>
+    <string name="janitor_only_missing_genre">Missing genre</string>
+    <string name="janitor_no_tracks_match_filter">No tracks match the selected filter</string>
+</resources>

@@ -17,6 +17,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import com.google.android.material.button.MaterialButton
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.collectLatest
@@ -43,6 +44,7 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
     private lateinit var btnRescanAllTracks: MaterialButton
     private lateinit var cardUndoFix: View
     private lateinit var btnUndoLastFix: MaterialButton
+    private lateinit var toggleMissingFilters: MaterialButtonToggleGroup
 
     private var duplicateGroups: List<List<Song>> = emptyList()
     private var allFixCandidates: List<Song> = emptyList()
@@ -65,6 +67,7 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
         btnRescanAllTracks = view.findViewById(R.id.btnRescanAllTracks)
         cardUndoFix = view.findViewById(R.id.cardUndoFix)
         btnUndoLastFix = view.findViewById(R.id.btnUndoLastFix)
+        toggleMissingFilters = view.findViewById(R.id.toggleMissingFilters)
 
         setupObservers()
         updateUndoCardVisibility()
@@ -158,6 +161,23 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
         }
     }
 
+    /** The two filters live in the Auto-Fix card; both off means the normal candidate list. */
+    private fun onlyMissingYear(): Boolean =
+        lateinitOrNull()?.checkedButtonIds?.contains(R.id.btnFilterMissingYear) == true
+
+    private fun onlyMissingGenre(): Boolean =
+        lateinitOrNull()?.checkedButtonIds?.contains(R.id.btnFilterMissingGenre) == true
+
+    private fun lateinitOrNull(): MaterialButtonToggleGroup? =
+        if (this::toggleMissingFilters.isInitialized) toggleMissingFilters else null
+
+    /** A track matches when it misses every switched-on field. */
+    private fun matchesMissingFilter(song: Song): Boolean {
+        val missingYear = YearParser.isMissing(song.year)
+        val missingGenre = GenreNormalizer.normalize(song.genre) == null
+        return (missingYear || !onlyMissingYear()) && (missingGenre || !onlyMissingGenre())
+    }
+
     private fun needsFixOrArtwork(context: android.content.Context, song: Song): Boolean {
         val isMessy = isMessyOrUnknownTrack(song)
         val artFile = ArtworkUtils.getArtworkFile(context, song.id, song.path, song.album)
@@ -209,7 +229,15 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
         val appContext = requireContext().applicationContext
         val prefs = appContext.getSharedPreferences("app_prefs", android.content.Context.MODE_PRIVATE)
 
-        val candidates = if (allFixCandidates.isNotEmpty()) {
+        val filterYear = onlyMissingYear()
+        val filterGenre = onlyMissingGenre()
+        val filtering = filterYear || filterGenre
+
+        val candidates = if (filtering) {
+            // A filter runs the Janitor on the whole library, not only on the
+            // tracks the normal scan already picked.
+            allSongs.filter { song -> matchesMissingFilter(song) }
+        } else if (allFixCandidates.isNotEmpty()) {
             allFixCandidates
         } else {
             allSongs.filter { song ->
@@ -218,7 +246,11 @@ class LibraryJanitorFragment : Fragment(R.layout.fragment_library_janitor) {
         }
 
         if (candidates.isEmpty()) {
-            Toast.makeText(requireContext(), R.string.janitor_all_up_to_date, Toast.LENGTH_SHORT).show()
+            Toast.makeText(
+                requireContext(),
+                if (filtering) R.string.janitor_no_tracks_match_filter else R.string.janitor_all_up_to_date,
+                Toast.LENGTH_SHORT
+            ).show()
             return
         }
 
