@@ -29,17 +29,23 @@ class SearchUseCase(context: Context) {
     }
 
     fun filterSongs(songs: List<Song>, query: String): List<Song> {
-        if (query.isBlank()) return songs
-        val transliteratedQuery = TransliterationUtil.transliterate(query)
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return songs
+        // A typed number can only mean a year here, so the check is one prefix
+        // test per song: "199" finds 1990 to 1999, "1999" finds that year.
+        val yearQuery = trimmed.takeIf { it.length in 1..4 && it.all(Char::isDigit) }
+        val transliteratedQuery = TransliterationUtil.transliterate(trimmed)
         val hasTransliteration = TransliterationUtil.isAvailable()
 
         return songs.filter { song ->
-            song.title.contains(query, ignoreCase = true) ||
-            song.artist.contains(query, ignoreCase = true) ||
-            song.album.contains(query, ignoreCase = true) ||
+            song.title.contains(trimmed, ignoreCase = true) ||
+            song.artist.contains(trimmed, ignoreCase = true) ||
+            song.album.contains(trimmed, ignoreCase = true) ||
+            song.genre.contains(trimmed, ignoreCase = true) ||
+            (yearQuery != null && song.year?.startsWith(yearQuery) == true) ||
             (hasTransliteration && (
-                TransliterationUtil.transliterate(song.title).contains(query, ignoreCase = true) ||
-                TransliterationUtil.transliterate(song.artist).contains(query, ignoreCase = true) ||
+                TransliterationUtil.transliterate(song.title).contains(trimmed, ignoreCase = true) ||
+                TransliterationUtil.transliterate(song.artist).contains(trimmed, ignoreCase = true) ||
                 TransliterationUtil.transliterate(song.title).contains(transliteratedQuery, ignoreCase = true) ||
                 TransliterationUtil.transliterate(song.artist).contains(transliteratedQuery, ignoreCase = true)
             ))

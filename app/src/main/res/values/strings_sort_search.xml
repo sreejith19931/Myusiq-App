@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Song list sort menu: year and genre. -->
+    <string name="sort_year_newest">Year (newest first)</string>
+    <string name="sort_year_oldest">Year (oldest first)</string>
+    <string name="sort_by_genre">Sort by genre</string>
+</resources>

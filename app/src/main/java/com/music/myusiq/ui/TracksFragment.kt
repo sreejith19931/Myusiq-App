@@ -650,6 +650,9 @@ class TracksFragment : Fragment(), BackPressHandler {
         val btnSortArtist = popupView.findViewById<TextView>(R.id.btnSortArtist)
         val btnSortAlbum = popupView.findViewById<TextView>(R.id.btnSortAlbum)
         val btnSortRecentlyPlayed = popupView.findViewById<TextView>(R.id.btnSortRecentlyPlayed)
+        val btnSortYearNewest = popupView.findViewById<TextView>(R.id.btnSortYearNewest)
+        val btnSortYearOldest = popupView.findViewById<TextView>(R.id.btnSortYearOldest)
+        val btnSortGenre = popupView.findViewById<TextView>(R.id.btnSortGenre)
 
         fun updateUI() {
             styleDirectionButton(btnAsc, direction == PlaybackViewModel.SortDirection.ASCENDING)
@@ -662,6 +665,9 @@ class TracksFragment : Fragment(), BackPressHandler {
             styleSortOptionItem(btnSortArtist, order == PlaybackViewModel.TrackSortOrder.ARTIST)
             styleSortOptionItem(btnSortAlbum, order == PlaybackViewModel.TrackSortOrder.ALBUM)
             styleSortOptionItem(btnSortRecentlyPlayed, order == PlaybackViewModel.TrackSortOrder.RECENTLY_PLAYED)
+            styleSortOptionItem(btnSortYearNewest, order == PlaybackViewModel.TrackSortOrder.YEAR_NEWEST)
+            styleSortOptionItem(btnSortYearOldest, order == PlaybackViewModel.TrackSortOrder.YEAR_OLDEST)
+            styleSortOptionItem(btnSortGenre, order == PlaybackViewModel.TrackSortOrder.GENRE)
         }
 
         updateUI()
@@ -710,6 +716,23 @@ class TracksFragment : Fragment(), BackPressHandler {
         }
         btnSortRecentlyPlayed.setOnClickListener {
             order = PlaybackViewModel.TrackSortOrder.RECENTLY_PLAYED
+            viewModel.sortTracks(order, direction)
+            popupWindow.dismiss()
+        }
+        // The year pairs carry their own direction: newest first and oldest
+        // first are two separate choices, so the arrow buttons do not fight them.
+        btnSortYearNewest.setOnClickListener {
+            order = PlaybackViewModel.TrackSortOrder.YEAR_NEWEST
+            viewModel.sortTracks(order, PlaybackViewModel.SortDirection.DESCENDING)
+            popupWindow.dismiss()
+        }
+        btnSortYearOldest.setOnClickListener {
+            order = PlaybackViewModel.TrackSortOrder.YEAR_OLDEST
+            viewModel.sortTracks(order, PlaybackViewModel.SortDirection.ASCENDING)
+            popupWindow.dismiss()
+        }
+        btnSortGenre.setOnClickListener {
+            order = PlaybackViewModel.TrackSortOrder.GENRE
             viewModel.sortTracks(order, direction)
             popupWindow.dismiss()
         }

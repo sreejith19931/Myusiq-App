@@ -246,7 +246,13 @@ class TrackAdapter(
         ) {
             val song = model.song
             tvTitle.text = song.title
-            tvArtist.text = song.artist
+            // Artist, then the year and the genre where the file really has
+            // them. They share the one secondary line that already ellipsises,
+            // so no row grows and nothing new is added to the layout.
+            val year = com.music.myusiq.utils.YearParser.parse(song.year)
+            val genre = song.genre.trim().takeIf { it.isNotEmpty() }
+            val details = listOfNotNull(year?.toString(), genre).joinToString(" • ")
+            tvArtist.text = if (details.isEmpty()) song.artist else "${song.artist} • $details"
             // No marquee on list rows: every visible row scrolling at its own
             // phase is visually noisy, wastes GPU and produces broken
             // two-segment renders. Lists use END ellipsis; the marquee stays

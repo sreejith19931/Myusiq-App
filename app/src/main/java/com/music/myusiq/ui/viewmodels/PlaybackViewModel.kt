@@ -80,7 +80,10 @@ import com.music.myusiq.domain.usecase.MetadataSanitizerUseCase
 import kotlin.math.abs
 
 class PlaybackViewModel(application: Application) : AndroidViewModel(application) {
-    enum class TrackSortOrder { ALPHABETICAL, LAST_ADDED, SIZE, MOST_POPULAR, RECENTLY_PLAYED, ARTIST, ALBUM }
+    enum class TrackSortOrder {
+        ALPHABETICAL, LAST_ADDED, SIZE, MOST_POPULAR, RECENTLY_PLAYED, ARTIST, ALBUM,
+        YEAR_NEWEST, YEAR_OLDEST, GENRE,
+    }
     enum class AlbumSortOrder { ALPHABETICAL, ARTIST, TRACK_COUNT, LAST_ADDED }
     enum class SortDirection { ASCENDING, DESCENDING }
 
@@ -1947,6 +1950,9 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                 TrackSortOrder.ALBUM -> originalTrackList.sortedBy { it.album.lowercase() }
                 TrackSortOrder.LAST_ADDED -> originalTrackList.sortedBy { it.dateAdded }
                 TrackSortOrder.SIZE -> originalTrackList.sortedBy { it.size }
+                TrackSortOrder.YEAR_NEWEST -> sortByYear(newestFirst = true)
+                TrackSortOrder.YEAR_OLDEST -> sortByYear(newestFirst = false)
+                TrackSortOrder.GENRE -> sortByGenre(descending = d == SortDirection.DESCENDING)
                 TrackSortOrder.MOST_POPULAR -> {
                     val counts = musicRepository.getAllPlayCounts().associateBy { it.songId }
                     originalTrackList.sortedByDescending { counts[it.id.toString()]?.playCount ?: 0 }
@@ -1956,9 +1962,31 @@ class PlaybackViewModel(application: Application) : AndroidViewModel(application
                     originalTrackList.sortedByDescending { timestamps[it.id.toString()]?.lastPlayed ?: 0L }
                 }
             }
-            currentSortedList = if (d == SortDirection.DESCENDING) s.reversed() else s
+            // Year and genre already applied the direction, and reversing them
+            // would put the songs with no year or no genre first.
+            val directional = c == TrackSortOrder.YEAR_NEWEST ||
+                c == TrackSortOrder.YEAR_OLDEST || c == TrackSortOrder.GENRE
+            currentSortedList = if (!directional && d == SortDirection.DESCENDING) s.reversed() else s
             refreshLibraryDisplay()
         }
+    }
+
+    /** Real years first (newest or oldest), songs with no year last, then by title. */
+    private fun sortByYear(newestFirst: Boolean): List<Song> {
+        val known = originalTrackList.filter { com.music.myusiq.utils.YearParser.parse(it.year) != null }
+        val unknown = originalTrackList.filter { com.music.myusiq.utils.YearParser.parse(it.year) == null }
+            .sortedBy { it.title.lowercase() }
+        val comparator = compareBy<Song> { com.music.myusiq.utils.YearParser.parse(it.year) ?: 0 }
+            .thenBy { it.title.lowercase() }
+        return (if (newestFirst) known.sortedWith(comparator.reversed()) else known.sortedWith(comparator)) + unknown
+    }
+
+    /** Genre A to Z (or Z to A), songs with no genre last, then by title. */
+    private fun sortByGenre(descending: Boolean): List<Song> {
+        val known = originalTrackList.filter { it.genre.isNotBlank() }
+        val unknown = originalTrackList.filter { it.genre.isBlank() }.sortedBy { it.title.lowercase() }
+        val comparator = compareBy<Song> { it.genre.lowercase() }.thenBy { it.title.lowercase() }
+        return (if (descending) known.sortedWith(comparator.reversed()) else known.sortedWith(comparator)) + unknown
     }
 
     fun sortAlbums(c: AlbumSortOrder, d: SortDirection) {
