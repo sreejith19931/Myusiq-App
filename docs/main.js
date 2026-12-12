@@ -9,11 +9,12 @@
 // link marked with [data-release] is refreshed from it at page load.
 const RELEASE = {
     version: '1.9.1',
-    apkUrl: 'https://github.com/sreejith19931/Myusiq-App/releases/download/v1.9.1/Myusiq-v1.9.1.apk',
-    notesUrl: 'https://github.com/sreejith19931/Myusiq-App/releases/tag/v1.9.1',
-    releasesUrl: 'https://github.com/sreejith19931/Myusiq-App/releases',
-    repoUrl: 'https://github.com/sreejith19931/Myusiq-App',
-    issuesUrl: 'https://github.com/sreejith19931/Myusiq-App/issues'
+    apkUrl: 'https://github.com/sreejith19931/Myusiq/releases/download/v1.9.1/Myusiq-v1.9.1.apk',
+    wearApkUrl: 'https://github.com/sreejith19931/Myusiq/releases/download/v1.9.1/Myusiq-Wear-v1.9.1.apk',
+    notesUrl: 'https://github.com/sreejith19931/Myusiq/releases/tag/v1.9.1',
+    releasesUrl: 'https://github.com/sreejith19931/Myusiq/releases',
+    repoUrl: 'https://github.com/sreejith19931/Myusiq',
+    issuesUrl: 'https://github.com/sreejith19931/Myusiq/issues'
 };
 
 function applyRelease() {
@@ -21,6 +22,7 @@ function applyRelease() {
         switch (el.dataset.release) {
             case 'version': el.textContent = 'v' + RELEASE.version; break;
             case 'apk': el.href = RELEASE.apkUrl; break;
+            case 'wear': el.href = RELEASE.wearApkUrl; break;
             case 'notes': el.href = RELEASE.notesUrl; break;
             case 'releases': el.href = RELEASE.releasesUrl; break;
             case 'repo': el.href = RELEASE.repoUrl; break;
@@ -38,6 +40,33 @@ function applyRelease() {
             }
         } catch (e) { /* leave structured data untouched on parse errors */ }
     }
+}
+
+// --- 0b. Newest release from GitHub ---
+// The static RELEASE object above is written by the release workflow. This
+// refresh makes a stale deployment harmless: the version and the download
+// links always follow the newest published release, so the site can never
+// offer a version that is not on the releases page.
+async function refreshReleaseFromGitHub() {
+    const api = 'https://api.github.com/repos/sreejith19931/Myusiq/releases/latest';
+    try {
+        const response = await fetch(api, {
+            headers: { 'Accept': 'application/vnd.github+json' },
+            cache: 'no-cache'
+        });
+        if (!response.ok) return;
+        const release = await response.json();
+        const tag = (release.tag_name || '').trim();
+        const assets = release.assets || [];
+        const apk = assets.find(a => /\.apk$/i.test(a.name) && !/wear/i.test(a.name));
+        const wearApk = assets.find(a => /\.apk$/i.test(a.name) && /wear/i.test(a.name));
+        if (!tag || !apk) return;
+        RELEASE.version = tag.replace(/^v/i, '');
+        RELEASE.apkUrl = apk.browser_download_url;
+        if (wearApk) RELEASE.wearApkUrl = wearApk.browser_download_url;
+        RELEASE.notesUrl = release.html_url || RELEASE.notesUrl;
+        applyRelease();
+    } catch (e) { /* offline or rate limited: keep the static values */ }
 }
 
 function closeBanner() {
@@ -625,6 +654,7 @@ function filterGallery(category, btnEl) {
 // DOM Ready Initialization
 document.addEventListener('DOMContentLoaded', () => {
     applyRelease();
+    refreshReleaseFromGitHub();
     initAnnouncementBanner();
     initThemeToggle();
     initThemeSandbox();

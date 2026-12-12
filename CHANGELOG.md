@@ -6,7 +6,7 @@ All notable changes to this project will be documented in this file.
 
 ### Added
 - **Sideload builds update in place**: the GitHub APK now offers the newest release, downloads it in the background with WorkManager and hands it to the Android installer, which checks the signature before installing. Nothing is written to shared storage, and the download keeps going when you leave the app.
-- **Two build channels**: the Play build no longer asks for the install-packages permission and carries no updater code or update check; only the sideload build does. Both keep the same package name and signing key, so either installs over the other.
+- **Two build channels**: the Play build no longer asks for the install-packages permission and carries no GitHub updater, so it never contacts GitHub for updates; Play installs keep the Play update flow. Only the sideload build checks GitHub. Both keep the same package name and signing key, so either installs over the other.
 
 ### Changed
 - **Every screen is translated**: हिन्दी, தமிழ் and മലയാളം now cover all 573 strings, the four count plurals and the What's New list — no missing keys, correct format placeholders and no English left in the translated screens.

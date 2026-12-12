@@ -34,7 +34,7 @@
       "name": "Myusiq",
       "operatingSystem": "ANDROID",
       "applicationCategory": "MultimediaApplication",
-      "softwareVersion": "1.8.1",
+      "softwareVersion": "1.9.1",
       "url": "https://myusiq.vercel.app",
       "image": "https://myusiq.vercel.app/images/og_banner.png",
       "description": "Free, open-source offline music player for Android with a 10-band studio equalizer, tap-to-sync lyrics, Material You theming, Wear OS support, and zero ads or tracking.",
@@ -57,8 +57,8 @@
     <!-- Announcement Banner for Major Releases -->
     <div id="announcement-banner" class="announcement-banner" style="display: flex;">
         <span class="banner-badge">🎉 Latest Release</span>
-        <span id="banner-text" class="banner-text-full">🎉 Welcome to Myusiq <span data-release="version">v1.8.1</span> — Scrobbling to ListenBrainz &amp; Last.fm, Parametric EQ with AutoEQ Import &amp; Quick-Shape Presets, New Widget Sizes!</span>
-        <span class="banner-text-short">🎉 Myusiq <span data-release="version">v1.8.1</span> is out!</span>
+        <span id="banner-text" class="banner-text-full">🎉 Welcome to Myusiq v1.9.1 — Sideload builds update in place · Two build channels · Every screen is translated</span>
+        <span class="banner-text-short">🎉 Myusiq <span data-release="version">v1.9.1</span> is out!</span>
         <a id="banner-action" href="#download" class="banner-link">Get Update</a>
         <button class="banner-close" onclick="closeBanner()" aria-label="Close Announcement">&times;</button>
     </div>
@@ -74,6 +74,7 @@
                 <a href="#features">Features</a>
                 <a href="#gallery">Gallery</a>
                 <a href="#faq">FAQ</a>
+                <a href="changelog.html">Changelog</a>
                 <a href="#download">Download</a>
             </div>
             <button id="nav-menu-toggle" class="nav-menu-toggle" aria-label="Open menu" aria-expanded="false" aria-controls="nav-mobile-menu">☰</button>
@@ -81,9 +82,10 @@
                 <a href="#features">✨ Features</a>
                 <a href="#gallery">🖼️ Gallery</a>
                 <a href="#faq">❓ FAQ</a>
+                <a href="changelog.html">📜 Changelog</a>
                 <a href="#download">📥 Download</a>
                 <a href="https://t.me/+j2pPQYhxkz1mN2Yy" target="_blank" rel="noopener">💬 Support Chat</a>
-                <a href="https://github.com/sreejith19931/Myusiq-App/issues" target="_blank" rel="noopener" data-release="issues">🐛 Report Bug</a>
+                <a href="https://github.com/sreejith19931/Myusiq/issues" target="_blank" rel="noopener" data-release="issues">🐛 Report Bug</a>
             </div>
             <div style="display: flex; gap: 12px; align-items: center;">
                 <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
@@ -94,7 +96,7 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.161c-.18 1.897-.962 6.502-1.359 8.622-.168.9-.5 1.201-.82 1.23-.697.064-1.228-.46-1.903-.903-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635.099-.002.321.023.465.14.12.098.153.228.166.331.015.118.03.383.016.59z"/></svg>
                     Support Chat
                 </a>
-                <a href="https://github.com/sreejith19931/Myusiq-App/issues" target="_blank" rel="noopener" data-release="issues" class="btn btn-outlined">Report Bug</a>
+                <a href="https://github.com/sreejith19931/Myusiq/issues" target="_blank" rel="noopener" data-release="issues" class="btn btn-outlined">Report Bug</a>
                 <a href="#download" class="btn btn-primary">Get APK</a>
             </div>
         </div>
@@ -108,10 +110,10 @@
                 <h1>The Music Player Built for Audiophiles & Privacy Purists</h1>
                 <p>Experience studio-grade audio with dynamic Material You theming that adapts to your album art. 100% ad-free and private, with fully offline playback.</p>
                 <div class="hero-actions">
-                    <a href="https://github.com/sreejith19931/Myusiq-App/releases/download/v1.8.1/Myusiq-v1.8.1.apk" data-release="apk" class="btn btn-primary">
+                    <a href="https://github.com/sreejith19931/Myusiq/releases/download/v1.9.1/Myusiq-v1.9.1.apk" data-release="apk" class="btn btn-primary">
                         📥 Download APK
                     </a>
-                    <a href="https://github.com/sreejith19931/Myusiq-App" target="_blank" rel="noopener" data-release="repo" class="btn btn-outlined">
+                    <a href="https://github.com/sreejith19931/Myusiq" target="_blank" rel="noopener" data-release="repo" class="btn btn-outlined">
                         ⭐ GitHub Source
                     </a>
                 </div>
@@ -148,36 +150,34 @@
 
     <!-- Interactive Features Section -->
 
-                                                <!-- Latest Release Blog Announcement -->
+                                                            <!-- Latest Release Blog Announcement -->
     <section id="latest-blog-post" class="blog-announcement-section">
         <div class="container">
             <div class="glass-card blog-card reveal">
                 <div class="blog-header">
                     <div class="blog-badge-wrap">
                         <span class="blog-badge">🚀 FEATURED RELEASE</span>
-                        <span class="blog-version" data-release="version">v1.8.1</span>
+                        <span class="blog-version" data-release="version">v1.9.1</span>
                     </div>
-                    <span class="blog-date">Dec 5, 2026</span>
+                    <span class="blog-date">Dec 11, 2026</span>
                 </div>
-                <h2 class="blog-title">What's New in Myusiq <span data-release="version">v1.8.1</span></h2>
+                <h2 class="blog-title">What's New in Myusiq <span data-release="version">v1.9.1</span></h2>
                 <div class="blog-body">
-                    <p class="blog-intro"><strong>Myusiq v1.8.x</strong> brings scrobbling to ListenBrainz and Last.fm, a true Parametric EQ, new widget sizes, and a fully redesigned EQ experience with quick-shape presets and a live response curve.</p>
+                    <p class="blog-intro"><strong>Myusiq v1.9.1</strong> is out (Dec 11, 2026). These are the changes in this release.</p>
                     <div class="blog-highlights-box">
                         <h4 class="blog-highlights-title">✨ Key Highlights</h4>
                         <ul class="blog-items-list">
-                            <li><strong>Scrobbling to ListenBrainz &amp; Last.fm</strong>: connect with a user token or your own Last.fm API key. Now-playing fires at track start; listens submit after half the track (or 4 minutes), so skips never scrobble.</li>
-                            <li><strong>Parametric EQ with AutoEQ Import</strong>: up to 16 peaking bands with frequency/gain/Q plus global preamp, processed inside the playback engine. Import AutoEQ profiles from autoeq.app in one tap.</li>
-                            <li><strong>EQ Quick Shapes &amp; Live Response Curve</strong> (new in v1.8.1): one-tap Bass Boost / Vocal Clarity / Bright / Warm presets with automatic headroom, and a frequency-response graph that updates as you drag sliders.</li>
-                            <li><strong>New Widget Sizes</strong>: compact 2×2 Material You widget and 4×2 glass widget, plus a shuffle button on every widget size.</li>
-                            <li><strong>Polished Extras</strong>: app shortcuts (Play/Pause, Shuffle All), a mini bar that follows the blurred artwork background, and quieter Shuffle All behavior.</li>
+                            <li><strong>Sideload builds update in place</strong>: the GitHub APK now offers the newest release, downloads it in the background with WorkManager and hands it to the Android installer, which checks the signature before installing. Nothing is written to shared storage, and the download keeps going when you leave the app.</li>
+                            <li><strong>Two build channels</strong>: the Play build no longer asks for the install-packages permission and carries no updater code or update check; only the sideload build does. Both keep the same package name and signing key, so either installs over the other.</li>
+                            <li><strong>Every screen is translated</strong>: हिन्दी, தமிழ் and മലയാളം now cover all 573 strings, the four count plurals and the What's New list — no missing keys, correct format placeholders and no English left in the translated screens.</li>
                         </ul>
                     </div>
                 </div>
                 <div class="blog-actions">
-                    <a href="https://github.com/sreejith19931/Myusiq-App/releases/download/v1.8.1/Myusiq-v1.8.1.apk" data-release="apk" class="btn btn-primary btn-sm">
-                        ⚡ Download Myusiq-v1.8.1.apk
+                    <a href="https://github.com/sreejith19931/Myusiq/releases/download/v1.9.1/Myusiq-v1.9.1.apk" data-release="apk" class="btn btn-primary btn-sm">
+                        ⚡ Download Myusiq-v1.9.1.apk
                     </a>
-                    <a href="https://github.com/sreejith19931/Myusiq-App/releases/tag/v1.8.1" target="_blank" rel="noopener" data-release="notes" class="btn btn-secondary btn-sm">
+                    <a href="https://github.com/sreejith19931/Myusiq/releases/tag/v1.9.1" data-release="notes" target="_blank" rel="noopener" class="btn btn-secondary btn-sm">
                         📦 View Release Notes on GitHub
                     </a>
                 </div>
@@ -442,10 +442,13 @@
                 <h3 style="font-size: 2rem; margin-bottom: 16px;">Download Latest Release</h3>
                 <p style="color: var(--on-surface-variant); margin-bottom: 32px;">Compatible with Android 8.0 (API 26) and above. Includes phone and Wear OS APKs.</p>
                 <div style="display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; margin-bottom: 32px;">
-                    <a href="https://github.com/sreejith19931/Myusiq-App/releases/download/v1.8.1/Myusiq-v1.8.1.apk" data-release="apk" class="btn btn-primary">
+                    <a href="https://github.com/sreejith19931/Myusiq/releases/download/v1.9.1/Myusiq-v1.9.1.apk" data-release="apk" class="btn btn-primary">
                         📥 Download Myusiq APK
                     </a>
-                    <a href="https://github.com/sreejith19931/Myusiq-App/releases" target="_blank" rel="noopener" data-release="releases" class="btn btn-outlined">
+                    <a href="https://github.com/sreejith19931/Myusiq/releases/download/v1.9.1/Myusiq-Wear-v1.9.1.apk" data-release="wear" class="btn btn-outlined">
+                        ⌚ Wear OS APK
+                    </a>
+                    <a href="https://github.com/sreejith19931/Myusiq/releases" target="_blank" rel="noopener" data-release="releases" class="btn btn-outlined">
                         📦 All GitHub Releases
                     </a>
                 </div>
@@ -456,6 +459,7 @@
                         <li>Download the <code>Myusiq APK</code> file to your Android device.</li>
                         <li>Tap the downloaded file and allow <em>"Install from Unknown Sources"</em> if prompted by your browser.</li>
                         <li>Follow the setup wizard in Myusiq to grant audio permissions and select your music folders.</li>
+                        <li>For a watch, install the <code>Myusiq-Wear</code> APK from the same release with the Wear OS developer options or adb.</li>
                     </ol>
                 </div>
             </div>
@@ -484,8 +488,9 @@
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0zm5.562 8.161c-.18 1.897-.962 6.502-1.359 8.622-.168.9-.5 1.201-.82 1.23-.697.064-1.228-.46-1.903-.903-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635.099-.002.321.023.465.14.12.098.153.228.166.331.015.118.03.383.016.59z"/></svg>
                     Support Chat
                 </a>
-                <a href="https://github.com/sreejith19931/Myusiq-App" target="_blank" rel="noopener" data-release="repo" style="color: var(--on-surface-variant);">GitHub</a>
-                <a href="https://github.com/sreejith19931/Myusiq-App/issues" target="_blank" rel="noopener" data-release="issues" style="color: var(--on-surface-variant);">Support &amp; Issues</a>
+                <a href="changelog.html" style="color: var(--on-surface-variant);">Changelog</a>
+                <a href="https://github.com/sreejith19931/Myusiq" target="_blank" rel="noopener" data-release="repo" style="color: var(--on-surface-variant);">GitHub</a>
+                <a href="https://github.com/sreejith19931/Myusiq/issues" target="_blank" rel="noopener" data-release="issues" style="color: var(--on-surface-variant);">Support &amp; Issues</a>
                 <a href="privacy.html" style="color: var(--on-surface-variant);">Privacy Policy</a>
             </div>
         </div>

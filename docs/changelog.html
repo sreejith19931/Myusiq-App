@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Changelog | Myusiq</title>
+    <meta name="description" content="Every Myusiq release and what changed in it: new features, fixes and improvements, newest first.">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <link rel="canonical" href="https://myusiq.vercel.app/changelog.html">
+    <link rel="icon" type="image/svg+xml" href="images/app_logo.svg">
+    <link rel="apple-touch-icon" href="images/app_logo.png">
+    <link rel="stylesheet" href="style.css">
+    <meta name="theme-color" content="#090D16">
+    <style>
+        .release-block { margin-bottom: 20px; }
+        .release-header { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+        .release-header h2 { font-size: 1.35rem; margin: 0; }
+        .release-date { color: var(--on-surface-variant); font-size: 0.9rem; }
+        .release-group { margin: 14px 0 6px; font-size: 0.95rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--primary); }
+        .release-list { padding-left: 20px; line-height: 1.7; color: var(--on-surface-variant); }
+        .release-list li { margin-bottom: 8px; }
+        .release-list code { background: var(--surface-container-high); padding: 1px 5px; border-radius: 5px; }
+        .changelog-status { color: var(--on-surface-variant); }
+    </style>
+</head>
+<body>
+    <main style="padding-top: 48px;">
+        <div class="container" style="max-width: 820px;">
+            <div class="section-header" style="margin-bottom: 32px;">
+                <span class="section-badge">Release history</span>
+                <h1 class="section-title">Myusiq changelog</h1>
+                <p class="section-subtitle">
+                    Every release, newest first. Each version has a signed APK on
+                    <a href="https://github.com/sreejith19931/Myusiq/releases" style="color: var(--primary);" target="_blank" rel="noopener">GitHub Releases</a>.
+                </p>
+            </div>
+
+            <div id="changelog-root">
+                <p class="changelog-status">Loading the changelog…</p>
+            </div>
+
+            <p style="margin-top: 32px; text-align: center;">
+                <a href="./" style="color: var(--primary);">← Back to the site</a>
+            </p>
+        </div>
+    </main>
+
+    <script>
+        const CHANGELOG_URL = 'https://raw.githubusercontent.com/sreejith19931/Myusiq/main/CHANGELOG.md';
+        const RELEASES_URL = 'https://github.com/sreejith19931/Myusiq/releases';
+
+        function escapeHtml(text) {
+            return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+        }
+
+        function inline(text) {
+            return escapeHtml(text)
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/`([^`]+)`/g, '<code>$1</code>');
+        }
+
+        function render(markdown) {
+            const releases = [];
+            let current = null;
+            let group = null;
+
+            for (const rawLine of markdown.split('\n')) {
+                const line = rawLine.trim();
+                const header = line.match(/^##\s+\[([^\]]+)\]\s*-\s*([\d-]+)/);
+                if (header) {
+                    current = { version: header[1].replace(/^v/i, ''), date: header[2], groups: [] };
+                    releases.push(current);
+                    group = null;
+                    continue;
+                }
+                if (!current) continue;
+                if (line.startsWith('### ')) {
+                    group = { title: line.slice(4).trim(), items: [] };
+                    current.groups.push(group);
+                    continue;
+                }
+                if (line.startsWith('- ')) {
+                    if (!group) {
+                        group = { title: '', items: [] };
+                        current.groups.push(group);
+                    }
+                    group.items.push(line.slice(2).trim());
+                }
+            }
+
+            return releases.map(release => {
+                const groups = release.groups.map(g => {
+                    const heading = g.title ? `<p class="release-group">${escapeHtml(g.title)}</p>` : '';
+                    const items = g.items.map(item => `<li>${inline(item)}</li>`).join('');
+                    return `${heading}<ul class="release-list">${items}</ul>`;
+                }).join('');
+                return `<div class="faq-card release-block" style="margin-bottom: 20px;">
+                    <div class="release-header">
+                        <span class="version-badge">v${escapeHtml(release.version)}</span>
+                        <h2>Myusiq v${escapeHtml(release.version)}</h2>
+                        <span class="release-date">${escapeHtml(release.date)}</span>
+                    </div>
+                    ${groups}
+                </div>`;
+            }).join('');
+        }
+
+        fetch(CHANGELOG_URL, { cache: 'no-cache' })
+            .then(response => {
+                if (!response.ok) throw new Error('HTTP ' + response.status);
+                return response.text();
+            })
+            .then(markdown => {
+                const html = render(markdown);
+                document.getElementById('changelog-root').innerHTML = html ||
+                    `<p class="changelog-status">No releases found. See the <a href="${RELEASES_URL}" style="color: var(--primary);">GitHub releases</a>.</p>`;
+            })
+            .catch(() => {
+                document.getElementById('changelog-root').innerHTML =
+                    `<p class="changelog-status">The changelog could not be loaded. Read it on
+                     <a href="https://github.com/sreejith19931/Myusiq/blob/main/CHANGELOG.md" style="color: var(--primary);">GitHub</a>
+                     or check the <a href="${RELEASES_URL}" style="color: var(--primary);">releases page</a>.</p>`;
+            });
+    </script>
+</body>
+</html>
