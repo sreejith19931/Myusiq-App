@@ -106,7 +106,7 @@ jobs:
       if: github.event_name == 'release' || startsWith(github.ref, 'refs/tags/v')
       uses: softprops/action-gh-release@v2
       with:
-        repository: sreejith19931/Myusiq-App
+        repository: sreejith19931/Myusiq
         token: ${{ secrets.RELEASE_TOKEN }}
         tag_name: ${{ github.ref_name }}
         target_commitish: main
@@ -125,7 +125,7 @@ jobs:
         TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
         TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         TAG_NAME: ${{ github.ref_name }}
-        RELEASE_URL: https://github.com/sreejith19931/Myusiq-App/releases/tag/${{ github.ref_name }}
-        APK_URL: https://github.com/sreejith19931/Myusiq-App/releases/download/${{ github.ref_name }}/Myusiq-${{ github.ref_name }}.apk
+        RELEASE_URL: https://github.com/sreejith19931/Myusiq/releases/tag/${{ github.ref_name }}
+        APK_URL: https://github.com/sreejith19931/Myusiq/releases/download/${{ github.ref_name }}/Myusiq-${{ github.ref_name }}.apk
         WEBSITE_URL: https://myusiq.vercel.app
       run: python scripts/send_telegram_announcement.py
