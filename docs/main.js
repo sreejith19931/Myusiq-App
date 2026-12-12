@@ -169,7 +169,8 @@ function initStarCount() {
         headers: { 'Accept': 'application/vnd.github+json' }
     }).then((response) => (response.ok ? response.json() : null)).then((repo) => {
         const count = repo ? Number(repo.stargazers_count) : NaN;
-        if (!Number.isFinite(count)) return;
+        // Nothing to show before the first star: "0 stars" reads as a warning.
+        if (!Number.isFinite(count) || count < 1) return;
         value.textContent = formatStarCount(count);
         chip.hidden = false;
     }).catch(() => { /* offline: the chip stays hidden */ });
