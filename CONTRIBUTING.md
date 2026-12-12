@@ -33,7 +33,7 @@ The app has two flavours, both with the same package name and signing key:
 ./gradlew :app:assemblePlayRelease :app:assembleSideloadRelease
 ```
 
-The release build needs a signing key. Put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in a `keystore.properties` file in the project root (copy `keystore.properties.example`), or set the `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` environment variables. When the key or a password is missing, `assembleRelease` stops with an error on purpose: a build signed with the debug key breaks app updates. `:wear` uses the same key, so build it the same way.
+The release build needs a signing key. Put `storeFile`, `storePassword`, `keyAlias` and `keyPassword` in a `keystore.properties` file in the project root (copy `keystore.properties.example`), or set the `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and `RELEASE_KEY_PASSWORD` environment variables. When the key or a password is missing, `assembleRelease` stops with an error on purpose: a build signed with the debug key breaks app updates. `:wear` uses the same key, so build it the same way, for example `./gradlew :wear:assembleRelease`.
 
 ## Code Style
 

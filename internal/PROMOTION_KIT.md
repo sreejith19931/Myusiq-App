@@ -2,6 +2,8 @@
 
 This kit contains copy-paste ready posts and listing descriptions to launch and promote Myusiq across Reddit, AlternativeTo, Product Hunt, and social media.
 
+> **Before you post:** the copy below was written for v1.4.1. The current release is v1.9.1. Refresh the version, the feature bullets (parametric EQ, in-app updates from Play and GitHub, language picker) and the links before you publish any of it.
+
 ---
 
 ## 1. Reddit Post Template (`r/androidapps` & `r/Android`)
@@ -29,7 +31,7 @@ Most modern music players are bloated with streaming ads or locked behind subscr
 - 🔒 **Zero Tracking**: 100% offline, zero analytics, zero ads.
 
 🌐 **Website & Interactive Demo:** [myusiq.vercel.app](https://myusiq.vercel.app)
-📥 **GitHub Release APK:** [Myusiq v1.4.1 on GitHub](https://github.com/sreejith19931/Myusiq-App/releases/tag/v1.4.1)
+📥 **GitHub Release APK:** [Myusiq on GitHub](https://github.com/sreejith19931/Myusiq/releases)
 
 I'd love your feedback, bug reports, and feature suggestions!
 ```
@@ -93,5 +95,5 @@ Check out the interactive web demo at https://myusiq.vercel.app or download the 
 4/4 🔒 Zero tracking, zero ads, 100% private.
 
 Explore the interactive web demo: https://myusiq.vercel.app
-Download APK on GitHub: https://github.com/sreejith19931/Myusiq-App/releases
+Download APK on GitHub: https://github.com/sreejith19931/Myusiq/releases
 ```

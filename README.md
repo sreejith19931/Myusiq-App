@@ -110,7 +110,7 @@
 * ⚡ **60fps Visualizer Studio**: Hardware-accelerated visualizer suite featuring 4 audio-reactive modes (*Spectrum Analyzer, Circular Pulse Ring, Liquid Waveform, Particle Field*).
 * 🔊 **Audiophile Audio Engine**: Powered by **Jetpack Media3 & ExoPlayer** with EBU R128 ReplayGain volume normalization, dynamic Hi-Res sample rate badges (`96.0 kHz FLAC`), and variable speed/pitch controls.
 * 🚗 **Driving Mode & Wear OS**: High-contrast, large-touch driving controls and a companion smartwatch app.
-* 🔒 **Zero Tracking Privacy Guarantee**: No accounts, no ads, no analytics or cloud requirement. Playback and library management work fully offline; internet is used only for optional metadata/artwork lookups, lyrics fetching, and in-app update checks.
+* 🔒 **Zero Tracking Privacy Guarantee**: No accounts, no ads, no analytics or cloud requirement. Playback and library management work fully offline; the network is used only for the features you switch on: optional metadata and artwork lookups, lyrics fetching, update checks, and scrobbling to ListenBrainz or Last.fm when you connect an account.
 
 ---
 
@@ -121,9 +121,9 @@
 | **Language & Async** | Kotlin 100%, Coroutines (`Semaphore(4)` parallel speedups), StateFlow |
 | **UI & Design System** | Material Design 3, Android Views (ViewBinding) + Jetpack Compose (Wear OS), Dynamic Theme Palette Extraction |
 | **Audio Playback Engine** | AndroidX Media3 (ExoPlayer), `PlaybackParameters`, AudioTargetRouting |
-| **Audio Processing** | Android Native `AudioEffect` Framework (`BassBoost`, `Virtualizer`, `PresetReverb`) |
+| **Audio Processing** | Android Native `AudioEffect` Framework (`BassBoost`, `Virtualizer`, `PresetReverb`, `LoudnessEnhancer`) plus a parametric EQ inside the playback engine |
 | **Tagging & Metadata** | JAudioTagger ID3v2, Shared Public Storage Backups (`.myusiq_backup`) |
-| **Caching & Network** | LRU In-Memory Cache (100 entries), iTunes & Deezer Metadata API Resolvers |
+| **Caching & Network** | LRU In-Memory Cache (100 entries), iTunes, Deezer & MusicBrainz Metadata API Resolvers |
 
 ---
 
@@ -132,7 +132,7 @@
 Need help, have feature requests, or want to discuss Myusiq? Join our official community channels:
 
 * 💬 **Telegram Support Chat**: [t.me/+j2pPQYhxkz1mN2Yy](https://t.me/+j2pPQYhxkz1mN2Yy)
-* 📢 **Telegram Updates Channel**: [t.me/myusiq_updates](https://t.me/myusiq_updates)
+* 📢 **Telegram Updates Channel**: [t.me/MYUSIQUPDATES](https://t.me/MYUSIQUPDATES)
 * 🐛 **GitHub Issues**: [Report a Bug](https://github.com/sreejith19931/Myusiq/issues)
 
 ---
@@ -147,7 +147,7 @@ cd Myusiq
 ./gradlew :app:assembleDebug   # debug APK, no signing needed
 ```
 
-…or open the project in Android Studio (JDK 17 required, bundled with recent versions). The resulting APK lands in `app/build/outputs/apk/debug/`.
+…or open the project in Android Studio (JDK 17 required, bundled with recent versions). The resulting APK lands in `app/build/outputs/apk/play/debug/` and `app/build/outputs/apk/sideload/debug/` (one per channel).
 
 For a **release** build you need your own signing key: create a `keystore.properties` file in the project root with `storeFile`, `storePassword`, `keyAlias`, `keyPassword`, then run `./gradlew :app:assembleRelease`. See `keystore.properties.example` and [CONTRIBUTING.md](CONTRIBUTING.md).
 
@@ -182,5 +182,5 @@ Follow [Building from Source](#️-building-from-source) above. The debug APK ne
 This project is licensed under the **MIT License** — see the [LICENSE](LICENSE) file for details.
 
 ```
-Copyright (c) 2026 Myusiq Contributors
+Copyright (c) 2024 Myusiq Contributors
 ```

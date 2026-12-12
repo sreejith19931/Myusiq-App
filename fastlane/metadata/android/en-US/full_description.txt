@@ -1,4 +1,4 @@
-Myusiq is a high-fidelity, 100% offline Android music player designed for audiophiles and privacy purists.
+Myusiq is a high-fidelity, offline-first Android music player designed for audiophiles and privacy purists. Your library and playback never need a network.
 
 Key Features:
 • Material You Expressive UI: Dynamic theme color swatches extracted live from album art.
@@ -7,5 +7,8 @@ Key Features:
 • 10-Band Studio Equalizer: Hardware BassBoost, 3D Virtualizer, PresetReverb, and FFT spectrum visualizer.
 • Library Janitor: Auto-fixes missing album art, repairs ID3 metadata tags, sanitizes titles, and groups multi-artist albums offline.
 • Jetpack Media3 & ExoPlayer: EBU R128 ReplayGain normalization, dynamic Hi-Res sample rate badges (96.0 kHz FLAC), and variable pitch/speed controls.
+• Parametric EQ & AutoEQ: Up to 16 peaking bands with per-band frequency, gain and Q, a global preamp, and one-tap import of AutoEQ CSV profiles.
 • Driving Mode & Wear OS: Large-touch driving UI and companion smartwatch support.
-• Zero Tracking Privacy: 100% offline, ad-free, with zero analytics or telemetry.
+• Updates your way: Play installs update through Google Play; the GitHub APK checks the latest release and updates in place.
+• Three extra languages: हिन्दी, தமிழ் and മലയാളം, with an in-app picker and the Android 13+ per-app language setting.
+• Zero Tracking Privacy: No ads, no accounts, no analytics and no telemetry. Playback and your library work fully offline; the network is used only for the features you switch on, such as metadata and artwork lookups, lyrics, update checks, and optional scrobbling to ListenBrainz or Last.fm.
