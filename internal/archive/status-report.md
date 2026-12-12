@@ -1,3 +1,5 @@
+> Archived report from before 1.9.1. Kept for history; it is not current.
+
 # Myusiq — status report
 
 Date: 2026-12-10

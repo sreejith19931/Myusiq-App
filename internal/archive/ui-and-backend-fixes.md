@@ -1,7 +1,9 @@
+> Archived report from before 1.9.1. Kept for history; it is not current.
+
 # Myusiq — UI and backend fixes
 
 Date: 2026-12-10
-Scope: a new full read of `main` at 1.8.3 (10803), after the fixes in `docs/status-report.md`.
+Scope: a new full read of `main` at 1.8.3 (10803), after the fixes in `internal/archive/status-report.md`.
 This list replaces nothing; it is a fresh pass. No code was changed for it.
 
 How to read each item: **where** (screen or file), **now** (what the code does), **should be**, **severity**.
