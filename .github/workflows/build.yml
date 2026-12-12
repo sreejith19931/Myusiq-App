@@ -120,16 +120,35 @@ jobs:
         set -euo pipefail
         VERSION_NAME=${GITHUB_REF_NAME}
         mkdir -p release-output
-        if [ -f app/build/outputs/apk/beta/app-beta.apk ]; then
-          cp app/build/outputs/apk/beta/app-beta.apk "release-output/Myusiq-${VERSION_NAME}.apk"
-        else
-          cp app/build/outputs/apk/release/app-release.apk "release-output/Myusiq-${VERSION_NAME}.apk"
-        fi
-        if [ -f wear/build/outputs/apk/beta/wear-beta.apk ]; then
-          cp wear/build/outputs/apk/beta/wear-beta.apk "release-output/Myusiq-Wear-${VERSION_NAME}.apk"
-        else
-          cp wear/build/outputs/apk/release/wear-release.apk "release-output/Myusiq-Wear-${VERSION_NAME}.apk"
-        fi
+        # Gradle writes APKs to <module>/build/outputs/apk/<flavor>/<buildType>/,
+        # so the path depends on the channel and the build type. Search for the
+        # signed file instead of guessing one path: the app has a play and a
+        # sideload channel, and GitHub ships the sideload one.
+        pick_apk() {
+          local root=$1
+          shift
+          local pattern found
+          for pattern in "$@"; do
+            found=$(find "$root" -type f -name "$pattern" ! -name '*-unsigned.apk' | head -n 1)
+            if [ -n "$found" ]; then
+              echo "$found"
+              return 0
+            fi
+          done
+          return 1
+        }
+        app_apk=$(pick_apk app/build/outputs/apk app-sideload-beta.apk app-sideload-release.apk) || {
+          echo "::error::No signed sideload APK in app/build/outputs/apk. Files found:"
+          find app/build/outputs/apk -type f -name '*.apk' || true
+          exit 1
+        }
+        wear_apk=$(pick_apk wear/build/outputs/apk wear-beta.apk wear-release.apk) || {
+          echo "::error::No signed Wear APK in wear/build/outputs/apk. Files found:"
+          find wear/build/outputs/apk -type f -name '*.apk' || true
+          exit 1
+        }
+        cp "$app_apk" "release-output/Myusiq-${VERSION_NAME}.apk"
+        cp "$wear_apk" "release-output/Myusiq-Wear-${VERSION_NAME}.apk"
         # A release without both APKs is broken: the in-app updater and every
         # download link on the website and in Telegram would point at nothing.
         ls -l "release-output/Myusiq-${VERSION_NAME}.apk" "release-output/Myusiq-Wear-${VERSION_NAME}.apk"
