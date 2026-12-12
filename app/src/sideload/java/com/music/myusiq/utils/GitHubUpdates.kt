@@ -25,7 +25,7 @@ import java.net.URL
  */
 object GitHubUpdates {
     private const val TAG = "GitHubUpdates"
-    const val REPO = "sreejith19931/Myusiq-App"
+    const val REPO = "sreejith19931/Myusiq"
 
     /** Public releases page, where the user reads the notes and gets the APK. */
     const val RELEASES_URL = "https://github.com/sreejith19931/Myusiq/releases"
