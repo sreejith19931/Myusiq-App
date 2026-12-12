@@ -18,10 +18,6 @@
 ---
 
 <p align="center">
-  <img src="docs/images/social_banner.svg" alt="Myusiq Banner" width="100%" />
-</p>
-
-<p align="center">
   <strong>Studio-grade offline audio player for Android with Material You dynamic color extraction, 10-band studio EQ, real-time tap-to-sync lyrics, and zero tracking.</strong>
 </p>
 
