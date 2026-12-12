@@ -524,7 +524,7 @@
     <string name="cd_close_stage">स्टेज बंद करें</string>
     <string name="cd_visualizer_style_menu">विज़ुअलाइज़र शैली मेन्यू</string>
     <string name="check_for_updates">अपडेट देखें</string>
-    <string name="check_for_updates_desc">Google Play से नया संस्करण पाएँ</string>
+    <string name="check_for_updates_desc">GitHub से नया संस्करण पाएँ</string>
     <string name="clear_mood_override">मूड ओवरराइड हटाएँ</string>
     <string name="close_studio">स्टूडियो बंद करें</string>
     <string name="cloud_search_hint">iTunes और Deezer में खोजने के लिए कलाकार और शीर्षक लिखें</string>

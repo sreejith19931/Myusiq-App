@@ -525,7 +525,7 @@
     <string name="cd_close_stage">Close stage</string>
     <string name="cd_visualizer_style_menu">Visualizer style menu</string>
     <string name="check_for_updates">Check for updates</string>
-    <string name="check_for_updates_desc">Get the newest version from Google Play</string>
+    <string name="check_for_updates_desc">Get the newest version from GitHub</string>
     <string name="clear_mood_override">Clear mood override</string>
     <string name="close_studio">Close studio</string>
     <string name="cloud_search_hint">Type artist and title to search iTunes &amp; Deezer</string>
@@ -622,6 +622,7 @@
     <string name="update_failed">Update failed</string>
     <string name="update_installing">Downloading update…</string>
     <string name="update_download">Download &amp; update</string>
+    <string name="update_view_releases">View releases</string>
     <string name="update_later">Later</string>
     <string name="update_postponed">Update postponed</string>
     <string name="update_restart_now">Restart now</string>

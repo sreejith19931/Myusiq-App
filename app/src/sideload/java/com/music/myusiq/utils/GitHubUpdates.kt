@@ -26,6 +26,10 @@ import java.net.URL
 object GitHubUpdates {
     private const val TAG = "GitHubUpdates"
     const val REPO = "sreejith19931/Myusiq-App"
+
+    /** Public releases page, where the user reads the notes and gets the APK. */
+    const val RELEASES_URL = "https://github.com/$REPO/releases"
+
     private const val LATEST_URL = "https://api.github.com/repos/$REPO/releases/latest"
 
     data class LatestRelease(

@@ -1,5 +1,8 @@
 package com.music.myusiq.utils
 
+import android.content.Intent
+import android.net.Uri
+import android.util.Log
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.lifecycle.lifecycleScope
@@ -19,6 +22,8 @@ import kotlinx.coroutines.launch
  * no dialog and no install permission ship in the store build.
  */
 object SideloadUpdates {
+
+    private const val TAG = "SideloadUpdates"
 
     private var dialogOpen = false
 
@@ -50,9 +55,28 @@ object SideloadUpdates {
                     dialogOpen = false
                     enqueueDownload(activity, release)
                 }
+                .setNeutralButton(R.string.update_view_releases) { _, _ ->
+                    dialogOpen = false
+                    openReleasesPage(activity)
+                }
                 .setNegativeButton(R.string.update_later) { _, _ -> dialogOpen = false }
                 .setOnDismissListener { dialogOpen = false }
                 .show()
+        }
+    }
+
+    /**
+     * Opens the public GitHub releases page in the phone's browser. A plain
+     * ACTION_VIEW intent hands the page to the browser, never to a web view.
+     */
+    private fun openReleasesPage(activity: AppCompatActivity) {
+        try {
+            activity.startActivity(
+                Intent(Intent.ACTION_VIEW, Uri.parse(GitHubUpdates.RELEASES_URL))
+            )
+        } catch (e: Exception) {
+            Log.w(TAG, "No browser for the releases page: ${e.message}")
+            toast(activity, R.string.update_check_failed)
         }
     }
 

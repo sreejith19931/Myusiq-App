@@ -525,7 +525,7 @@
     <string name="cd_close_stage">மேடையை மூடு</string>
     <string name="cd_visualizer_style_menu">விஷுவலைசர் பாணி மெனு</string>
     <string name="check_for_updates">புதுப்பிப்புகளைச் சரிபார்</string>
-    <string name="check_for_updates_desc">Google Play இல் இருந்து சமீபத்திய பதிப்பைப் பெறுங்கள்</string>
+    <string name="check_for_updates_desc">GitHub இல் இருந்து சமீபத்திய பதிப்பைப் பெறுங்கள்</string>
     <string name="clear_mood_override">மூட் மேலெழுத்தை அழி</string>
     <string name="close_studio">ஸ்டுடியோவை மூடு</string>
     <string name="cloud_search_hint">iTunes &amp; Deezer இல் தேடக் கலைஞர் பெயரையும் தலைப்பையும் உள்ளிடவும்</string>
