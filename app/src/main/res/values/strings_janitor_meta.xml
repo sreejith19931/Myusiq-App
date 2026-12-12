@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Strings for the Janitor's year and genre discovery. Kept in its own file
+     so the main strings.xml stays untouched. -->
+<resources>
+    <string name="janitor_genre_guessed">genre guessed</string>
+</resources>

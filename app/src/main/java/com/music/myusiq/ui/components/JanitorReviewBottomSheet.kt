@@ -445,7 +445,11 @@ class JanitorReviewAdapter(
         holder.tvCurrentTitle.text = item.song.title
         holder.tvCurrentArtist.text = item.song.artist
         holder.tvCurrentAlbum.text = item.song.album
-        val currentYrGenre = item.song.genre
+        // Show the year the track already has, next to its genre.
+        val currentYrGenre = listOfNotNull(
+            item.song.year?.trim()?.takeIf { it.isNotBlank() },
+            com.music.myusiq.utils.GenreNormalizer.normalize(item.song.genre)
+        ).joinToString(" • ")
         holder.tvCurrentYearGenre.text = currentYrGenre.ifBlank { "—" }
 
         if (item.currentArtworkUri != null) {
@@ -459,11 +463,12 @@ class JanitorReviewAdapter(
         holder.tvFoundArtist.text = item.proposedEdit.artist
         holder.tvFoundAlbum.text = item.proposedEdit.album
         val matchLabel = if (item.proposedEdit.matchConfidence > 0) "${item.proposedEdit.matchConfidence}% match" else "No online match • Tap to Search"
-        val foundYrGenre = if (item.proposedEdit.matchConfidence > 0) {
-            listOf(item.proposedEdit.year, item.proposedEdit.genre, matchLabel).filter { it.isNotBlank() }.joinToString(" • ")
-        } else {
-            matchLabel
-        }
+        // A genre that came from the online match only is marked, so the user
+        // knows to check it before applying.
+        val guessedLabel = if (item.genreGuessed) context.getString(R.string.janitor_genre_guessed) else ""
+        val foundYrGenre = listOf(item.proposedEdit.year, item.proposedEdit.genre, guessedLabel, matchLabel)
+            .filter { it.isNotBlank() }
+            .joinToString(" • ")
         holder.tvFoundYearGenre.text = foundYrGenre.ifBlank { "—" }
 
         if (item.proposedEdit.artworkUri != null) {

@@ -16,5 +16,7 @@ data class JanitorUpdateItem(
     val rawMetadata: Map<String, String?>,
     var proposedEdit: PendingTrackEdit,
     var isSelected: Boolean = true,
-    var suggestedMatches: List<SuggestedMetadataItem> = emptyList()
+    var suggestedMatches: List<SuggestedMetadataItem> = emptyList(),
+    /** True when the genre came from the online match only, so the user can check it. */
+    var genreGuessed: Boolean = false
 )

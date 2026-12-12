@@ -23,12 +23,69 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
+import com.music.myusiq.utils.GenreNormalizer
+import com.music.myusiq.utils.YearParser
+import org.jaudiotagger.audio.AudioFileIO
+import org.jaudiotagger.tag.FieldKey
+import org.jaudiotagger.tag.Tag
+import java.io.File
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.Collections
 
 sealed class ScanState {
     data class Progress(val percentage: Int, val message: String) : ScanState()
     data class ScanCompleted(val results: List<JanitorUpdateItem>) : ScanState()
+}
+
+/** Year and genre a track carries on its own, before any online lookup. */
+private data class LocalTrackText(val year: String?, val genre: String?)
+
+/**
+ * Reads the track's own year and genre. Tags come first, then the name of the
+ * file, then the album folder it sits in. Nothing here touches the network, and
+ * a missing or placeholder value comes back as null.
+ */
+private fun readLocalTrackText(song: Song): LocalTrackText {
+    val file = File(song.path)
+    var tagYear: String? = null
+    var tagGenre: String? = null
+    if (file.exists()) {
+        try {
+            val tag = AudioFileIO.read(file).tag
+            if (tag != null) {
+                tagYear = readYearFromTag(tag)
+                tagGenre = runCatching { tag.getFirst(FieldKey.GENRE) }.getOrNull()
+            }
+        } catch (_: Exception) {
+            // A broken or unsupported file must not stop the scan.
+        }
+    }
+
+    val year = YearParser.parse(tagYear)
+        ?: YearParser.parse(song.year)
+        ?: YearParser.parse(file.name)
+        ?: YearParser.parse(file.parentFile?.name)
+        ?: YearParser.parse(file.parentFile?.parentFile?.name)
+    val genre = GenreNormalizer.normalize(tagGenre) ?: GenreNormalizer.normalize(song.genre)
+    return LocalTrackText(year?.toString(), genre)
+}
+
+/**
+ * YEAR first (ID3 TYER/TDRC, Vorbis DATE, MP4 year), then the original year,
+ * then the raw date frames some writers use instead of YEAR.
+ */
+private fun readYearFromTag(tag: Tag): String? {
+    val dateIds = listOf("TDRC", "TYER", "TDAT", "DATE", "TOY", "TDOR", "ORIGINALDATE")
+    val keys = listOf(FieldKey.YEAR, FieldKey.ORIGINAL_YEAR)
+    for (key in keys) {
+        val value = runCatching { tag.getFirst(key) }.getOrNull()
+        if (!value.isNullOrBlank() && YearParser.parse(value) != null) return value
+    }
+    for (id in dateIds) {
+        val value = runCatching { tag.getFirst(id) }.getOrNull()
+        if (!value.isNullOrBlank() && YearParser.parse(value) != null) return value
+    }
+    return null
 }
 
 class JanitorScanUseCase(
@@ -98,11 +155,14 @@ class JanitorScanUseCase(
                             // artwork), so it must never silently vanish.
                             val resultsBefore = results.size
                             var matchDismissed = false
+                            // What the file itself says, before any network call.
+                            val localText = readLocalTrackText(song)
                             kotlinx.coroutines.withTimeoutOrNull(30000L) {
-                                // 1. Sanitize metadata using song properties
+                                // 1. Sanitize metadata using song properties, with
+                                // the year the tags or the folder names gave us.
                                 val sanitizedSong = metadataSanitizerUseCase.sanitize(
                                     song,
-                                    song.year,
+                                    localText.year ?: song.year,
                                     song.path,
                                     song.duration.toString(),
                                     song.albumId
@@ -154,13 +214,17 @@ class JanitorScanUseCase(
                                         artFile?.let { Uri.fromFile(it) } ?: albumArtworkMap[albumKey]
                                     }
 
+                                    // The cloud is a fallback: a year or genre the
+                                    // file gave us is never overwritten by it.
+                                    val cloudYear = YearParser.parse(bestMatch.suggestedYear)?.toString()
+                                    val cloudGenre = GenreNormalizer.normalize(bestMatch.suggestedGenre)
                                     val pendingEdit = PendingTrackEdit(
                                         songId = song.id,
                                         title = bestMatch.suggestedTitle,
                                         artist = bestMatch.suggestedArtist,
                                         album = bestMatch.suggestedAlbum,
-                                        year = bestMatch.suggestedYear ?: "",
-                                        genre = bestMatch.suggestedGenre ?: "",
+                                        year = localText.year ?: cloudYear.orEmpty(),
+                                        genre = localText.genre ?: cloudGenre.orEmpty(),
                                         artworkUri = artworkUri,
                                         path = song.path,
                                         matchConfidence = (bestMatch.confidenceScore * 100).toInt()
@@ -182,12 +246,13 @@ class JanitorScanUseCase(
                                         ),
                                         proposedEdit = pendingEdit,
                                         isSelected = isHighConfidence,
-                                        suggestedMatches = suggestions
+                                        suggestedMatches = suggestions,
+                                        genreGuessed = localText.genre == null && cloudGenre != null
                                     )
                                     results.add(item)
                                 }
                             } ?: run {
-                                addFallbackItem(song, context, albumArtworkMap, results)
+                                addFallbackItem(song, context, albumArtworkMap, results, localText)
                             }
                             // No online match at all (fast network response
                             // with zero suggestions)? Still surface the track
@@ -197,11 +262,11 @@ class JanitorScanUseCase(
                             // A match the user previously dismissed stays
                             // silenced.
                             if (results.size == resultsBefore && !matchDismissed) {
-                                addFallbackItem(song, context, albumArtworkMap, results)
+                                addFallbackItem(song, context, albumArtworkMap, results, localText)
                             }
                         } catch (e: Exception) {
                             if (e is kotlinx.coroutines.CancellationException) throw e
-                            addFallbackItem(song, context, albumArtworkMap, results)
+                            addFallbackItem(song, context, albumArtworkMap, results, null)
                         } finally {
                             val count = completedCount.incrementAndGet()
                             val progressPct = (count * 100 / totalTracks).coerceAtMost(99)
@@ -286,19 +351,27 @@ class JanitorScanUseCase(
         }
     }
 
-    private fun addFallbackItem(song: Song, context: Context, albumArtworkMap: Map<String, Uri>, results: MutableList<JanitorUpdateItem>) {
+    private fun addFallbackItem(
+        song: Song,
+        context: Context,
+        albumArtworkMap: Map<String, Uri>,
+        results: MutableList<JanitorUpdateItem>,
+        localText: LocalTrackText?,
+    ) {
         val fallbackMeta = CloudMetadataResolver.extractOfflineFallbackMetadata(song.path, song.title, song.artist, song.album)
         val albumKey = song.album.trim().lowercase()
         val artFile = ArtworkUtils.getArtworkFile(context, song.id, song.path, song.album)
         val artworkUri = artFile?.let { Uri.fromFile(it) } ?: albumArtworkMap[albumKey]
 
+        val fallbackYear = YearParser.parse(fallbackMeta.year)?.toString()
+        val fallbackGenre = GenreNormalizer.normalize(fallbackMeta.genre)
         val pendingEdit = PendingTrackEdit(
             songId = song.id,
             title = fallbackMeta.foundTitle ?: song.title,
             artist = fallbackMeta.foundArtist ?: song.artist,
             album = fallbackMeta.album ?: song.album,
-            year = fallbackMeta.year ?: "",
-            genre = fallbackMeta.genre ?: "",
+            year = localText?.year ?: fallbackYear.orEmpty(),
+            genre = localText?.genre ?: fallbackGenre.orEmpty(),
             artworkUri = artworkUri,
             path = song.path,
             matchConfidence = 50
@@ -315,7 +388,8 @@ class JanitorScanUseCase(
             ),
             proposedEdit = pendingEdit,
             isSelected = false,
-            suggestedMatches = emptyList()
+            suggestedMatches = emptyList(),
+            genreGuessed = localText?.genre == null && fallbackGenre != null
         )
         results.add(item)
     }

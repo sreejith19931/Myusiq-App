@@ -4,6 +4,8 @@ import android.content.Context
 import com.music.myusiq.domain.models.Song
 import com.music.myusiq.domain.models.SuggestedMetadataItem
 import com.music.myusiq.utils.CloudMetadataResolver
+import com.music.myusiq.utils.GenreNormalizer
+import com.music.myusiq.utils.YearParser
 import com.music.myusiq.utils.YouTubeTitleCleaner
 import com.music.myusiq.utils.ArtworkUtils
 import kotlinx.coroutines.flow.Flow
@@ -116,8 +118,12 @@ class MatchSearchUseCase {
                 suggestedTitle = meta.foundTitle ?: cleanTitle,
                 suggestedArtist = meta.foundArtist ?: cleanArtist,
                 suggestedAlbum = meta.album ?: song.album,
-                suggestedYear = meta.year ?: suggestedYear,
-                suggestedGenre = meta.genre ?: suggestedGenre,
+                // A cloud year such as "1999-05-01" becomes "1999", and a genre
+                // or year the file already had is never replaced by a worse one.
+                suggestedYear = YearParser.parse(meta.year)?.toString()
+                    ?: YearParser.parse(suggestedYear)?.toString(),
+                suggestedGenre = GenreNormalizer.normalize(meta.genre)
+                    ?: GenreNormalizer.normalize(suggestedGenre),
                 suggestedArtUri = meta.artworkUrl,
                 confidenceScore = finalScore
             )
