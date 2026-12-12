@@ -29,7 +29,7 @@
             android:id="@+id/tvFolderPath"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="/storage/emulated/0/Music"
+            tools:text="/storage/emulated/0/Music"
             android:textAppearance="?attr/textAppearanceLabelSmall"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:ellipsize="end"

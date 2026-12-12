@@ -43,7 +43,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:singleLine="true"
-            android:text="content://com.android.externalstorage.documents/tree/primary%3AMusic"
+            tools:text="content://com.android.externalstorage.documents/tree/primary%3AMusic"
             android:textAppearance="?attr/textAppearanceLabelSmall"
             android:textColor="?attr/colorOnSurfaceVariant"
             tools:ignore="HardcodedText" />

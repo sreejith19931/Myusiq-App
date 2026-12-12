@@ -55,7 +55,7 @@ class WearUpdatePromptActivity : ComponentActivity() {
     private fun promptInstallApk(file: File) {
         try {
             if (!file.exists()) {
-                Toast.makeText(this, "APK file missing", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, getString(R.string.update_file_missing), Toast.LENGTH_SHORT).show()
                 return
             }
 

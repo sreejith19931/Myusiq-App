@@ -38,7 +38,7 @@
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme_Myusiq"
-        tools:targetApi="36">
+        tools:targetApi="37">
         <!-- Cast: default options provider (Media3 default receiver) -->
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
