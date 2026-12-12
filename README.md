@@ -9,7 +9,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/sreejith19931/Myusiq-App/releases/latest"><img src="https://img.shields.io/github/v/release/sreejith19931/Myusiq-App?color=brightgreen&label=Latest%20Release" alt="Latest Release" /></a>
+  <a href="https://github.com/sreejith19931/Myusiq/releases/latest"><img src="https://img.shields.io/github/v/release/sreejith19931/Myusiq?color=brightgreen&label=Latest%20Release" alt="Latest Release" /></a>
   <a href="https://myusiq.vercel.app"><img src="https://img.shields.io/badge/Website-myusiq.vercel.app-7C3AED?style=flat&logo=vercel" alt="Website" /></a>
   <a href="https://t.me/+j2pPQYhxkz1mN2Yy"><img src="https://img.shields.io/badge/Telegram-Support%20Chat-26A5E4?style=flat&logo=telegram" alt="Telegram Support" /></a>
   <img src="https://img.shields.io/badge/Platform-Android%208.0%2B%20(API%2026%2B)-blue.svg" alt="Platform" />
@@ -90,7 +90,10 @@
 
 ---
 
-## 🚀 Key Capabilities (`v1.8.3`)
+## 🚀 Key Capabilities
+
+* ♻️ **In-place updates for sideloaded builds**: the GitHub APK checks `api.github.com` at most once a day, downloads a newer release in the background and hands it to the Android installer, which verifies the signature. The APK is never written to your storage.
+* 🧩 **Two build channels**: the Play build has no GitHub updater and no install-packages permission; the sideload build has both. Package name and signing key are the same, so either installs over the other.
 
 * 🔄 **Updates inside the app**: Play builds offer the standard flexible update flow (download in the background, then restart when ready), and Settings → Backup & Maintenance has a "Check for updates" action. Sideloaded builds say where updates come from instead of failing silently.
 * 🌐 **In-app language picker**: choose English, हिन्दी, தமிழ், മലയാളം or the system language in Settings → Backup & Maintenance. Android 13+ also shows the same choice in the system's per-app language settings.
@@ -139,8 +142,8 @@ Need help, have feature requests, or want to discuss Myusiq? Join our official c
 The source code is this entire repository. To build Myusiq yourself:
 
 ```bash
-git clone https://github.com/sreejith19931/Myusiq-App.git
-cd Myusiq-App
+git clone https://github.com/sreejith19931/Myusiq.git
+cd Myusiq
 ./gradlew :app:assembleDebug   # debug APK, no signing needed
 ```
 
@@ -150,7 +153,7 @@ For a **release** build you need your own signing key: create a `keystore.proper
 
 The release build stops with a clear error when the key or a password is missing. It never falls back to the debug key.
 
-CI on this repo runs `assembleDebug` + Android Lint on every push — the lint report is downloadable from the run's artifacts.
+CI on this repo runs `assembleDebug`, the unit tests and Android Lint on every push, and uploads the debug APKs and the lint report as run artifacts. A `v*` tag builds the signed release APKs, verifies the assets, syncs the website and sends the Telegram announcement.
 
 ---
 
@@ -159,7 +162,12 @@ CI on this repo runs `assembleDebug` + Android Lint on every push — the lint r
 ### Option 1: Direct APK Download (Recommended)
 Download the latest signed release APK from GitHub Releases:
 
-👉 **[Download Myusiq-v1.8.3.apk](https://github.com/sreejith19931/Myusiq-App/releases/download/v1.8.3/Myusiq-v1.8.3.apk)**
+👉 **[Open the latest release](https://github.com/sreejith19931/Myusiq/releases/latest)** — pick `Myusiq-v<version>.apk` for the phone.
+
+The same release also carries `Myusiq-Wear-v<version>.apk` for Wear OS. Install it through the watch's developer options or `adb install`.
+
+### Option 2: Build from Source
+Follow [Building from Source](#️-building-from-source) above. The debug APK needs no signing key; a release build needs your own key.
 
 ---
 
