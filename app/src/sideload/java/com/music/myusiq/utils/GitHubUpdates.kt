@@ -28,7 +28,7 @@ object GitHubUpdates {
     const val REPO = "sreejith19931/Myusiq-App"
 
     /** Public releases page, where the user reads the notes and gets the APK. */
-    const val RELEASES_URL = "https://github.com/$REPO/releases"
+    const val RELEASES_URL = "https://github.com/sreejith19931/Myusiq/releases"
 
     private const val LATEST_URL = "https://api.github.com/repos/$REPO/releases/latest"
 
