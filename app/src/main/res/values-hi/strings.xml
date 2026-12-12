@@ -626,6 +626,7 @@
     <string name="update_installing">अपडेट डाउनलोड हो रहा है…</string>
     <string name="update_unavailable">यह अपडेट आपके डिवाइस के लिए उपलब्ध नहीं है</string>
     <string name="update_up_to_date">आपके पास नया संस्करण है</string>
+    <string name="update_view_releases">रिलीज़ देखें</string>
     <string name="visualizer_studio_title">विज़ुअलाइज़र स्टूडियो 60fps</string>
     <string name="visualizer_style_circular_pulse">गोल स्पंदन</string>
     <string name="visualizer_style_particle_field">कण क्षेत्र</string>
@@ -642,25 +643,14 @@
     <string name="whats_new_settings_subtitle">इस संस्करण के बदलाव पढ़ें</string>
     <string name="restore_failed_plain">रीस्टोर नहीं हो सका। आपकी लाइब्रेरी नहीं बदली।</string>
 
-    <string-array name="whats_new_titles">
-        <item>संगीत कार्ड</item>
-        <item>प्लेबैक वहीं से शुरू</item>
-        <item>प्लेलिस्ट ज़्यादा सुरक्षित</item>
-        <item>एक कदम में रीस्टोर</item>
-        <item>हर फ़ोल्डर</item>
-        <item>तेज़ खोज</item>
-        <item>थीम के रंग</item>
-        <item>छोटी गड़बड़ियाँ ठीक</item>
+        <string-array name="whats_new_titles">
+        <item>सीधे अपडेट</item>
+        <item>एक ऐप, दो चैनल</item>
+        <item>हर स्क्रीन का अनुवाद</item>
     </string-array>
-
     <string-array name="whats_new_descriptions">
-        <item>अब यह Control Center और लॉक स्क्रीन पर दिखता है।</item>
-        <item>ऐप फिर खोलने पर आपका गाना और उसकी जगह वापस आ जाती है।</item>
-        <item>प्लेलिस्ट और उनके गाने एक साथ सहेजे जाते हैं, इसलिए कुछ आधा नहीं रहता।</item>
-        <item>आपका डेटा एक कदम में वापस आता है, और कदम नाकाम होने पर सादा संदेश दिखता है।</item>
-        <item>स्कैन हर फ़ोल्डर पढ़ता है और बताता है कि कौन-से नहीं खुल सके।</item>
-        <item>नतीजे तेज़ी से दिखते हैं और स्क्रीन अब रुकती नहीं।</item>
-        <item>आपके रंग अब सेटअप स्क्रीन तक पहुँचते हैं।</item>
-        <item>खाली और लोडिंग स्क्रीन साफ़, शीर्षक बेहतर, और कतार स्वाइप के लिए पूर्ववत करें।</item>
+        <item>GitHub बिल्ड नई रिलीज़ को बैकग्राउंड में लाता है और इंस्टॉलर को देता है। आपकी स्टोरेज में कुछ नहीं लिखा जाता।</item>
+        <item>Play इंस्टॉल Google Play से अपडेट होते हैं। GitHub बिल्ड रिलीज़ जाँचता है। दोनों का नाम और हस्ताक्षर कुंजी एक ही है।</item>
+        <item>हिन्दी, தமிழ் और മലയാളം अब हर स्ट्रिंग को कवर करते हैं, इस सूची सहित।</item>
     </string-array>
 </resources>

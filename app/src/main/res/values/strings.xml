@@ -645,24 +645,14 @@
     <string name="restore_failed_plain">Restore failed. Your library was not changed.</string>
 
     <string-array name="whats_new_titles">
-        <item>Music card</item>
-        <item>Playback resumes</item>
-        <item>Safer playlists</item>
-        <item>Restore in one step</item>
-        <item>Every folder</item>
-        <item>Faster search</item>
-        <item>Theme colours</item>
-        <item>Small fixes</item>
+        <item>Update in place</item>
+        <item>One app, two channels</item>
+        <item>Every screen translated</item>
     </string-array>
 
     <string-array name="whats_new_descriptions">
-        <item>It now shows in the Control Center and on the lock screen.</item>
-        <item>Your song and its position come back when you open the app again.</item>
-        <item>Playlists and their songs are saved together, so nothing is left half done.</item>
-        <item>Your data comes back in one step, and a failed step shows a plain message.</item>
-        <item>The scan reads each folder and reports the ones it cannot open.</item>
-        <item>Results appear faster and the screen no longer freezes.</item>
-        <item>Your colours now reach the setup screens.</item>
-        <item>Clearer empty and loading screens, tidier titles, and an undo for queue swipes.</item>
+        <item>The GitHub build fetches the newest release in the background and hands it to the installer. Nothing is written to your storage.</item>
+        <item>Play installs update through Google Play. The GitHub build checks releases. Both keep the same name and signing key.</item>
+        <item>हिन्दी, தமிழ் and മലയാളം now cover every string, including this list.</item>
     </string-array>
 </resources>

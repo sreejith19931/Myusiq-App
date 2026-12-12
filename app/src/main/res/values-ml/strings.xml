@@ -627,6 +627,7 @@
     <string name="update_installing">അപ്ഡേറ്റ് ഡൗൺലോഡ് ചെയ്യുന്നു…</string>
     <string name="update_unavailable">ഈ അപ്ഡേറ്റ് നിങ്ങളുടെ ഉപകരണത്തിന് ലഭ്യമല്ല</string>
     <string name="update_up_to_date">നിങ്ങൾക്ക് ഏറ്റവും പുതിയ പതിപ്പുണ്ട്</string>
+    <string name="update_view_releases">റിലീസുകൾ കാണുക</string>
     <string name="visualizer_studio_title">വിഷ്വലൈസർ സ്റ്റുഡിയോ 60fps</string>
     <string name="visualizer_style_circular_pulse">വൃത്താകൃതിയിലുള്ള പൾസ്</string>
     <string name="visualizer_style_particle_field">കണികാ മണ്ഡലം</string>
@@ -643,25 +644,14 @@
     <string name="whats_new_settings_subtitle">ഈ പതിപ്പിലെ മാറ്റങ്ങൾ വായിക്കുക</string>
     <string name="restore_failed_plain">പുനഃസ്ഥാപനം പരാജയപ്പെട്ടു. നിങ്ങളുടെ ലൈബ്രറി മാറ്റിയിട്ടില്ല.</string>
 
-    <string-array name="whats_new_titles">
-        <item>സംഗീത കാർഡ്</item>
-        <item>പ്ലേബാക്ക് തുടരുന്നു</item>
-        <item>സുരക്ഷിത പ്ലേലിസ്റ്റുകൾ</item>
-        <item>ഒറ്റ ഘട്ടത്തിൽ പുനഃസ്ഥാപനം</item>
-        <item>എല്ലാ ഫോൾഡറുകളും</item>
-        <item>വേഗത്തിലുള്ള തിരച്ചിൽ</item>
-        <item>തീം വർണങ്ങൾ</item>
-        <item>ചെറിയ ശരിയാക്കലുകൾ</item>
+        <string-array name="whats_new_titles">
+        <item>നേരിട്ടുള്ള അപ്ഡേറ്റ്</item>
+        <item>ഒരു ആപ്പ്, രണ്ട് ചാനലുകൾ</item>
+        <item>എല്ലാ സ്ക്രീനുകളും വിവർത്തനം ചെയ്തു</item>
     </string-array>
-
     <string-array name="whats_new_descriptions">
-        <item>ഇത് ഇപ്പോൾ Control Center-ലും ലോക്ക് സ്ക്രീനിലും കാണാം.</item>
-        <item>ആപ്പ് വീണ്ടും തുറക്കുമ്പോൾ നിങ്ങളുടെ ഗാനവും അതിന്റെ സ്ഥാനവും തിരികെ വരും.</item>
-        <item>പ്ലേലിസ്റ്റുകളും അവയിലെ ഗാനങ്ങളും ഒരുമിച്ച് സേവ് ചെയ്യുന്നു, അതിനാൽ ഒന്നും പകുതിയിൽ നിർത്തുന്നില്ല.</item>
-        <item>നിങ്ങളുടെ ഡാറ്റ ഒറ്റ ഘട്ടത്തിൽ തിരികെ വരും, ഒരു ഘട്ടം പരാജയപ്പെട്ടാൽ ലളിതമായ സന്ദേശം കാണിക്കും.</item>
-        <item>സ്കാൻ ഓരോ ഫോൾഡറും വായിക്കുകയും തുറക്കാനാകാത്തവ റിപ്പോർട്ട് ചെയ്യുകയും ചെയ്യും.</item>
-        <item>ഫലങ്ങൾ വേഗത്തിൽ വരും, സ്ക്രീൻ ഇനി ഫ്രീസ് ആകില്ല.</item>
-        <item>നിങ്ങളുടെ വർണങ്ങൾ ഇപ്പോൾ സെറ്റപ്പ് സ്ക്രീനുകളിലും എത്തുന്നു.</item>
-        <item>വ്യക്തമായ ശൂന്യ, ലോഡിംഗ് സ്ക്രീനുകൾ, വൃത്തിയുള്ള ശീർഷകങ്ങൾ, ക്യൂ സ്വൈപ്പിനുള്ള അൺഡു.</item>
+        <item>GitHub ബിൽഡ് പുതിയ റിലീസ് പിന്നണിയിൽ എടുത്ത് ഇൻസ്റ്റാളറിന് നൽകുന്നു. നിങ്ങളുടെ സ്റ്റോറേജിൽ ഒന്നും എഴുതുന്നില്ല.</item>
+        <item>Play ഇൻസ്റ്റാളുകൾ Google Play വഴി അപ്ഡേറ്റ് ചെയ്യുന്നു. GitHub ബിൽഡ് റിലീസുകൾ പരിശോധിക്കുന്നു. രണ്ടിനും ഒരേ പേരും സൈനിംഗ് കീയും.</item>
+        <item>हिन्दी, தமிழ், മലയാളം ഇപ്പോൾ എല്ലാ സ്ട്രിംഗുകളും ഉൾക്കൊള്ളുന്നു, ഈ പട്ടിക ഉൾപ്പെടെ.</item>
     </string-array>
 </resources>
