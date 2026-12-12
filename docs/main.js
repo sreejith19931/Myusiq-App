@@ -149,22 +149,24 @@ async function refreshReleaseFromGitHub() {
     } catch (e) { /* offline or rate limited: keep the static values */ }
 }
 
+// The dismissed flag stores the version that was hidden, not a plain "1":
+// a visitor who closed the 1.9.0 banner must still see the 1.9.1 banner.
 function closeBanner() {
     const banner = document.getElementById('announcement-banner');
     if (banner) banner.style.display = 'none';
     try {
-        localStorage.setItem('myusiq-banner-dismissed', '1');
+        localStorage.setItem('myusiq-banner-dismissed', String(RELEASE.version));
     } catch (e) { /* storage unavailable: banner just returns next visit */ }
     syncNavbarOffset();
 }
 
-// Restore a previously dismissed announcement banner
+// Restore a previously dismissed announcement banner for this exact release
 function initAnnouncementBanner() {
     const banner = document.getElementById('announcement-banner');
     if (!banner) return;
     let dismissed = false;
     try {
-        dismissed = localStorage.getItem('myusiq-banner-dismissed') === '1';
+        dismissed = localStorage.getItem('myusiq-banner-dismissed') === String(RELEASE.version);
     } catch (e) { dismissed = false; }
     if (dismissed) {
         banner.style.display = 'none';
@@ -258,10 +260,16 @@ function initThemeToggle() {
         document.documentElement.classList.add('light-mode');
     }
 
+    // Screen readers need the state, not just the sun/moon icon.
+    const syncPressed = () => toggleBtn.setAttribute(
+        'aria-pressed', String(document.documentElement.classList.contains('light-mode')));
+    syncPressed();
+
     toggleBtn.addEventListener('click', () => {
         document.documentElement.classList.toggle('light-mode');
         const isLight = document.documentElement.classList.contains('light-mode');
         localStorage.setItem('myusiq-color-scheme', isLight ? 'light' : 'dark');
+        syncPressed();
         syncThemeColorMeta();
     });
 }
@@ -305,27 +313,26 @@ function initNavMenu() {
     const menu = document.getElementById('nav-mobile-menu');
     if (!toggle || !menu) return;
 
+    // One place sets the label, the state and the glyph, so they never drift.
+    const setMenuState = (open) => {
+        menu.hidden = !open;
+        toggle.setAttribute('aria-expanded', String(open));
+        toggle.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        toggle.textContent = open ? '✕' : '☰';
+    };
+
     toggle.addEventListener('click', (e) => {
         e.stopPropagation();
-        const open = !menu.hidden;
-        menu.hidden = open;
-        toggle.setAttribute('aria-expanded', String(!open));
-        toggle.textContent = open ? '☰' : '✕';
+        setMenuState(menu.hidden);
     });
 
     menu.addEventListener('click', (e) => {
-        if (e.target.tagName === 'A') {
-            menu.hidden = true;
-            toggle.setAttribute('aria-expanded', 'false');
-            toggle.textContent = '☰';
-        }
+        if (e.target.tagName === 'A') setMenuState(false);
     });
 
     document.addEventListener('click', (e) => {
         if (!menu.hidden && !menu.contains(e.target) && e.target !== toggle) {
-            menu.hidden = true;
-            toggle.setAttribute('aria-expanded', 'false');
-            toggle.textContent = '☰';
+            setMenuState(false);
         }
     });
 }
@@ -536,7 +543,11 @@ function initScrollThemeMorphing() {
             if (el) {
                 const rect = el.getBoundingClientRect();
                 if (rect.top <= viewportMid && rect.bottom >= viewportMid) {
-                    if (!isPickerOpen && !sandboxThemeActive) {
+                    // In light mode an inline --primary would override the light
+                    // palette and drop text contrast to about 2.6:1, so the
+                    // section colours apply to the dark theme only.
+                    const isLightMode = document.documentElement.classList.contains('light-mode');
+                    if (!isPickerOpen && !sandboxThemeActive && !isLightMode) {
                         document.documentElement.style.setProperty('--primary', theme.primary);
                         document.documentElement.style.setProperty('--primary-container', theme.container);
                         document.documentElement.style.setProperty('--glow-primary', theme.glow);

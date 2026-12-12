@@ -10,7 +10,7 @@
     <link rel="manifest" href="manifest.webmanifest">
 
     <link rel="icon" type="image/svg+xml" href="images/app_logo.svg">
-    <link rel="apple-touch-icon" href="images/app_logo.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="images/apple-touch-icon.png">
     <meta name="theme-color" id="metaThemeColor" content="#090D16">
 
     <!-- OpenGraph / Social Metadata -->
@@ -20,7 +20,7 @@
     <meta property="og:image:width" content="1200">
     <meta property="og:image:height" content="630">
     <meta property="og:image:alt" content="Myusiq — Modern Offline Music Player for Android">
-    <meta property="og:url" content="https://myusiq.vercel.app">
+    <meta property="og:url" content="https://myusiq.vercel.app/">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:title" content="Myusiq | Modern Offline Music Player for Android">
     <meta name="twitter:description" content="Studio-grade audio, Material You theming, 100% offline, privacy-first, ad-free.">
@@ -88,7 +88,7 @@
                 <a href="https://github.com/sreejith19931/Myusiq/issues" target="_blank" rel="noopener" data-release="issues">🐛 Report Bug</a>
             </div>
             <div style="display: flex; gap: 12px; align-items: center;">
-                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Light/Dark Theme">
+                <button id="theme-toggle" class="theme-toggle-btn" aria-label="Toggle Light/Dark Theme" aria-pressed="false">
                     <svg class="sun-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
                     <svg class="moon-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
                 </button>
@@ -165,7 +165,7 @@
                 <div class="blog-body">
                     <p class="blog-intro"><strong>Myusiq v1.9.1</strong> is out (Dec 11, 2026). These are the changes in this release.</p>
                     <div class="blog-highlights-box">
-                        <h4 class="blog-highlights-title">✨ Key Highlights</h4>
+                        <h3 class="blog-highlights-title">✨ Key Highlights</h3>
                         <ul class="blog-items-list" id="blog-items">
                             <li><strong>Sideload builds update in place</strong>: the GitHub APK now offers the newest release, downloads it in the background with WorkManager and hands it to the Android installer, which checks the signature before installing. Nothing is written to shared storage, and the download keeps going when you leave the app.</li>
                             <li><strong>Two build channels</strong>: the Play build no longer asks for the install-packages permission and carries no GitHub updater, so it never contacts GitHub for updates; Play installs keep the Play update flow. Only the sideload build checks GitHub. Both keep the same package name and signing key, so either installs over the other.</li>
@@ -470,8 +470,8 @@
 
     <!-- Lightbox Modal -->
     <div id="lightbox-modal" role="dialog" aria-modal="true" aria-label="Screenshot viewer" onclick="closeLightbox()">
-        <span class="lightbox-close">&times;</span>
-        <img id="lightbox-img" src="" alt="Full Screen Screenshot" onclick="event.stopPropagation()">
+        <button type="button" class="lightbox-close" aria-label="Close image" onclick="closeLightbox()">&times;</button>
+        <img id="lightbox-img" alt="Full Screen Screenshot" onclick="event.stopPropagation()">
         <p id="lightbox-caption" class="lightbox-caption" role="caption" onclick="event.stopPropagation()"></p>
     </div>
 
@@ -481,7 +481,7 @@
             <div style="display: flex; align-items: center; gap: 12px;">
                 <img src="images/app_logo.svg" alt="Myusiq Logo" style="width: 32px; height: 32px;">
                 <span class="brand-font" style="font-size: 1.2rem; font-weight: 800;">Myusiq</span>
-                <span style="font-size: 0.85rem; color: var(--on-surface-variant); margin-left: 12px;">© 2025 Myusiq Project • Released under MIT License</span>
+                <span style="font-size: 0.85rem; color: var(--on-surface-variant); margin-left: 12px;">© 2026 Myusiq Project • Released under MIT License</span>
             </div>
             <div style="display: flex; gap: 20px; font-size: 0.95rem; align-items: center;">
                 <a href="https://t.me/+j2pPQYhxkz1mN2Yy" target="_blank" rel="noopener" style="color: var(--primary); font-weight: 700; display: inline-flex; align-items: center; gap: 6px;">
